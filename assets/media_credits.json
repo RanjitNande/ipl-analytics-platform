@@ -1,0 +1,158 @@
+{
+  "Delhi Capitals": {
+    "file": "assets/teams/dc.png",
+    "source_page": "https://en.wikipedia.org/wiki/Delhi_Capitals"
+  },
+  "Gujarat Titans": {
+    "file": "assets/teams/gt.png",
+    "source_page": "https://en.wikipedia.org/wiki/Gujarat_Titans"
+  },
+  "Chennai Super Kings": {
+    "file": "assets/teams/csk.png",
+    "source_page": "https://en.wikipedia.org/wiki/Chennai_Super_Kings"
+  },
+  "Gujarat Lions": {
+    "file": "assets/teams/gl.png",
+    "source_page": "https://en.wikipedia.org/wiki/Gujarat_Lions"
+  },
+  "Deccan Chargers": {
+    "file": "assets/teams/dec.png",
+    "source_page": "https://en.wikipedia.org/wiki/Deccan_Chargers"
+  },
+  "Kolkata Knight Riders": {
+    "file": "assets/teams/kkr.png",
+    "source_page": "https://en.wikipedia.org/wiki/Kolkata_Knight_Riders"
+  },
+  "Mumbai Indians": {
+    "file": "assets/teams/mi.png",
+    "source_page": "https://en.wikipedia.org/wiki/Mumbai_Indians"
+  },
+  "Lucknow Super Giants": {
+    "file": "assets/teams/lsg.png",
+    "source_page": "https://en.wikipedia.org/wiki/Lucknow_Super_Giants"
+  },
+  "Kochi Tuskers Kerala": {
+    "file": "assets/teams/ktk.png",
+    "source_page": "https://en.wikipedia.org/wiki/Kochi_Tuskers_Kerala"
+  },
+  "Pune Warriors": {
+    "file": "assets/teams/pwi.png",
+    "source_page": "https://en.wikipedia.org/wiki/Pune_Warriors_India"
+  },
+  "Rajasthan Royals": {
+    "file": "assets/teams/rr.png",
+    "source_page": "https://en.wikipedia.org/wiki/Rajasthan_Royals"
+  },
+  "Punjab Kings": {
+    "file": "assets/teams/pbks.png",
+    "source_page": "https://en.wikipedia.org/wiki/Punjab_Kings"
+  },
+  "Royal Challengers Bengaluru": {
+    "file": "assets/teams/rcb.png",
+    "source_page": "https://en.wikipedia.org/wiki/Royal_Challengers_Bengaluru"
+  },
+  "Rising Pune Supergiant": {
+    "file": "assets/teams/rps.png",
+    "source_page": "https://en.wikipedia.org/wiki/Rising_Pune_Supergiant"
+  },
+  "Sunrisers Hyderabad": {
+    "file": "assets/teams/srh.png",
+    "source_page": "https://en.wikipedia.org/wiki/Sunrisers_Hyderabad"
+  },
+  "Barsapara Cricket Stadium, Guwahati": {
+    "file": "assets/venues/barsapara_cricket_stadium__guwahati.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Assam_Cricket_Association_Stadium"
+  },
+  "Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow": {
+    "file": "assets/venues/bharat_ratna_shri_atal_bihari_vajpayee_ekana_cricket_stadium__lucknow.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Ekana_Cricket_Stadium"
+  },
+  "Arun Jaitley Stadium, Delhi": {
+    "file": "assets/venues/arun_jaitley_stadium__delhi.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Arun_Jaitley_Cricket_Stadium"
+  },
+  "Brabourne Stadium, Mumbai": {
+    "file": "assets/venues/brabourne_stadium__mumbai.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Brabourne_Stadium"
+  },
+  "Dr DY Patil Sports Academy, Mumbai": {
+    "file": "assets/venues/dr_dy_patil_sports_academy__mumbai.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/DY_Patil_Stadium"
+  },
+  "Himachal Pradesh Cricket Association Stadium, Dharamsala": {
+    "file": "assets/venues/himachal_pradesh_cricket_association_stadium__dharamsala.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Himachal_Pradesh_Cricket_Association_Stadium"
+  },
+  "MA Chidambaram Stadium, Chepauk, Chennai": {
+    "file": "assets/venues/ma_chidambaram_stadium__chepauk__chennai.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/M._A._Chidambaram_Stadium"
+  },
+  "Maharashtra Cricket Association Stadium, Pune": {
+    "file": "assets/venues/maharashtra_cricket_association_stadium__pune.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Maharashtra_Cricket_Association_Stadium"
+  },
+  "Rajiv Gandhi International Stadium, Uppal, Hyderabad": {
+    "file": "assets/venues/rajiv_gandhi_international_stadium__uppal__hyderabad.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Rajiv_Gandhi_International_Cricket_Stadium"
+  },
+  "Wankhede Stadium, Mumbai": {
+    "file": "assets/venues/wankhede_stadium__mumbai.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Wankhede_Stadium"
+  },
+  "Zayed Cricket Stadium, Abu Dhabi": {
+    "file": "assets/venues/zayed_cricket_stadium__abu_dhabi.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Sheikh_Zayed_Cricket_Stadium"
+  },
+  "AB de Villiers": {
+    "file": "assets/players/ab_de_villiers.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/AB_de_Villiers"
+  },
+  "AD Russell": {
+    "file": "assets/players/ad_russell.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Andre_Russell"
+  },
+  "HH Pandya": {
+    "file": "assets/players/hh_pandya.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Hardik_Pandya"
+  },
+  "MS Dhoni": {
+    "file": "assets/players/ms_dhoni.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/MS_Dhoni"
+  },
+  "R Ashwin": {
+    "file": "assets/players/r_ashwin.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Ravichandran_Ashwin"
+  },
+  "RA Jadeja": {
+    "file": "assets/players/ra_jadeja.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Ravindra_Jadeja"
+  },
+  "RG Sharma": {
+    "file": "assets/players/rg_sharma.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Rohit_Sharma"
+  },
+  "S Dhawan": {
+    "file": "assets/players/s_dhawan.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Shikhar_Dhawan"
+  },
+  "SK Raina": {
+    "file": "assets/players/sk_raina.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Suresh_Raina"
+  },
+  "SR Tendulkar": {
+    "file": "assets/players/sr_tendulkar.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Sachin_Tendulkar"
+  },
+  "Shubman Gill": {
+    "file": "assets/players/shubman_gill.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Shubman_Gill"
+  },
+  "T Kohli": {
+    "file": "assets/players/t_kohli.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Virat_Kohli"
+  },
+  "V Kohli": {
+    "file": "assets/players/v_kohli.jpg",
+    "source_page": "https://en.wikipedia.org/wiki/Virat_Kohli"
+  }
+}

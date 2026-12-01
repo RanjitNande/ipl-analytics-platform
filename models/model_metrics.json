@@ -1,0 +1,433 @@
+{
+  "match_winner_pre_toss": {
+    "selected_model": "LogisticRegression",
+    "splits": {
+      "train": 946,
+      "val": 73,
+      "test": 142
+    },
+    "models": {
+      "Baseline_Prior": {
+        "val": {
+          "accuracy": 0.5479,
+          "roc_auc": 0.5,
+          "log_loss": 0.6918,
+          "brier": 0.2493
+        },
+        "test": {
+          "accuracy": 0.4859,
+          "roc_auc": 0.5,
+          "log_loss": 0.6937,
+          "brier": 0.2503
+        }
+      },
+      "LogisticRegression": {
+        "val": {
+          "accuracy": 0.6438,
+          "roc_auc": 0.6576,
+          "log_loss": 0.6387,
+          "brier": 0.2243
+        },
+        "test": {
+          "accuracy": 0.4789,
+          "roc_auc": 0.4352,
+          "log_loss": 0.7581,
+          "brier": 0.2795
+        }
+      },
+      "RandomForest": {
+        "val": {
+          "accuracy": 0.5342,
+          "roc_auc": 0.5697,
+          "log_loss": 0.6913,
+          "brier": 0.2489
+        },
+        "test": {
+          "accuracy": 0.507,
+          "roc_auc": 0.4854,
+          "log_loss": 0.7037,
+          "brier": 0.2552
+        }
+      },
+      "HistGradientBoosting": {
+        "val": {
+          "accuracy": 0.4658,
+          "roc_auc": 0.4106,
+          "log_loss": 0.8033,
+          "brier": 0.2987
+        },
+        "test": {
+          "accuracy": 0.4648,
+          "roc_auc": 0.4852,
+          "log_loss": 0.738,
+          "brier": 0.2698
+        }
+      }
+    }
+  },
+  "match_winner_post_toss": {
+    "selected_model": "LogisticRegression",
+    "splits": {
+      "train": 946,
+      "val": 73,
+      "test": 142
+    },
+    "models": {
+      "Baseline_Prior": {
+        "val": {
+          "accuracy": 0.5479,
+          "roc_auc": 0.5,
+          "log_loss": 0.6918,
+          "brier": 0.2493
+        },
+        "test": {
+          "accuracy": 0.4859,
+          "roc_auc": 0.5,
+          "log_loss": 0.6937,
+          "brier": 0.2503
+        }
+      },
+      "LogisticRegression": {
+        "val": {
+          "accuracy": 0.6438,
+          "roc_auc": 0.6439,
+          "log_loss": 0.6454,
+          "brier": 0.2281
+        },
+        "test": {
+          "accuracy": 0.4507,
+          "roc_auc": 0.4556,
+          "log_loss": 0.748,
+          "brier": 0.2749
+        }
+      },
+      "RandomForest": {
+        "val": {
+          "accuracy": 0.5068,
+          "roc_auc": 0.5205,
+          "log_loss": 0.7043,
+          "brier": 0.2554
+        },
+        "test": {
+          "accuracy": 0.5,
+          "roc_auc": 0.5188,
+          "log_loss": 0.6959,
+          "brier": 0.2513
+        }
+      },
+      "HistGradientBoosting": {
+        "val": {
+          "accuracy": 0.4384,
+          "roc_auc": 0.4417,
+          "log_loss": 0.7862,
+          "brier": 0.2919
+        },
+        "test": {
+          "accuracy": 0.5141,
+          "roc_auc": 0.5029,
+          "log_loss": 0.7309,
+          "brier": 0.2669
+        }
+      }
+    }
+  },
+  "first_innings_score": {
+    "stage_0": {
+      "selected_model": "Ridge",
+      "splits": {
+        "train": 921,
+        "val": 71,
+        "test": 139
+      },
+      "models": {
+        "Baseline_PriorVenueAvg": {
+          "val": {
+            "mae": 28.86,
+            "rmse": 34.66,
+            "r2": -0.31
+          },
+          "test": {
+            "mae": 34.79,
+            "rmse": 43.82,
+            "r2": -0.4026
+          }
+        },
+        "Ridge": {
+          "val": {
+            "mae": 28.99,
+            "rmse": 34.72,
+            "r2": -0.3139
+          },
+          "test": {
+            "mae": 35.26,
+            "rmse": 44.96,
+            "r2": -0.4764
+          }
+        },
+        "RandomForest": {
+          "val": {
+            "mae": 29.42,
+            "rmse": 35.49,
+            "r2": -0.3733
+          },
+          "test": {
+            "mae": 38.27,
+            "rmse": 47.69,
+            "r2": -0.6614
+          }
+        },
+        "HistGradientBoosting": {
+          "val": {
+            "mae": 29.8,
+            "rmse": 36.69,
+            "r2": -0.4678
+          },
+          "test": {
+            "mae": 39.9,
+            "rmse": 49.24,
+            "r2": -0.7708
+          }
+        }
+      }
+    },
+    "stage_6": {
+      "selected_model": "Ridge",
+      "splits": {
+        "train": 921,
+        "val": 71,
+        "test": 139
+      },
+      "models": {
+        "Baseline_CurrentRRx20": {
+          "val": {
+            "mae": 24.36,
+            "rmse": 30.99,
+            "r2": -0.0471
+          },
+          "test": {
+            "mae": 29.92,
+            "rmse": 37.76,
+            "r2": -0.0415
+          }
+        },
+        "Ridge": {
+          "val": {
+            "mae": 20.39,
+            "rmse": 25.66,
+            "r2": 0.2819
+          },
+          "test": {
+            "mae": 25.11,
+            "rmse": 31.19,
+            "r2": 0.2895
+          }
+        },
+        "RandomForest": {
+          "val": {
+            "mae": 21.53,
+            "rmse": 26.65,
+            "r2": 0.2258
+          },
+          "test": {
+            "mae": 27.04,
+            "rmse": 33.6,
+            "r2": 0.1754
+          }
+        },
+        "HistGradientBoosting": {
+          "val": {
+            "mae": 21.45,
+            "rmse": 26.82,
+            "r2": 0.216
+          },
+          "test": {
+            "mae": 28.47,
+            "rmse": 35.09,
+            "r2": 0.1008
+          }
+        }
+      }
+    },
+    "stage_10": {
+      "selected_model": "Ridge",
+      "splits": {
+        "train": 921,
+        "val": 71,
+        "test": 139
+      },
+      "models": {
+        "Baseline_CurrentRRx20": {
+          "val": {
+            "mae": 19.21,
+            "rmse": 24.79,
+            "r2": 0.3299
+          },
+          "test": {
+            "mae": 21.86,
+            "rmse": 26.97,
+            "r2": 0.4688
+          }
+        },
+        "Ridge": {
+          "val": {
+            "mae": 18.01,
+            "rmse": 22.94,
+            "r2": 0.4264
+          },
+          "test": {
+            "mae": 19.26,
+            "rmse": 24.25,
+            "r2": 0.5706
+          }
+        },
+        "RandomForest": {
+          "val": {
+            "mae": 18.16,
+            "rmse": 21.87,
+            "r2": 0.4784
+          },
+          "test": {
+            "mae": 20.16,
+            "rmse": 26.17,
+            "r2": 0.4996
+          }
+        },
+        "HistGradientBoosting": {
+          "val": {
+            "mae": 18.76,
+            "rmse": 22.93,
+            "r2": 0.4266
+          },
+          "test": {
+            "mae": 22.03,
+            "rmse": 28.22,
+            "r2": 0.4182
+          }
+        }
+      }
+    },
+    "stage_15": {
+      "selected_model": "HistGradientBoosting",
+      "splits": {
+        "train": 920,
+        "val": 71,
+        "test": 138
+      },
+      "models": {
+        "Baseline_CurrentRRx20": {
+          "val": {
+            "mae": 14.16,
+            "rmse": 17.55,
+            "r2": 0.6644
+          },
+          "test": {
+            "mae": 14.56,
+            "rmse": 18.3,
+            "r2": 0.7461
+          }
+        },
+        "Ridge": {
+          "val": {
+            "mae": 10.71,
+            "rmse": 14.29,
+            "r2": 0.7774
+          },
+          "test": {
+            "mae": 11.37,
+            "rmse": 14.91,
+            "r2": 0.8315
+          }
+        },
+        "RandomForest": {
+          "val": {
+            "mae": 10.75,
+            "rmse": 14.11,
+            "r2": 0.7828
+          },
+          "test": {
+            "mae": 12.7,
+            "rmse": 17.7,
+            "r2": 0.7625
+          }
+        },
+        "HistGradientBoosting": {
+          "val": {
+            "mae": 10.68,
+            "rmse": 14.24,
+            "r2": 0.7789
+          },
+          "test": {
+            "mae": 12.33,
+            "rmse": 17.87,
+            "r2": 0.7579
+          }
+        }
+      }
+    }
+  },
+  "player_vs_team_runs": {
+    "selected_model": "RandomForest",
+    "splits": {
+      "train": 14010,
+      "val": 1135,
+      "test": 2200
+    },
+    "models": {
+      "Baseline_PriorCareerAvg": {
+        "val": {
+          "mae": 17.92,
+          "rmse": 22.27,
+          "r2": 0.0646
+        },
+        "test": {
+          "mae": 17.98,
+          "rmse": 22.28,
+          "r2": 0.0524
+        }
+      },
+      "Ridge": {
+        "val": {
+          "mae": 16.15,
+          "rmse": 21.67,
+          "r2": 0.1147
+        },
+        "test": {
+          "mae": 16.12,
+          "rmse": 21.73,
+          "r2": 0.099
+        }
+      },
+      "RandomForest": {
+        "val": {
+          "mae": 16.1,
+          "rmse": 21.68,
+          "r2": 0.1134
+        },
+        "test": {
+          "mae": 16.08,
+          "rmse": 21.55,
+          "r2": 0.1137
+        }
+      },
+      "HistGradientBoosting": {
+        "val": {
+          "mae": 16.16,
+          "rmse": 21.68,
+          "r2": 0.1136
+        },
+        "test": {
+          "mae": 16.17,
+          "rmse": 21.64,
+          "r2": 0.1064
+        }
+      }
+    }
+  },
+  "artifact_sizes_mb": {
+    "match_winner_pre_toss.joblib": 0.0037,
+    "match_winner_post_toss.joblib": 0.0039,
+    "first_innings_score.joblib": 0.0598,
+    "player_vs_team_runs.joblib": 0.3923,
+    "latest_feature_state.joblib": 0.0812
+  }
+}

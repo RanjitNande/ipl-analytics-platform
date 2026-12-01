@@ -1,0 +1,26 @@
+# Python & Environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Raw & Intermediate Data (keep data/gold/ipl_serving.db for Streamlit Cloud)
+data/bronze/
+data/silver/
+data/gold/marts/
+
+# Raw terminal logs & temporary files
+docs/bronze_audit_raw_output.txt
+docs/bronze_edge_cases_output.txt
+*.log
+.DS_Store
+
+# Airflow local runtime metadata
+airflow/airflow.db
+airflow/airflow.cfg
+airflow/logs/
+airflow/webserver_config.py
+
+# Keep raw 80 MB SQLite local; commit compact 13 MB .db.gz for Streamlit Cloud
+data/gold/ipl_serving.db
