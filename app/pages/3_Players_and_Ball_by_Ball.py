@@ -27,7 +27,7 @@ from app.ui_components import (
     cached_bowlers_vs_team,
     cached_batting_leaderboard,
     cached_bowling_leaderboard,
-    cached_death_bowlers,
+    cached_phase_bowlers,
     cached_player_radar,
     cached_players_by_context,
     inject_bento_css,
@@ -64,7 +64,7 @@ with tab_lb:
         st.dataframe(bat_lb[["batsman", "innings", "runs", "batting_avg", "strike_rate", "sixes"]], use_container_width=True, hide_index=True)
 
     with lc2:
-        bowl_sort = st.selectbox("Bowling Metric", ["wickets", "economy", "bowling_avg", "bowling_sr", "dot_ball_pct"], key="bowl_sort")
+        bowl_sort = st.selectbox("Bowling Metric", ["wickets", "economy", "bowling_avg", "bowling_sr", "dot_ball_pct"], key="bowl_sort", help="Economy = runs/over; Dot Ball % = % of legal balls with 0 runs; Bowling Avg = runs conceded per wicket.")
         min_balls = st.slider("Min Legal Balls", 60, 1200, 300, step=60, key="bowl_min_balls")
         bowl_lb = cached_bowling_leaderboard(min_balls, bowl_sort, 10)
         st.plotly_chart(
@@ -73,8 +73,17 @@ with tab_lb:
         )
         st.dataframe(bowl_lb[["bowler", "innings", "overs", "wickets", "economy", "bowling_avg"]], use_container_width=True, hide_index=True)
 
-    st.subheader("Death-Over Bowlers (Overs 16–20)")
-    st.dataframe(cached_death_bowlers(300, 10), use_container_width=True, hide_index=True)
+    ph_h1, ph_h2 = st.columns([2.2, 1])
+    ph_h1.subheader("Phase Bowling Leaderboard (min 50 overs)")
+    lb_phase = ph_h2.selectbox(
+        "Phase",
+        ["Powerplay", "Middle", "Death"],
+        index=2,
+        key="lb_bowl_phase",
+        label_visibility="collapsed",
+        help="Powerplay = overs 1–6, Middle = overs 7–15, Death = overs 16–20.",
+    )
+    st.dataframe(cached_phase_bowlers(lb_phase, 300, 12), use_container_width=True, hide_index=True)
 
 # --- Tab 2: Player Spotlight & 6-Axis Radar (Searchable + All-Rounders) ---
 with tab_prof:
@@ -229,7 +238,7 @@ with tab_bbb:
     fc1, fc2, fc3 = st.columns(3)
     f_season = fc1.selectbox("Season", ["All"] + list(reversed(cached_all_seasons())), key="bbb_s")
     f_team = fc2.selectbox("Team", ["All"] + cached_all_teams(), key="bbb_t")
-    f_phase = fc3.selectbox("Phase", ["All", "Powerplay", "Middle", "Death", "Super Over"], key="bbb_p")
+    f_phase = fc3.selectbox("Phase", ["All", "Powerplay", "Middle", "Death", "Super Over"], key="bbb_p", help="Super Over is a 1-over tie-breaker (inning > 2), excluded from standard career averages.")
 
     s_arg = None if f_season == "All" else int(f_season)
     t_arg = None if f_team == "All" else f_team

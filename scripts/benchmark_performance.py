@@ -57,7 +57,7 @@ def main() -> None:
         ("Overview KPIs (Gold)", q.get_overview_kpis),
         ("Team Stats (15 rows)", q.get_team_stats),
         ("Season Champions (18 seasons)", q.get_season_champions),
-        ("Death-Over Bowlers (Gold)", lambda: q.get_best_death_bowlers(300, 15)),
+        ("Death-Over Bowlers (Gold)", lambda: q.get_phase_bowling_leaderboard("Death", 300, 15)),
         ("Head-to-Head MI vs CSK (Gold)", lambda: q.get_head_to_head("Mumbai Indians", "Chennai Super Kings")),
         ("Venue Detail Bundle (Wankhede)", lambda: q.get_venue_detail_bundle("Wankhede Stadium, Mumbai")),
         ("Batter vs Team (V Kohli vs CSK)", lambda: q.get_player_batting_vs_team("V Kohli", "Chennai Super Kings")),

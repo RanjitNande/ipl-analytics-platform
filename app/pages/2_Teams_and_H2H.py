@@ -23,6 +23,8 @@ from app.ui_components import (
     cached_all_venues,
     cached_team_phase_stats,
     cached_team_stats,
+    cached_toss_impact,
+    cached_toss_summary,
     cached_venue_bundle,
     cached_venue_stats,
     inject_bento_css,
@@ -41,7 +43,7 @@ render_sidebar_rail("teams")
 
 st.title("🏟️ Teams, H2H & Venues")
 
-tab_teams, tab_h2h, tab_venues = st.tabs(["Teams & Phases", "Head-to-Head", "Venue Intelligence"])
+tab_teams, tab_h2h, tab_venues, tab_toss = st.tabs(["Teams & Phases", "Head-to-Head", "Venue Intelligence", "Toss Impact"])
 
 # --- Tab 1: Teams & Phases ---
 with tab_teams:
@@ -72,7 +74,7 @@ with tab_teams:
 
     p_l, p_r = st.columns(2)
     with p_l:
-        phase_choice = st.selectbox("Phase", ["Death", "Powerplay", "Middle"], key="tm_phase")
+        phase_choice = st.selectbox("Phase", ["Death", "Powerplay", "Middle"], key="tm_phase", help="Net RR = Batting Run Rate minus Bowling Run Rate in Powerplay (overs 1–6), Middle (7–15), or Death (16–20).")
         phase_df = cached_team_phase_stats(phase_choice).copy()
         phase_df["Short"] = phase_df["team"].map(q.get_team_short_code)
         fig_p = px.bar(
@@ -195,5 +197,58 @@ with tab_venues:
         rec_v["team2"] = rec_v["team2"].map(q.get_team_short_code)
         rec_v["effective_winner"] = rec_v["effective_winner"].map(q.get_team_short_code)
         st.dataframe(rec_v[["season_year", "match_date", "team1", "team2", "effective_winner", "player_of_match"]], use_container_width=True, hide_index=True)
+
+
+# --- Tab 4: Dedicated Toss Impact Analysis (Section D.12) ---
+with tab_toss:
+    toss_sum = cached_toss_summary()
+    toss_by_yr = cached_toss_impact()
+
+    # Season-wise overall toss-winner match win %
+    season_toss = (
+        toss_by_yr.groupby("season_year", as_index=False)
+        .agg(matches=("matches", "sum"), toss_winner_won=("toss_winner_won", "sum"))
+    )
+    season_toss["toss_win_pct"] = (season_toss["toss_winner_won"] * 100.0 / season_toss["matches"]).round(2)
+
+    field_row = toss_sum[toss_sum["toss_decision"] == "field"].iloc[0]
+    bat_row = toss_sum[toss_sum["toss_decision"] == "bat"].iloc[0]
+    overall_pct = round((toss_sum["toss_winner_won"].sum() * 100.0) / toss_sum["matches"].sum(), 2)
+    render_kpi_row(
+        [
+            ("Overall Toss Win %", f"{overall_pct}%", f"{int(toss_sum['matches'].sum()):,} decided matches"),
+            ("Chose Field First", f"{field_row['toss_win_pct']}%", f"{int(field_row['matches'])} matches"),
+            ("Chose Bat First", f"{bat_row['toss_win_pct']}%", f"{int(bat_row['matches'])} matches"),
+        ]
+    )
+
+    tc1, tc2 = st.columns([1.4, 1])
+    with tc1:
+        fig_trend = px.line(
+            season_toss,
+            x="season_year",
+            y="toss_win_pct",
+            markers=True,
+            title="Season-Wise Toss Winner Match Win % (2008–2025)",
+            labels={"season_year": "Season", "toss_win_pct": "Toss Win %"},
+        )
+        fig_trend.add_hline(y=50, line_dash="dot", line_color="#64748B")
+        fig_trend.update_traces(line=dict(color=CYAN, width=2.5), marker=dict(size=7, color=AMBER))
+        st.plotly_chart(apply_bento_plotly_theme(fig_trend, height=320), use_container_width=True)
+
+    with tc2:
+        st.plotly_chart(
+            build_track_bar_chart(
+                [d.title() for d in toss_sum["toss_decision"].tolist()],
+                toss_sum["toss_win_pct"].tolist(),
+                title="Bat First vs Field First Win %",
+                orientation="v",
+                highlight_color=ELECTRIC_BLUE,
+                height=320,
+            ),
+            use_container_width=True,
+        )
+
+    st.dataframe(toss_by_yr.sort_values(["season_year", "toss_decision"], ascending=[False, True]), use_container_width=True, hide_index=True)
 
 render_attribution_footer()

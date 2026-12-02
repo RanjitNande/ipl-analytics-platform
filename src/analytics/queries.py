@@ -270,18 +270,23 @@ def get_player_bowling_stats(
     return run_query(sql, (int(min_innings), int(min_balls), int(limit)))
 
 
-def get_best_death_bowlers(min_balls: int = 300, limit: int = 15) -> pd.DataFrame:
-    """Return top death-over bowlers (overs 16-20) ranked by economy with minimum balls filter."""
+def get_phase_bowling_leaderboard(
+    match_phase: str = "Death",
+    min_balls: int = 300,
+    limit: int = 15,
+) -> pd.DataFrame:
+    """Return top bowlers for any match phase (Powerplay, Middle, Death) ranked by economy."""
+    safe_phase = match_phase if match_phase in ("Powerplay", "Middle", "Death") else "Death"
     return run_query(
         """
         SELECT bowler, innings, overs, legal_balls, runs_conceded,
                wickets, economy, bowling_sr, dot_ball_pct
         FROM gold_bowler_phase_stats
-        WHERE match_phase = 'Death' AND legal_balls >= ?
-        ORDER BY economy ASC, wickets DESC
+        WHERE match_phase = ? AND legal_balls >= ?
+        ORDER BY (economy IS NULL) ASC, economy ASC, wickets DESC
         LIMIT ?
         """,
-        (int(min_balls), int(limit)),
+        (safe_phase, int(min_balls), int(limit)),
     )
 
 
@@ -612,7 +617,7 @@ def _run_smoke_tests() -> None:
         ("Mod 2: JJ Bumrah Bowling", lambda: get_player_bowling_stats(player="JJ Bumrah")),
         ("Mod 2: B Kumar Wickets", lambda: get_player_bowling_stats(player="B Kumar")),
         ("Mod 2: Most Sixes Top 5", lambda: get_player_batting_stats(sort_by="sixes", limit=5)),
-        ("Mod 2: Best Death Bowlers", lambda: get_best_death_bowlers(min_balls=300, limit=5)),
+        ("Mod 2: Best Death Bowlers", lambda: get_phase_bowling_leaderboard("Death", min_balls=300, limit=5)),
         ("Mod 2: Bowling Avg NULL-last", lambda: get_player_bowling_stats(min_balls=300, sort_by="bowling_avg", limit=5)),
         ("Mod 2: V Kohli vs CSK", lambda: get_player_batting_vs_team("V Kohli", "Chennai Super Kings")),
         ("Mod 2: Compare Kohli vs Rohit", lambda: compare_two_players("V Kohli", "RG Sharma")),

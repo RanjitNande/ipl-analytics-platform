@@ -248,14 +248,13 @@ with r3_l:
         else:
             cols = [("Season", "season_year"), ("Matches", "matches_played"), ("Run Rate", "run_rate"), ("Sixes", "total_sixes")]
 
-        th_html = "".join(f"<th>{lbl}</th>" for lbl, _ in cols)
-        rows_html = ""
-        for _, r in recent_tbl.iterrows():
-            tds = "".join(f"<td>{r[c]}</td>" for _, c in cols)
-            rows_html += f"<tr>{tds}</tr>"
-        st.markdown(
-            f'<table class="bento-table"><thead><tr>{th_html}</tr></thead><tbody>{rows_html}</tbody></table>',
-            unsafe_allow_html=True,
+        col_keys = [c for _, c in cols]
+        rename_map = {c: lbl for lbl, c in cols}
+        st.dataframe(
+            recent_tbl[col_keys].rename(columns=rename_map),
+            use_container_width=True,
+            hide_index=True,
+            height=265,
         )
 
 with r3_r:

@@ -17,7 +17,7 @@ import pandas as pd
 
 from src.analytics.queries import (
     compare_two_players,
-    get_best_death_bowlers,
+    get_phase_bowling_leaderboard,
     get_bowler_vs_batter,
     get_h2h_recent_matches,
     get_head_to_head,
@@ -429,7 +429,7 @@ def answer_question(user_query: str) -> Dict[str, Any]:
     # 8. League-Level Records & Phase Leaderboards (guarded by `not players`)
     if not players:
         if phase == "Death" and any(k in q for k in ["bowler", "bowling", "economy", "wicket"]):
-            df = get_best_death_bowlers(min_balls=300, limit=10)
+            df = get_phase_bowling_leaderboard("Death", min_balls=300, limit=10)
             top = df.iloc[0]
             return {
                 "status": "ok", "result_type": "Historical Data", "intent": "best_death_bowlers",

@@ -24,3 +24,4 @@ airflow/webserver_config.py
 
 # Keep raw 80 MB SQLite local; commit compact 13 MB .db.gz for Streamlit Cloud
 data/gold/ipl_serving.db
+airflow/unittests.cfg

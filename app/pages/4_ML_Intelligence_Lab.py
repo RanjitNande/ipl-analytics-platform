@@ -57,7 +57,7 @@ tab_win, tab_score, tab_bat, tab_bowl, tab_eval = st.tabs(
 # --- Tab 1: Match Winner ---
 with tab_win:
     render_result_badge("ML Prediction")
-    scenario = st.radio("Scenario", ["Pre-Toss", "Post-Toss"], horizontal=True)
+    scenario = st.radio("Scenario", ["Pre-Toss", "Post-Toss"], horizontal=True, help="Pre-Toss uses pre-match form, H2H, and venue history; Post-Toss adds toss winner and bat/field decision.")
     wc1, wc2, wc3 = st.columns(3)
     t1 = wc1.selectbox("Team 1", teams, index=teams.index("Mumbai Indians"), key="ml_w_t1")
     t2 = wc2.selectbox("Team 2", [t for t in teams if t != t1], index=0, key="ml_w_t2")
@@ -99,7 +99,9 @@ with tab_score:
     bat_t = sc1.selectbox("Batting Team", teams, index=teams.index("Royal Challengers Bengaluru"), key="ml_s_bat")
     bowl_t = sc2.selectbox("Bowling Team", [t for t in teams if t != bat_t], index=0, key="ml_s_bowl")
     venue_s = sc3.selectbox("Venue", venues, index=venues.index("M Chinnaswamy Stadium, Bengaluru"), key="ml_s_v")
-    stage = sc4.selectbox("Stage", [0, 6, 10, 15], format_func=lambda s: "Pre-Match" if s == 0 else f"After Over {s}", key="ml_s_stg")
+    stage = sc4.selectbox("Stage", [0, 6, 10, 15], format_func=lambda s: "Pre-Match" if s == 0 else f"After Over {s}", key="ml_s_stg", help="Training excludes D/L (rain-shortened Duckworth-Lewis) and abandoned matches; live stages use current over stats.")
+    if stage == 0:
+        st.warning("⚠️ Pre-match prediction underperforms the simple venue-average baseline on 2024–25 test data (Test R² -0.48 vs baseline -0.40). Shown for transparency — treat as unreliable until Over 6+ live stats are entered.")
 
     runs_now, wkts_now, bounds_now, rec_runs, rec_wkts = 0, 0, 0, None, None
     if stage > 0:
@@ -161,6 +163,7 @@ with tab_bowl:
 
     with sub_bvt:
         st.subheader("Bowler vs Team (4-Over Spell)")
+        st.caption("Same underlying match history as the Players page, smoothed with Bayesian shrinkage for small sample sizes — use this for low-sample players, use the Players page for raw career stats.")
         opp_b = st.selectbox("Opponent Team", teams, index=teams.index("Chennai Super Kings"), key="ml_bvt_opp")
         ctx_bowlers = cached_bowlers_vs_team(opp_b)
         sel_bw = searchable_player_picker("Bowler", ctx_bowlers, key="ml_bvt_bw", default_player="JJ Bumrah")
@@ -179,6 +182,7 @@ with tab_bowl:
 
     with sub_bvb:
         st.subheader("Bowler vs Batter (10-Ball Battle)")
+        st.caption("Same underlying match history as the Players page, smoothed with Bayesian shrinkage for small sample sizes — use this for low-sample players, use the Players page for raw career stats.")
         all_bw = cached_all_bowlers_by_wickets()
         bw_m = searchable_player_picker("Bowler", all_bw, key="ml_bvb_bw", default_player="JJ Bumrah")
         if bw_m:
@@ -201,24 +205,66 @@ with tab_eval:
     mw_rows = []
     for key, lbl in [("match_winner_pre_toss", "Pre-Toss"), ("match_winner_post_toss", "Post-Toss")]:
         sel = metrics_data[key]["selected_model"]
-        for m_name, vals in metrics_data[key]["models"].items():
-            mw_rows.append({"Scenario": lbl, "Model": f"{m_name} ★" if m_name == sel else m_name, "Val AUC": vals["val"]["roc_auc"], "Test Acc": vals["test"]["accuracy"], "Test AUC": vals["test"]["roc_auc"], "Test LogLoss": vals["test"]["log_loss"]})
-    st.markdown("**Match Winner (Train 08–22 | Val 23 | Test 24–25)**")
+        models_dict = metrics_data[key]["models"]
+        base_acc = models_dict["Baseline_Prior"]["test"]["accuracy"]
+        for m_name, vals in models_dict.items():
+            if m_name.startswith("Baseline_"):
+                beats = "— (Baseline)"
+            else:
+                beats = "✅" if vals["test"]["accuracy"] > base_acc else "❌"
+            mw_rows.append({
+                "Scenario": lbl,
+                "Model": f"{m_name} ★" if m_name == sel else m_name,
+                "Val AUC": vals["val"]["roc_auc"],
+                "Test Acc": vals["test"]["accuracy"],
+                "Test AUC": vals["test"]["roc_auc"],
+                "Test LogLoss": vals["test"]["log_loss"],
+                "Beats Baseline?": beats,
+            })
+    st.markdown("**Match Winner (Train 08–22 | Val 23 | Test 24–25 — higher Test Acc is better)**")
     st.dataframe(pd.DataFrame(mw_rows), use_container_width=True, hide_index=True)
 
     s_rows = []
     for stg in ["stage_0", "stage_6", "stage_10", "stage_15"]:
         sel = metrics_data["first_innings_score"][stg]["selected_model"]
-        for m_name, vals in metrics_data["first_innings_score"][stg]["models"].items():
-            s_rows.append({"Stage": stg, "Model": f"{m_name} ★" if m_name == sel else m_name, "Val MAE": vals["val"]["mae"], "Test MAE": vals["test"]["mae"], "Test RMSE": vals["test"]["rmse"], "Test R²": vals["test"]["r2"]})
-    st.markdown("**First Innings Score (Stage-Wise)**")
+        models_dict = metrics_data["first_innings_score"][stg]["models"]
+        base_key = next(k for k in models_dict if k.startswith("Baseline_"))
+        base_mae = models_dict[base_key]["test"]["mae"]
+        for m_name, vals in models_dict.items():
+            if m_name.startswith("Baseline_"):
+                beats = "— (Baseline)"
+            else:
+                beats = "✅" if vals["test"]["mae"] < base_mae else "❌"
+            s_rows.append({
+                "Stage": stg,
+                "Model": f"{m_name} ★" if m_name == sel else m_name,
+                "Val MAE": vals["val"]["mae"],
+                "Test MAE": vals["test"]["mae"],
+                "Test RMSE": vals["test"]["rmse"],
+                "Test R²": vals["test"]["r2"],
+                "Beats Baseline?": beats,
+            })
+    st.markdown("**First Innings Score (Stage-Wise — lower Test MAE is better)**")
     st.dataframe(pd.DataFrame(s_rows), use_container_width=True, hide_index=True)
 
     p_rows = []
     sel_p = metrics_data["player_vs_team_runs"]["selected_model"]
-    for m_name, vals in metrics_data["player_vs_team_runs"]["models"].items():
-        p_rows.append({"Model": f"{m_name} ★" if m_name == sel_p else m_name, "Val MAE": vals["val"]["mae"], "Test MAE": vals["test"]["mae"], "Test RMSE": vals["test"]["rmse"], "Test R²": vals["test"]["r2"]})
-    st.markdown("**Batter vs Opponent Team Runs**")
+    p_models = metrics_data["player_vs_team_runs"]["models"]
+    p_base_mae = p_models["Baseline_PriorCareerAvg"]["test"]["mae"]
+    for m_name, vals in p_models.items():
+        if m_name.startswith("Baseline_"):
+            beats = "— (Baseline)"
+        else:
+            beats = "✅" if vals["test"]["mae"] < p_base_mae else "❌"
+        p_rows.append({
+            "Model": f"{m_name} ★" if m_name == sel_p else m_name,
+            "Val MAE": vals["val"]["mae"],
+            "Test MAE": vals["test"]["mae"],
+            "Test RMSE": vals["test"]["rmse"],
+            "Test R²": vals["test"]["r2"],
+            "Beats Baseline?": beats,
+        })
+    st.markdown("**Batter vs Opponent Team Runs (lower Test MAE is better)**")
     st.dataframe(pd.DataFrame(p_rows), use_container_width=True, hide_index=True)
 
 render_attribution_footer()

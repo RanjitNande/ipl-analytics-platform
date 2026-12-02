@@ -321,26 +321,12 @@ def inject_bento_css() -> None:
             gap: 6px;
         }}
 
-        /* Clean dark results table */
-        .bento-table {{
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.83rem;
-        }}
-        .bento-table th {{
-            text-align: left;
-            color: {MUTED_COLOR};
-            font-weight: 500;
-            padding: 8px 10px;
-            border-bottom: 1px solid rgba(59, 130, 246, 0.16);
-        }}
-        .bento-table td {{
-            color: #E2E8F0;
-            padding: 9px 10px;
-            border-bottom: 1px solid rgba(30, 41, 59, 0.55);
-        }}
-        .bento-table tr:hover td {{
-            background: rgba(37, 99, 235, 0.08);
+        /* Unified midnight bento styling for ALL st.dataframe() tables app-wide */
+        div[data-testid="stDataFrame"] {{
+            border: 1px solid rgba(59, 130, 246, 0.18) !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+            background: {CARD_COLOR} !important;
         }}
 
         .badge-pill {{
@@ -735,6 +721,7 @@ def render_attribution_footer() -> None:
         '<div class="footer-note">'
         'Source: Cricsheet.org (2008–2025) • '
         '<a href="https://cricsheet.org/licensing/" target="_blank" style="color:#38BDF8;">ODC-BY 1.0</a>'
+        '<br/>Player/venue/team images sourced from Wikipedia (non-commercial, educational portfolio use).'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -805,10 +792,6 @@ def cached_bowling_leaderboard(min_balls: int, sort_by: str, limit: int) -> pd.D
     return q.get_player_bowling_stats(min_balls=min_balls, sort_by=sort_by, limit=limit)
 
 @st.cache_data(ttl=3600)
-def cached_death_bowlers(min_balls: int = 300, limit: int = 15) -> pd.DataFrame:
-    return q.get_best_death_bowlers(min_balls=min_balls, limit=limit)
-
-@st.cache_data(ttl=3600)
 def cached_players_by_context(
     season_year: Optional[int], team: Optional[str], match_phase: Optional[str], role: str = "all"
 ) -> List[str]:
@@ -874,3 +857,8 @@ def cached_single_team_stats(team: str) -> pd.DataFrame:
 @st.cache_data(ttl=3600)
 def cached_single_team_phase(team: str) -> pd.DataFrame:
     return q.get_team_phase_stats(team=team)
+
+
+@st.cache_data(ttl=3600)
+def cached_phase_bowlers(match_phase: str = "Death", min_balls: int = 300, limit: int = 15) -> pd.DataFrame:
+    return q.get_phase_bowling_leaderboard(match_phase=match_phase, min_balls=min_balls, limit=limit)
