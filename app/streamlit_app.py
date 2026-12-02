@@ -27,6 +27,10 @@ from app.ui_components import (
     cached_player_radar,
     cached_season_champions,
     cached_season_trends,
+    cached_single_player_batting,
+    cached_single_player_bowling,
+    cached_single_team_phase,
+    cached_single_team_stats,
     cached_team_phase_stats,
     cached_toss_summary,
     inject_bento_css,
@@ -142,8 +146,8 @@ with r1_l:
 
 with r1_r:
     rad_p = cached_player_radar(spot_player)
-    bat_p = q.get_player_batting_stats(player=spot_player)
-    bowl_p = q.get_player_bowling_stats(player=spot_player)
+    bat_p = cached_single_player_batting(spot_player)
+    bowl_p = cached_single_player_bowling(spot_player)
     initials = "".join([w[0] for w in spot_player.split()[:2]]).upper()
 
     if rad_p["role"] == "Bowler" and not bowl_p.empty:

@@ -854,3 +854,23 @@ def cached_bowlers_vs_team(opponent_team: str) -> List[str]:
 @st.cache_data(ttl=3600)
 def cached_all_bowlers_by_wickets() -> List[str]:
     return q.run_query("SELECT bowler FROM gold_player_bowling ORDER BY wickets DESC")["bowler"].tolist()
+
+
+@st.cache_data(ttl=3600)
+def cached_single_player_batting(player: str) -> pd.DataFrame:
+    return q.get_player_batting_stats(player=player)
+
+
+@st.cache_data(ttl=3600)
+def cached_single_player_bowling(player: str) -> pd.DataFrame:
+    return q.get_player_bowling_stats(player=player)
+
+
+@st.cache_data(ttl=3600)
+def cached_single_team_stats(team: str) -> pd.DataFrame:
+    return q.get_team_stats(team=team)
+
+
+@st.cache_data(ttl=3600)
+def cached_single_team_phase(team: str) -> pd.DataFrame:
+    return q.get_team_phase_stats(team=team)

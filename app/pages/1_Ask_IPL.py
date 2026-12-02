@@ -14,7 +14,6 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.ui_components import (
     ELECTRIC_BLUE,
     inject_bento_css,
-    preload_ml_artifacts,
     render_attribution_footer,
     render_kpi_row,
     render_result_badge,
@@ -27,7 +26,6 @@ from src.ask_ipl.router import answer_question
 st.set_page_config(page_title="Ask IPL | Match Intelligence", page_icon="💬", layout="wide")
 inject_bento_css()
 render_sidebar_rail("ask")
-preload_ml_artifacts()
 
 st.title("💬 Ask IPL")
 
