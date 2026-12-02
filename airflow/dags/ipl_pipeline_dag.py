@@ -8,7 +8,10 @@ any ETL, SQL, or ML logic inside the DAG file itself.
 from datetime import datetime, timedelta
 from pathlib import Path
 from airflow import DAG
-from airflow.operators.bash import BashOperator
+try:
+    from airflow.operators.bash import BashOperator
+except ImportError:
+    from airflow.operators.bash_operator import BashOperator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PYTHON_BIN = "/home/talentum/miniconda3/envs/iplytics/bin/python"
