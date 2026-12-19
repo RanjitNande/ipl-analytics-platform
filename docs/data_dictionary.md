@@ -1,0 +1,49 @@
+# Data dictionary and quality rules
+
+This is a proposed logical contract. No tables have been created. Validate names and optionality against the [Cricsheet JSON specification](https://cricsheet.org/format/json/) and [Register](https://cricsheet.org/register/) at acquisition. The reviewed JSON documentation lists version 1.3.0. Route unknown schemas to review.
+
+## Source and normalized fields
+
+| Field or source path | Type and meaning | Validation or transformation |
+| --- | --- | --- |
+| `source`, `source_url`, `fetched_at_utc`, `run_id` | Provider, sanitized location, UTC timestamp, run reference | Required per retrieval. Keep license URL, notices, archive size, digest and member name. Strip credentials and query tokens. |
+| `match_id` | Provider plus match filename stem, stored as text | Unique within provider across overlapping downloads. Preserve original filename. |
+| `meta.data_version`, `meta.revision`, `meta.created` | Format string, integer revision, source creation date | Pair with member SHA-256. The creation date is distinct from the match date and retrieval time. |
+| `info.dates`, `season`, `match_type`, `gender`, `event.name` | Ordered playing dates, season label, format, recorded category, optional competition | Retain all dates and season text including split years. Missing event does not imply a known league. |
+| `info.teams`, `players`, `officials`, `venue` | Participants, playing lists, officials and ground | Resolve against versioned mappings. Do not infer nationality or eligibility from a team name. |
+| `info.registry.people`, `info.registry.venues` | Source IDs keyed by match-local name | Keep eight-character hexadecimal strings including leading zeros when present. Preserve aliases and flag ambiguous or missing matches. |
+| `info.outcome`, `info.toss`, `info.missing` | Result and method, toss decision, provider-declared omissions | Preserve draw, tie, no result and missing-data details separately. |
+| `innings_index`, `over_index`, `delivery_index` | Zero-based source array positions within parent | Use positions for event keys. Preserve the source over number separately. Wides and no-balls still occupy positions. |
+| `innings[].team`, `super_over`, `target`, `penalty_runs` | Batting side, tie-break flag, revised target and innings-level penalties | Keep multiple innings per side and Super Overs distinct. Preserve declared, forfeited and miscounted-over indicators. |
+| `batter`, `non_striker`, `bowler` | Person references per delivery | Resolve through the match's registry. Confirm participation and account for documented replacements. |
+| `runs.batter`, `runs.extras`, `runs.total`, `extras` | Nonnegative integer amounts and component breakdown | Reconcile batter and extras against total. Check listed extras components. Keep the optional `runs.non_boundary` marker. |
+| `wickets[]` | Ordered dismissal or retirement records | Preserve each entry with its own index, player, kind and optional fielders. A delivery may have multiple entries. |
+| `mode`, `event_id`, `revision`, `event_time`, `ingested_at` | Later streaming envelope | Include source, match, event kind, replay run if applicable, version and UTC arrival. Keep actual event time unknown when absent. |
+| `price`, `currency`, `transaction_type`, `effective_date` | Conditional recruitment data | Use exact decimal or integer minor units. Require source, competition and season. Keep unsold, missing and zero distinct. |
+
+## Grain and keys
+
+Grain means what a single row represents. Use the following natural uniqueness rules for current accepted data, with revision history kept separately. The physical MySQL design is due before phase 6 DDL.
+
+| Proposed relation | One row per | Key and references |
+| --- | --- | --- |
+| Bronze member manifest | Observed member in one retrieval | Run + archive + member, with digest and processing status |
+| Match | Source match | `match_id`, links to date, format, teams, competition and venue when available |
+| Innings | Innings in a match | Match + innings position, references batting team |
+| Delivery | Recorded delivery event | Innings key + over position + delivery position, references batter, non-striker and bowler |
+| Wicket event | Entry on a delivery | Delivery key + wicket position. Keep fielders in child rows to prevent multiplying runs |
+| Player match | Player representing a team in a match | Match + team + player, include verified playing members who did not bat |
+| Player season | Player for one team in a competition, season, format and category | Player + team + competition + season + format + gender, recompute affected groups on a correction |
+| Team season | Team in the same comparison group | Same grouping without player, aggregate team measures from team or match records |
+
+Use a MySQL star schema where it benefits reporting. Candidate dimensions are player, team, venue, competition, season, calendar date and match format. Give each a primary key and enforce uniqueness of its resolved business ID. A name alone cannot identify a person. Retain effective dates for changes that affect historical meaning.
+
+Start with supported player and team facts. Enforce foreign keys, nonnegative count constraints and grain uniqueness. Index common competition–season and player–date lookups where the fact contains those columns. Validate with query plans. Keep detailed facts in Silver unless MySQL consumers need them. Add country, official and role dimensions and auction, rankings, weather, partnership, squad and live facts only with verified supporting inputs and a defined grain.
+
+## Scoring and rejection policy
+
+- Reconcile each delivery using `batter + extras = total` and the extras breakdown using wides, no-balls, byes, leg-byes and penalties. Sum delivery totals once, then add only pre- and post-innings penalties. A chase target or victory margin is not an innings total.
+- Count a legal ball only when allowed under the applicable playing conditions. Wides and no-balls do not count. Byes and leg-byes alone do not invalidate a ball. Use `info.balls_per_over`, respect documented miscounts and exceptional events, and store overs as legal-ball counts rather than decimal fractions.
+- Count dismissals separately from bowler credits. Exclude retired hurt from wickets lost and run-outs from bowler wickets. Check dismissal type against the delivery and rules in force. Use [MCC Laws 17, 21, 22 and 25](https://www.lords.org/getmedia/a4ef9f77-2a25-4f5b-a286-4601f08e6334/Laws-of-Cricket-2017-Code-4th-Edition-%282026%29_5.pdf) with the relevant historical competition rules.
+- Keep supplied DLS methods, revised targets and rain reductions. Avoid inferring the winner from raw totals. Exclude Super Overs from ordinary season totals by default and publish the policy. A Test can have more than one innings per team.
+- Reconcile input, accepted, duplicate, superseded and quarantined counts at the same grain. Treat noncritical optional gaps as explicit unknowns. Quarantine malformed keys, conflicting revisions, invalid sequences or irreconcilable figures. If no independent score is available, record that check as unverified. See [recovery](architecture.md).

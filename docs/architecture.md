@@ -1,0 +1,71 @@
+# Proposed architecture
+
+**Feasibility verdict.** A bounded historical pilot is feasible in principle on four vCPUs. Validate a supported runtime and measure each stage on the [actual VM](environment_setup.md) first. Running Spark, MySQL, Kafka, Airflow and all dashboards at once exceeds the proposed working budget. This is a single-developer design with no high-availability guarantee.
+
+## First end-to-end path
+
+```mermaid
+flowchart LR
+    A[Cricsheet ZIP and CSV] --> B[Python acquisition]
+    B --> C[Bronze originals and manifest]
+    C --> D[Local PySpark validation]
+    D -->|Rejected| Q[Quarantine and reason]
+    D -->|Accepted| E[Silver Delta tables]
+    E --> F[Spark SQL]
+    F --> G[Gold performance marts]
+    G --> H[MySQL Community]
+    H --> I[Reconciled SQL report]
+```
+
+1. **Acquire and preserve.** Python requests a permitted archive and register snapshot with timeouts and bounded retry. Write to a temporary file, check type, size, archive members and checksum, then atomically rename within the same filesystem. Keep the original bytes and a sidecar manifest under ignored `data/bronze/`. Reject unsafe paths and decompression beyond the configured disk allowance.
+2. **Validate and standardize.** PySpark in local mode reads a bounded set of members. Check the JSON version before parsing, resolve IDs with the corresponding register, and preserve delivery order. Store invalid material or a pointer to its immutable source with a reason under `data/quarantine/`. Hold a match out of published totals when a scoring record is invalid.
+3. **Store clean history.** Write typed rows to local Delta tables under `data/silver/`. Delta adds a transaction log to Parquet files, allowing a reader to select a committed table version. One writer per table keeps the local setup simple. Persist the input revision and run ID. See [grain and invariants](data_dictionary.md).
+4. **Summarize.** Spark SQL groups accepted results by player, team, competition, format and season. Write only the required summaries under `data/gold/`. For the pilot, use compact run-specific CSV files with a typed schema and manifest so the loader can run after Spark exits. Reconcile keys, counts and sums with Silver before marking the run ready. Avoid a second full copy of deliveries in MySQL unless a measured query needs it.
+5. **Serve.** Read only ready Gold files, validate types and load bounded batches into MySQL staging with parameterized Connector/Python operations. Validate foreign keys and totals, then publish changes and the load record together in an InnoDB transaction. Precreate table definitions separately. Keep Spark JDBC available for later measured volume needs. Verify the first SQL report before adding consumers.
+
+### What happens on a retry?
+
+| Condition | Response |
+| --- | --- |
+| Network failure or incomplete archive | Discard the incomplete download from processing, record the error and back off. Honor provider rate and retry instructions. Never publish a partial run. |
+| Previously seen content | Record the observation, skip identical work and keep the same effective business keys. An unchanged archive must leave the report unchanged. |
+| Changed match file | Compare per-member digest and provider revision. Hold conflicting or regressing revisions for review. For an accepted update, replace the entire match including removed balls. Recompute both old and new affected summary groups. |
+| Failure between tables | Delta commits are per table. A run manifest records the set of compatible versions only after all checks pass. Serve the last successful release while retrying the incomplete stage. |
+| Failure during publication | Roll back the MySQL transaction. Use a unique load identifier to distinguish a committed run from a retry after a lost acknowledgment. Remove obsolete keys in the affected slice. |
+| Failed quality rule | Record run, source member, field or event key, rule, observed issue and disposition. Correct upstream or version the parser, then reprocess from Bronze. Never edit the original in place. |
+
+A later full-snapshot reconciliation must distinguish withdrawals from partial downloads. Missing from a recent-update archive alone does not mean deleted. Recheck source permission before reusing withdrawn material.
+
+## Extensions after the historical milestone
+
+### Streaming
+
+Use one Python adapter per authorized feed and a separate replay adapter. Replay iterates genuine ordered historical records at a configured pace. An API snapshot is a score update, never evidence of unseen individual balls. Carry `historical_replay`, `near_live` or `live` through every table, response and dashboard, with separate namespaces for replay runs. Reserve `live` for a verified feed with measured freshness.
+
+```mermaid
+flowchart LR
+    R[Historical replay] --> P[Python producer]
+    A[Permitted provider] --> P
+    P --> K[Single KRaft broker]
+    K --> S[Spark Structured Streaming]
+    S -->|Invalid| D[Dead letter]
+    S -->|Validated| L[Delta events and current state]
+    L --> W[MySQL publication]
+    W --> G[Grafana and Dash]
+```
+
+- Start with `cricket.live.deliveries` for authorized delivery events and an isolated `cricket.replay.deliveries` topic for replay. Add `cricket.live.matches`, `cricket.live.scorecards`, `cricket.live.corrections` and `cricket.dead_letter` as the corresponding payloads exist. Key messages by match. Ordering is partition-local.
+- Validate schema and mode before processing. Use stable event IDs plus versions, bounded producer retries, one checkpoint per stream and idempotent writes. A correction references the affected event and supersedes its previous state. Recompute dependent totals. Handle delayed versions explicitly. Isolate invalid events with reason and safe source reference.
+- Measure event time, arrival time, publication time, counts, duplicate rate and lag. Leave an unavailable event timestamp null. Checkpoints record progress. They cannot alone guarantee a single external MySQL write after a crash. One combined broker and controller is a development compromise with no replica failover.
+
+### Automation, intelligence and presentation
+
+| Layer | Responsibility and boundary |
+| --- | --- |
+| Airflow | Schedule validated jobs, enforce dependencies and serialize heavy work. Keep orchestration metadata separate from cricket facts. Use bounded retries and catch-up limits. Keep the daily batch independent of streaming availability. |
+| ML and optimization | Build features as of a cutoff from versioned Silver, Gold or MySQL data. Record training partitions, baselines and evaluation. Load only trusted local Joblib artifacts. Combine predictions with licensed prices and validated rules in CP-SAT. |
+| FastAPI and Plotly Dash | Provide filtered read queries, predictions, explanations and squad decisions. Use bounded pagination and read-only warehouse access for reports. Dash is the main interactive application. |
+| Grafana OSS | Read actual score state and operational measurements, including run rate, wickets, throughput, failures, freshness, latency and quality counts. Mark stale and replay data clearly. |
+| Power BI Desktop | Start with approved aggregate CSV exports via a restricted VM-to-host folder. Include as-of time, source notices and reconciliation counts. Power Query refreshes the model and DAX calculates business KPIs. Use an authenticated tunnel and a restricted read-only user if direct MySQL access becomes necessary. |
+
+Keep service ports local and credentials out of logs and Git. Use Docker Compose profiles only when they simplify isolated services. No paid cloud, separate storage cluster or additional dashboard framework is required. Implement tests and GitHub Actions as executable components appear.

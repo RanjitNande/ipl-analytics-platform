@@ -1,0 +1,115 @@
+# VM feasibility and setup plan
+
+**Assessment on 19 December 2026, before installation.** No packages, project environments, services, databases, datasets or operating system settings were created or changed. Versions below are either observed or proposed. Runtime compatibility still requires testing.
+
+## Observed command output
+
+Selected lines from the VM, with host identifiers omitted. Memory and disk counters vary with other activity.
+
+```text
+$ cat /etc/os-release
+PRETTY_NAME="Ubuntu 18.04.6 LTS"
+VERSION_CODENAME=bionic
+$ uname -a
+Linux [host] 5.4.0-150-generic #167~18.04.1-Ubuntu SMP Wed May 24 00:51:42 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+$ nproc
+4
+$ lscpu
+Architecture:        x86_64
+CPU(s):              4
+Thread(s) per core:  1
+Core(s) per socket:  4
+Model name:          Intel(R) Core(TM) Ultra 5 125H
+Hypervisor vendor:   KVM
+Virtualization type: full
+$ systemd-detect-virt
+oracle
+$ free -h
+              total        used        free      shared  buff/cache   available
+Mem:           9.7G        3.4G        242M        150M        6.1G        5.9G
+Swap:          2.0G        1.0M        2.0G
+$ df -h / /tmp .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        59G   43G   14G  77% /
+/dev/sda1        59G   43G   14G  77% /tmp
+/dev/sda1        59G   43G   14G  77% /home/talentum/CricIntel
+$ df -B1 .
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/sda1      63088406528 45792153600 14058356736  77% /home/talentum/CricIntel
+$ ldd --version
+ldd (Ubuntu GLIBC 2.27-3ubuntu1.6) 2.27
+```
+
+The VM exposed four logical CPUs to this shell. The virtualization detectors returned different labels, so the plan relies only on guest-visible resources. The second disk sample gives about 13.1 GiB available. Count this once across the checkout, home directory and temporary storage. Ubuntu Pro's JSON status returned `attached=false`. Individual ESM service status fields were unavailable.
+
+| Diagnostic | Observed result |
+| --- | --- |
+| `python3 --version`, `python --version` | Python 3.6.9 and Python 2.7.17 |
+| `python3 -m pip --version`, selected `pip list` entries | pip 9.0.1, requests 2.18.4, NumPy 1.19.4, pandas 1.1.4, notebook 6.4.10 |
+| `conda --version`, `~/miniconda3/bin/python --version` | conda 4.10.3, base Python 3.7.10 |
+| `java -version`, `javac -version` | OpenJDK 17.0.7, javac 17.0.7. Package inventory also shows OpenJDK 8u372 |
+| `git --version`, `curl --version` | git 2.17.1, curl 7.58.0 |
+| `docker --version`, `docker version --format '{{.Server.Version}}'` | Client 24.0.2 build cb74dfc, server 24.0.2 |
+| `docker compose version`, `docker-compose --version` | Compose plugin v2.18.1, standalone command absent |
+| `mysql --version`, `mysqld --version` | Neither executable on PATH, no MySQL server or client in the package query. Existing databases and volumes were left untouched. |
+| `kafka-topics.sh --version` | Sandbox denied the Java management socket. Installed library names showed `kafka_2.12-2.6.1.jar` and `kafka-clients-2.6.1.jar`. No broker was started. |
+| `code --version`, `jupyter --version` | Snap launcher reported a privilege error. On-disk VS Code metadata said 1.146.0. Jupyter reported IPython 7.16.3 and ipykernel 5.5.6. |
+| `command -v` checks and `python3 -m pytest --version` | Spark submit, PySpark, Airflow, Grafana, MySQL Workbench, Uvicorn and pytest absent from PATH. System Python reported no pytest module. |
+
+These checks cover PATH, selected runtime locations and package metadata only. They do not establish what may be inside other projects, containers or environments.
+
+### Connectivity
+
+The restricted shell returned DNS errors and blocked access to the Docker socket. Read-only checks with network access established the Docker server version, the [GitHub default branch](project_progress.md) and HTTPS reachability. The following endpoints returned HTTP 200 to `curl -sSI` on the VM.
+
+```text
+https://cricsheet.org/downloads/        HTTP 200
+https://cricketdata.org/               HTTP 200
+https://pypi.org/simple/               HTTP 200
+https://repo.anaconda.com/             HTTP 200
+https://repo.maven.apache.org/maven2/  HTTP 200
+```
+
+A public page response does not establish authenticated feed access, registry pull success or sustained download speed. See [archive header results](data_sources.md).
+
+## Compatibility decision
+
+1. **Address the operating system first.** [Canonical's lifecycle](https://ubuntu.com/about/release-cycle) lists the end of standard security maintenance for 18.04 in May 2023 and for 24.04 LTS in May 2029. Pro was unattached. Recommend a supported Ubuntu 24.04 LTS guest on the existing host, after checking host capacity, snapshot space and recovery options. Preserve the checkout and commits. A migration or stepwise upgrade needs a separate plan and approval. No direct distribution jump is proposed.
+2. **Protect the base runtimes.** Current [Miniconda installers](https://www.anaconda.com/docs/getting-started/miniconda/system-requirements) and [VS Code Linux requirements](https://code.visualstudio.com/docs/supporting/requirements) need glibc 2.28 or newer. This guest has 2.27. Both observed Python 3 versions are [end of life](https://devguide.python.org/versions/). Avoid changing system Python, replacing glibc by hand or updating the existing base Conda environment in place.
+3. **Keep services isolated.** Bionic is outside the [current Docker Engine Ubuntu support list](https://docs.docker.com/engine/install/ubuntu/). An accessible Docker daemon does not address host patching. Use a supported Engine and Compose plugin on the approved host. Reuse the Java 17 major line with current security fixes. Keep obsolete Kafka 2.6.1 and all pre-existing storage out of the design.
+
+## Candidate versions by phase
+
+These proposed stable versions still need integration testing. The public [PyPI JSON API](https://pypi.org/pypi/requests/json) supplied version and Python requirement metadata. Each proposed Python package below admits Python 3.12 by its declared interpreter range. Recheck security updates, platform wheels, transitive constraints and disk requirements before pinning each environment. No dependency resolution or stack runtime tests were run in Phase 1.
+
+| Phase | Candidate | Why and how to verify |
+| --- | --- | --- |
+| 2 | Python 3.12 with current patches, isolated Miniconda environment, pytest 9.2.0 | Maintained Python line shared by the proposed tools. Verify executable paths, environment isolation, HTTPS and one test. Reuse Git for local work. |
+| 3–4 | Requests 2.34.2, Pydantic 2.14.4 | Controlled HTTP and typed input checks. Use standard library ZIP, JSON, CSV, logging and checksums. Test schema failures and safe extraction. |
+| 5 | OpenJDK 17, [PySpark 4.1.4](https://spark.apache.org/downloads.html), Scala 2.13, [Delta Lake 4.5.0](https://github.com/delta-io/delta/releases/tag/v4.5.0) | [Spark 4.1 requirements](https://spark.apache.org/docs/4.1.0/) fit this runtime. Use the Spark 4.1-specific Delta artifact below. Test local write, read, merge and restart. |
+| 6 | [MySQL Community 8.4 LTS](https://dev.mysql.com/doc/relnotes/mysql/8.4/en/), [Connector/Python 26.10.0](https://dev.mysql.com/doc/connector-python/en/connector-python-versions.html) | Pick a supported patched 8.4 build and pin its digest. Test transactions, rollback, Unicode and duplicate keys. Evaluate [Connector/J 26.10.0](https://dev.mysql.com/doc/connector-j/en/connector-j-versions.html) only for Spark JDBC. |
+| 7 | [Kafka 4.3.2](https://kafka.apache.org/43/getting-started/quickstart/), confluent-kafka 2.16.2, [Spark Kafka integration](https://spark.apache.org/docs/4.1.0/streaming/structured-streaming-kafka-integration.html) 4.1.4 | Java 17+, [combined KRaft mode](https://kafka.apache.org/43/operations/kraft/) for local development. Check message order, checkpoints, redelivery and recovery. |
+| 8 | [Airflow 3.4.1](https://airflow.apache.org/docs/apache-airflow/stable/installation/prerequisites.html) | Isolated Python 3.12 environment with matching official constraints. One task slot and one active run. Verify the scheduler footprint before running ETL alongside it. |
+| 9–11 | NumPy 2.5.5, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, Joblib 1.6.0, OR-Tools 9.15.6755 | Separate analytical environment. Test binary wheels, deterministic fitting, saved-model reload and constraint verification. |
+| 12–13 | FastAPI 0.168.3, Uvicorn 0.58.0, Dash 4.5.2, Plotly 7.2.0, Dash Bootstrap Components 2.0.4 | Validate API contracts and UI compatibility separately. Select supported Grafana OSS and Windows Power BI Desktop builds when those environments are available. |
+
+Maven Central returned HTTP 200 for the POMs of [Delta for Spark 4.1](https://repo.maven.apache.org/maven2/io/delta/delta-spark_4.1_2.13/4.5.0/delta-spark_4.1_2.13-4.5.0.pom), [Spark Kafka](https://repo.maven.apache.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.4/spark-sql-kafka-0-10_2.13-4.1.4.pom) and [Connector/J](https://repo.maven.apache.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.pom). For Delta 4.5.0 use `io.delta:delta-spark_4.1_2.13:4.5.0`. The unsuffixed Spark variant defaults to Spark 4.3. A POM check confirms publication only.
+
+Defer BeautifulSoup until an allowed page requires parsing, WebSockets until a provider supports them, and RapidFuzz until exact registry matching leaves candidates to review. SQLAlchemy, Workbench, Bruno, notebooks, plotting libraries and Draw.io can be evaluated when their tasks arise. Avoid adding a cluster, message cache, second warehouse engine or paid services. Keep Power BI on Windows.
+
+## Starting resource plan
+
+Treat these numbers as initial limits to test. They are engineering estimates. With 5.9 GiB available at inspection, reserve about 1.9 GiB for other work and target at most 4 GiB of incremental memory. Recheck available RAM before each job and reduce the workload if it falls. A JVM heap setting excludes native buffers, Python workers and filesystem cache.
+
+| Run separately | CPU and memory proposal | Disk and operating practice |
+| --- | --- | --- |
+| Acquire and inspect | One Python process, aim below 512 MiB | One competition archive and register snapshot. Stream input and check expanded sizes before writing. |
+| Transform and summarize | Spark `local[2]`, 2 GiB driver heap, start with 4 shuffle partitions. Budget about 1.5 GiB more for overhead and Python. | One writer, bounded input, local shuffle directory. Stop Spark before starting warehouse publication. |
+| Publish and query | MySQL container target 1.5 GiB and one CPU, initial 512 MiB buffer pool. Allow up to 1 GiB for a small loader or reader. | Read compact Gold outputs in batches. Use a fresh named volume, limited connections and loopback access. |
+| Replay trial | One KRaft process with a 512 MiB heap and one Spark `local[1]` stream with a 1.5 GiB heap. Monitor total process memory. | Limit Kafka retention and event rate. Checkpoint locally. First sink to Delta and publish to MySQL after stopping the replay. Test simultaneous serving only if measurements allow it. |
+| Orchestrate | Airflow recommends at least 4 GB. Profile it separately first, with one task slot, one active DAG run and sample DAGs disabled. | No full demo Compose stack. Start with a light task. If scheduler and ETL cannot fit together, keep batch jobs directly runnable and report automation as constrained. |
+| Train or present | At most two CPU workers for offline training. Run dashboards separately from training and heavy ETL. | Read selected columns and date windows. Keep versioned artifacts local. Export aggregates to the Windows host. |
+
+**Disk guard.** Reserve 6 GiB free as an initial safety margin. The precise sample leaves about 7.1 GiB above that floor for all environments, caches, container images, raw data, derived tables and scratch space combined. This is too little to assume a full installation fits. Check `df -h . /tmp` and project-specific `du -sh` before each addition. Pause expansion if projected peak use would breach the reserve. Plan extra host-backed space with approval if needed. Never prune unrelated images, environments, volumes or files.
+
+**Measure before scaling.** Capture elapsed time, input and output rows, memory, swap activity and disk peaks using `free -h`, `vmstat 1`, process monitoring and `docker stats --no-stream` for containers. Stop the trial if memory pressure causes sustained swapping or the disk reserve is threatened. Reduce parallelism or batch size and record the result. No throughput or capacity benchmark is available yet.

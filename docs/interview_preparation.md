@@ -1,0 +1,37 @@
+# Interview notes
+
+Phase 1 establishes a design and checks its assumptions. Describe the pilot, models and performance measurements as planned work until their tests have run.
+
+## What business decision drives the design?
+
+A scout needs to compare players with similar opportunities. The first report connects a player's season total back to real innings. Later, a recruiter can add price, availability and competition rules to decide who fits the squad. Keeping cost data separate lets us explain which decisions the evidence supports.
+
+## Why use Spark for a small competition?
+
+A small ZIP can be read in Python. It gives us a cheap way to check cricket rules before expanding. Spark becomes useful for applying one schema and repeatable joins across larger historical batches and streaming data. The first benchmark should include startup time and memory to show what Spark costs on this VM.
+
+## Why keep Bronze, Silver, Gold and MySQL?
+
+Bronze preserves the original evidence. Silver resolves identities and validates each event. Gold holds business summaries. MySQL indexes the summaries for interactive queries without starting Spark. A parsing bug can be fixed by replaying Bronze without downloading the match again.
+
+## How can a wicket inflate a batter's runs?
+
+A ball may have multiple wicket entries and a dismissal can involve multiple fielders. Joining those arrays directly to a delivery repeats its run value. Keep deliveries and wicket events at their own grain, aggregate each independently and compare totals before and after the join.
+
+## Why is over.ball unsafe as a unique key?
+
+Several attempts can occur before the legal-ball counter advances. A wide still adds runs. Use the match ID and source array positions to preserve every event in order. A later correction can change those positions, so replace the affected match as a unit.
+
+## What makes a pipeline idempotent?
+
+Reprocessing the same input leaves the same published answer. Check digests and revisions, enforce unique business keys and commit a load marker with the warehouse update. Test by loading twice and simulating an interruption after publication. A streaming checkpoint alone cannot tell whether MySQL already committed.
+
+## Can this project claim live analytics or savings?
+
+A replay can demonstrate event handling and measure internal processing delay. Only an authorized current feed can demonstrate real-world score freshness. An optimizer can compare feasible squads against a baseline given the same rules and prices. Its estimated benefit cannot establish realized financial savings.
+
+## How will you prevent future information from leaking into predictions?
+
+Define the prediction moment first. For a pre-match forecast, only include earlier games and information published before the match. For an innings forecast, include only deliveries and target changes known at that point. Keep matches together across chronological train, validation and test windows.
+
+See [requirements](business_requirements.md) for the proposed comparisons and [progress](project_progress.md) for the evidence collected so far.

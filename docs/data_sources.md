@@ -1,0 +1,65 @@
+# Source and rights review
+
+Reviewed **19 December 2026** for an individual, zero-budget portfolio. The evidence comes from provider documentation, release listings and HTTP metadata. No match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
+
+## Historical inputs selected for the pilot
+
+| Source | Coverage and reliability | Format, extraction and cadence | Cost and permission |
+| --- | --- | --- | --- |
+| [Cricsheet match data](https://cricsheet.org/downloads/) | Men's and women's international, domestic and franchise matches. Includes Tests, ODIs, T20s and other competitions. Detailed, versioned records with known gaps. Coverage varies by competition. | HTTPS ZIP of [JSON](https://cricsheet.org/format/json/) files. Prefer JSON to legacy YAML and experimental CSV or XML. [Updates](https://cricsheet.org/contact/) are attempted most days without a delivery guarantee. No published numeric download quota identified. Check for changes before fetching. | ₹0. [Cricsheet licensing](https://cricsheet.org/licensing/) assigns ODC-By 1.0 to JSON. XML alone has separate CC BY 4.0 terms. |
+| [Cricsheet Register](https://cricsheet.org/register/) | People including officials, venues, identifiers and name variants across the covered history. Useful for joins. Aliases can collide and external IDs are incomplete. No historical series of snapshots assumed. | Published people, names, venue and venue-name CSVs. Snapshot alongside match data. Updated when entities or identifiers change and the site rebuilds. No stated numerical quota identified. | ₹0. [ODC-By 1.0](https://cricsheet.org/licensing/) for non-XML data. Linking an external ID grants no access to that site's content. |
+
+The [downloads listing](https://cricsheet.org/downloads/) reviewed showed 23,627 available matches, including 4,810 women's and 18,817 men's matches, plus 388 withheld matches. [Coverage](https://cricsheet.org/coverage/) reaches December 2001 for some men's fixtures and February 2003 for some women's fixtures. The [missing list](https://cricsheet.org/missing/) is itself selective. Do not use the catalogue count as the number processed or assume every played fixture is present.
+
+**Proposed pilot.** Use the Women's Premier League JSON archive, listed at 88 matches with coverage starting March 2023. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
+
+The VM returned these headers on 19 December. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
+
+| HEAD request | HTTP | Content type | Bytes | Last modified, UTC |
+| --- | --- | --- | ---: | --- |
+| [WPL JSON](https://cricsheet.org/downloads/wpl_json.zip) | 200 | application/zip | 373,336 | 2026-11-03 18:11:40 |
+| [All JSON](https://cricsheet.org/downloads/all_json.zip) | 200 | application/zip | 151,132,973 | 2026-12-17 23:12:00 |
+
+Keep original notices in Bronze and carry a visible attribution into any public report, export or visualization. Review [ODC-By sections 4.2 and 4.3](https://opendatacommons.org/licenses/by/1-0/) for databases and derived outputs. A proposed report credit follows.
+
+> Contains information from [Cricsheet match data and registers](https://cricsheet.org/), available under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel calculated the summaries.
+
+## Live feasibility
+
+**No dependable, ongoing ₹0 delivery feed with the required storage and display rights was verified.** A free endpoint may still carry conditions on archiving, analysis or public display. These are provider claims, with no authenticated integration tests.
+
+| Provider | Coverage, access and update timing | Limits, terms and decision |
+| --- | --- | --- |
+| [CricketData / CricAPI](https://cricketdata.org/pricing/) | JSON REST scores, current matches, schedules and results. Historical depth varies. The pricing page describes delays of minutes. [Terms](https://cricketdata.org/terms-of-use/) mention 5 minutes without registration and 30 seconds with a key. Treat timing as unverified. | ₹0 for 100 hits/day. [Fantasy endpoints](https://cricketdata.org/how-to-use-fantasy-cricket-api.aspx) include deliveries, with [trial charges](https://cricketdata.org/v1-0-launch-1st-may-2022/) of 10 credits per call on the free plan. Personal use restrictions apply. Obtain clarity on retention, derivation and display before integration. Candidate for private near-live scores only. |
+| [OpenCricket API](https://opencricketapi.com/) | Keyed JSON REST. Starter covers recent scorecards and match summaries for 12 months, plus profiles. History updates as published. Provider cites about 20-second refresh for paid live scores. Mixed Cricsheet and ESPN provenance. | [Starter](https://opencricketapi.com/pricing) costs ₹0 with 1,000 requests/month and 10/minute. Live scores, fixtures, full history and deliveries require a paid plan. No open license for the ESPN component. Exclude live use. |
+| [Sportmonks Cricket](https://www.sportmonks.com/cricket-api/) | Token-based REST JSON for live fixtures, deliveries and history by plan. Refresh by polling. No verified free latency or historical depth. [API v2 guide](https://docs.sportmonks.com/v2/cricket-api/our-api/introduction-to-our-api) names T20I, CSA T20 and BBL on a free plan. | Current offer advertises a 14-day trial and 2,000 calls/hour for its cricket plans. Ongoing free entitlement is unclear. [Terms](https://www.sportmonks.com/terms-of-service/) restrict storage and redistribution without written consent. Exclude from the warehouse. |
+
+**Quota example.** At one hit per request, polling one endpoint every three minutes for four hours uses 80 hits, leaving 20 for discovery, retries or other queries. A 10-credit endpoint would allow only 10 calls on a 100-credit day. Neither figure measures feed latency. Recheck current credits and endpoint rights before a test. Never create additional accounts to evade a quota.
+
+**Fallback.** Replay licensed historical deliveries through a separate Kafka topic with mode `historical_replay`, original date and explicit playback clock. Retain order. Never fabricate a missing ball timestamp or derive individual deliveries from score differences. A later authorized adapter must prove allowed retention, quota behavior, correction handling, measured freshness and clear labeling before activation.
+
+## Optional enrichment
+
+| Source | Available history and reliability | Method, format, limits and frequency | Cost, license and use |
+| --- | --- | --- | --- |
+| [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access) | Player, team and venue statements with references and sometimes time qualifiers. Community coverage varies by item. | Small entity JSON requests or bounded SPARQL queries. Edits are continuous. Cache responses and handle throttling and query timeouts. | ₹0. [CC0 structured data](https://www.wikidata.org/wiki/Wikidata:Licensing). Verify ambiguous joins and dated claims independently. |
+| [Wikipedia API](https://www.mediawiki.org/wiki/API:Etiquette) | Historical competition context and article revisions. Secondary source, variable citation quality. | MediaWiki Action API JSON on demand. Retain page and revision IDs. Community edits have no fixed cadence. | ₹0. Text generally under [CC BY-SA 4.0](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use), with exceptions. Prefer referenced primary evidence and links. |
+| [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | Historical or recent photos where uploaded. Identity and licensing vary per file. | MediaWiki image metadata JSON, then permitted originals or thumbnails. Updated on uploads and edits. Respect API limits. | ₹0 for qualifying files. Verify creator, file page, license, attribution, share-alike and personality rights individually. Defer imagery. |
+| [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) | ERA5 reanalysis from 1940, a gridded estimate of weather near a ground. Cannot establish on-field conditions or rain interruptions. | Archive REST JSON by coordinates and time. Model updates lag observations. Use date ranges and cache by site and model. | [Free noncommercial API](https://open-meteo.com/en/terms) with fewer than 600 calls/minute, 5,000/hour and 10,000/day. CC BY 4.0, credit applicable providers. |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Current mapped stadium locations. Community edits are ongoing. Names and historical locations need review. | Use cached [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) JSON for occasional manual lookups only. Identify application, maximum one request/second, no systematic collection or autocomplete. | ₹0 subject to usage policy. ODbL attribution and database share-alike considerations. Prefer verified coordinates already available under compatible terms. |
+| [Kaggle](https://www.kaggle.com/docs/datasets) | Supplementary historical files such as [IPL 2024 auction data](https://www.kaggle.com/datasets/sandeepmistry2004/ipl-2024-players-auction-stats). Community provenance and update schedule vary. | Official download or authenticated API, commonly CSV in ZIP. Check dataset version, permissions and current account limits. | Many public downloads are free. [License metadata](https://github.com/Kaggle/kaggle-cli/blob/main/docs/datasets_metadata.md) is dataset-specific. Upstream rights for the auction candidate remain unverified. Exclude for now. |
+
+For Wikimedia API clients, use an identifying User-Agent, serialize and cache requests and honor retry headers. The [shared policy](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) lists 200 requests/minute for an unauthenticated bot with a compliant User-Agent. Limits can change and individual services can be stricter.
+
+## Official references with restricted reuse
+
+Public reading is free for the examples below. No reusable bulk interface, license, historical completeness guarantee or API quota was verified for these sites. Use links for human verification. Do not scrape them or copy protected material into the project.
+
+| Publisher | Coverage, format and cadence | Reason to hold ingestion |
+| --- | --- | --- |
+| [ICC](https://www.icc-cricket.com/rankings/about) | Official international team and player rankings by format, HTML, updated over time with annual recalculation. Historical snapshots unverified. | [ICC terms](https://www.icc-cricket.com/about/the-icc/legal-notices/website-terms-of-use) reserve rights and limit extraction to personal use. |
+| [BCCI](https://www.bcci.tv/) | Official board news, fixtures and dated squad announcements as HTML, released per event. Reliable for the announcement date. | [Copyright policy](https://www.bcci.tv/copyright) restricts copying and redistribution. Review each additional board separately. |
+| [IPL](https://www.iplt20.com/auction/2025) | Official seasonal auction pages, including 2025, with HTML and dynamic tables. Updated around auctions. | [IPL terms](https://www.iplt20.com/terms-and-conditions) require written authorization for reproduction and derivatives. |
+| [Rajasthan Royals](https://www.rajasthanroyals.com/) | Franchise-specific player pages and dated squad announcements, HTML updated by season or roster event. No verified full transfer history. | [Franchise terms](https://www.rajasthanroyals.com/terms-conditions) restrict copying and derivative use. Reassess each franchise individually. |
+
+**Recruitment dependency.** Before valuing players, verify a permitted source with auction year, sale status, price units, currency, franchise and matching person IDs. Preserve the relevant budget, eligibility and retention rules as of that auction. Until then, deliver performance comparisons and leave financial outputs unavailable.
