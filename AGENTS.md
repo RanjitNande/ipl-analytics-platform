@@ -1,6 +1,6 @@
 # Working on CricIntel
 
-CricIntel is Ranjit Nande's individual cricket data engineering and recruitment analytics project. Read [progress](docs/project_progress.md) and [decisions](docs/decision_log.md) first.
+CricIntel is Ranjit Nande's individual cricket data engineering and recruitment analytics project. At the start of every new Codex session, read this file, [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [README.md](README.md), [project progress](docs/project_progress.md), [decisions](docs/decision_log.md) and the technical documentation for the active phase. Use the context for permanent requirements and progress for implementation status. Resolve material conflicts with Ranjit before changing approved requirements.
 
 Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3 requires its own approval.
 
@@ -18,11 +18,36 @@ Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs
 3. Keep [requirements](docs/business_requirements.md), [architecture](docs/architecture.md), [sources](docs/data_sources.md), [dictionary](docs/data_dictionary.md), [decisions](docs/decision_log.md), [progress](docs/project_progress.md), [interview notes](docs/interview_preparation.md) and this guide current.
 4. Summarize the results and stop for Ranjit's approval before the next phase. Phase approval and push approval are separate. Explain system changes and get authorization before applying them.
 
+## Mandatory phase exit review
+
+Complete each check before closing a phase. Record evidence or explain why a check does not apply. A skip is never a pass.
+
+1. Verify the approved requirements and exit criteria.
+2. Review every new and modified code file.
+3. Audit the source, including failure paths, input validation and recovery.
+4. Run applicable unit tests, including negative cases.
+5. Run applicable integration tests, including repeat runs and restarts.
+6. Validate data quality, provenance and reconciled counts at the same grain.
+7. Validate security, permissions, licence terms and attribution.
+8. Measure CPU, RAM and storage usage with the workload described.
+9. Check dependency compatibility, locked builds and integrity.
+10. Check branch, upstream, status and staging area.
+11. Review the complete working and staged diffs and whitespace checks.
+12. Scan for secrets, private data, generated files and unsafe logs before committing.
+13. Update relevant documentation and the durable brief if approved requirements changed.
+14. Update the data dictionary when fields, metrics, keys or rules change.
+15. Record decisions, trade-offs and recovery steps in the decision log.
+16. Update project progress with the actual implementation state.
+17. Document issues, unknowns and limitations.
+18. Report commands, observed results, failures and skips.
+19. Report remaining blockers and the next proposed scope.
+20. Stop for Ranjit's explicit approval. A phase approval never authorises publishing or global expansion after a pilot.
+
 ## Engineering principles
 
-- For development on Linux x86-64, use `./scripts/setup_environment.sh` and the project interpreter at `.conda/cricintel/bin/python`. Run `.conda/cricintel/bin/python -I -m pytest` for the suite. Keep [environment.yml](environment.yml) and the [Linux lock](conda-linux-64.lock) in sync when changing dependencies. Do not modify base Conda or system Python.
+- For development on Linux x86-64, use `./scripts/setup_environment.sh` and the project interpreter at `.conda/cricintel/bin/python`. Run `.conda/cricintel/bin/python -I -m pytest` for the suite. Review [environment.yml](environment.yml), the [Linux lock](conda-linux-64.lock) and [SHA-256 manifest](conda-linux-64.sha256) together. Verify each new build against official channel metadata before changing pins. Do not modify base Conda or system Python.
 - Keep incremental cost at ₹0. Reuse compatible, supported tools. Defer additional infrastructure until justified and approved. Use the [native resource plan](docs/environment_setup.md#native-resource-plan). Check available memory and disk before each workload. Keep Spark spill off the memory-backed `/tmp`.
 - Build a working historical path first. Use local Spark, local Delta tables and MySQL Community for the cricket warehouse. Introduce one KRaft broker for streaming later. Use a resource-limited Airflow setup and [verified aggregate exports](docs/architecture.md#windows-power-bi-handoff) for Power BI Desktop after booting Windows.
-- Check the terms for acquisition, storage, transformation and display. Preserve source IDs, versions, attribution and notices. Never bypass access controls. Label historical replay throughout. No invented data, metrics, forecasts or savings.
+- Check the terms for acquisition, storage, transformation and display. Preserve source IDs, versions, attribution and notices. Never bypass access controls. Label historical replay throughout. No invented data, metrics, forecasts or savings. Restrict labelled synthetic fixtures to isolated tests or explicitly approved demonstrations. Keep them out of analytical data. Restrict recovery bundles and credentials to the owner.
 - Use modular typed Python, parameterized SQL, explicit schemas, pinned dependencies, redacted logs and reproducible tests. Document grain, keys and incremental behavior before adding tables. Quarantine invalid input with a reason and provenance.
 - Use chronological evaluation and only features available at prediction time. Publish limitations alongside measurements. Discuss changes to scope, architecture or stack with Ranjit before implementing them.

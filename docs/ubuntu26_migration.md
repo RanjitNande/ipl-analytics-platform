@@ -52,7 +52,7 @@ for tool in git curl sha256sum bash awk conda; do command -v "$tool" || true; do
 ```
 
 - Confirm Ubuntu 26.04 LTS or 26.10 and `x86_64` / `amd64`. The [Ubuntu support calendar](https://ubuntu.com/about/release-cycle) lists standard maintenance through May 2031 for 26.04 LTS and July 2027 for 26.10. Prefer 26.04 LTS if choosing between installations. The existing lock cannot be used on ARM.
-- Confirm the mount containing the intended checkout has write and execute access and is on the intended partition. Measure available space directly. The script checks for 7 GiB free before creating the project environment. Allow additional space for the installer, base Conda and temporary files. Aim for at least 10 GiB free before a first setup. Check again after installation.
+- Confirm the mount containing the intended checkout has write and execute access and is on the intended partition. Measure available space directly. The script checks for 21 GiB free before creation to retain the 20 GiB native reserve. Allow additional space for the installer, base Conda and temporary files. Check again after installation.
 - Use the native CPU, memory and disk readings for future sizing. VM figures are historical. No Spark, MySQL, Kafka, Docker or Airflow installation is needed for this move.
 
 If Git, curl or trusted system certificates are missing, their installation changes the native OS. Obtain approval for those changes first. On an approved Ubuntu system, the following installs only prerequisites. Skip this block when the tools are present.
@@ -126,7 +126,7 @@ The [installer requires glibc 2.28 or newer](https://www.anaconda.com/docs/getti
 
 ## 5. Recreate the exact environment
 
-Use the repository's [setup script](../scripts/setup_environment.sh) and [explicit Linux lock](../conda-linux-64.lock). The [manifest](../environment.yml) lists direct versions. Only the lock identifies all exact builds. Do not copy the old prefix, mix in system packages, or install anything from a different project.
+Use the repository's [setup script](../scripts/setup_environment.sh) and [explicit Linux lock](../conda-linux-64.lock). The [manifest](../environment.yml) lists direct versions. The lock identifies all exact builds. Preserve its [SHA-256 manifest](../conda-linux-64.sha256) and follow the [integrity procedure](environment_setup.md#package-integrity). Do not copy the old prefix, mix in system packages, or install anything from a different project.
 
 ```bash
 cd "$HOME/CricIntel"
@@ -148,8 +148,8 @@ Check every command's result before continuing. Expected results follow.
 | --- | --- |
 | Interpreter | The new checkout's `.conda/cricintel/bin/python`, Python 3.12.16, pip 26.3.1, pytest 9.2.0 |
 | Package set | All 34 locked builds agree with Conda metadata. pip reports no broken requirements. |
-| Local tests | Setup runs four checks with two HTTPS skips. The full offline pytest command adds three setup tests for seven passes and two skips. |
-| Complete suite | Nine pass with HTTPS enabled on the audited version. The original handoff had six tests. The network checks require direct HEAD responses from the Cricsheet catalogue and PyPI. |
+| Local tests | Setup runs environment checks. Full offline pytest adds installation regression cases and skips only the two network checks. |
+| Complete suite | Use the [current run record](project_progress.md) for counts. The original handoff had six tests. The network checks require direct HEAD responses from the Cricsheet catalogue and PyPI. |
 | Repeat setup | Reports the existing environment and passes without reinstalling. |
 | Repository | Confirm the recorded handoff before edits. Keep later reviewed commits on `main` tracking `origin/main`. The prefix, caches and credentials stay out of Git. |
 
@@ -165,7 +165,8 @@ conda deactivate
 ## 6. Recovery and acceptance
 
 - **Channel terms prompt.** Use the reviewed setup script with `--override-channels` and the explicit conda-forge channel. Check the URLs and active Conda version. The lock needs no defaults. Do not accept unrelated channel terms or disable TLS to recover.
-- **Setup interrupted or build mismatch.** Preserve the failed prefix for diagnosis. Retry from a fresh destination with the verified commit and lock. Avoid `conda update --all`, force flags and deleting the old environment. A complete local package cache supported offline rehearsals on both the VM and native Ubuntu. Compressed archives alone failed with legacy Conda.
+- **Manifest or checksum failure.** Stop. Verify the reviewed commit, index entry and corresponding archive. Preserve failed files separately and recover from a trusted source. Never bypass verification.
+- **Setup interrupted or build mismatch.** Preserve the failed prefix for diagnosis. Retry from a fresh destination with the verified commit and lock. Avoid `conda update --all`, force flags and deleting the old environment. The audited native script can reconstruct offline from all verified compressed archives. Legacy VM Conda needed extracted packages. Leave the VM intact.
 - **Permission or storage error.** Check the filesystem mount, available space, owner and executable bit. Move the proposed destination to a suitable native Linux location. Avoid recursive permission changes or running project setup with sudo.
 - **Only the network checks fail.** Confirm system time, DNS, certificate trust, proxy policy and outbound HTTPS. Re-run the full suite after resolving the error. Record the problem separately from local runtime results.
 - **Handoff incomplete.** Leave the native checkout untouched for investigation. Resume from the unchanged VM and recorded commit. Keep one active writer to avoid divergent changes. Preserve both copies if new work exists. Never reset or force-push to reconcile them.

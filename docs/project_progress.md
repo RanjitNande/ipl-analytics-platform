@@ -1,8 +1,15 @@
 # Project progress
 
-**20 December 2026 · Native migration verified.** Phases 1 and 2 are complete. Phase 3 awaits Ranjit's approval.
+**20 December 2026 · Final migration audit passed.** Phases 1 and 2 are complete. Phase 3 has not started. No match or register files have been acquired. GitHub publication, the pilot and later global expansion each require separate approval.
 
-## Native acceptance
+## Final audit
+
+- Recover scope from [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) and workflow from [AGENTS.md](../AGENTS.md). Keep dated status here. The [competition](global_coverage.md) and [microdata](microdata_availability.md) matrices are preliminary. They describe catalogue and schema evidence only.
+- Resumed the 12-file checkpoint at `50adc0d` with its working changes preserved. Code commit `cd819d7` adds a [SHA-256 manifest](../conda-linux-64.sha256) covering the unchanged lock and all 34 archives. Standalone offline reconstruction, one cache miss, repeat setup, `conda doctor` and `pip check` passed. The [final audit record](native_acceptance.md#final-migration-review) includes the commands, failure cases and resource readings.
+- The initial native suite had nine cases. The checkpoint had 17. The expanded suite passed **26 of 26 in 3.27 s** with both HTTPS checks. Offline, 24 passed and the two network cases skipped. System Python stayed unchanged. Additional expenditure remained ₹0.
+- Review the [Phase 3 checklist](phase3_readiness.md) and approve or withhold a generic WPL and Register pilot only. No infrastructure was installed. No push was made.
+
+## Initial native acceptance
 
 The clean, four-commit `main` checkout matched GitHub at `2df4e384c23b99f4734fb94cadb53afedb1503e8`. Ubuntu 26.04.1 LTS runs natively with 18 logical CPUs and a 137 GiB ext4 root filesystem. Miniconda 26.10.0 provisions the unchanged 34-package lock. The original six tests and the expanded nine-test suite passed with HTTPS. A clean offline rebuild and repeat setup also passed.
 
@@ -78,20 +85,20 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 
 | Phase | Objective | Exit evidence |
 | --- | --- | --- |
-| 1 · Approved | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
+| 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 | Acquire licensed historical data | Fresh pilot archive and register snapshot with notices, hashes, inventory, coverage and measured storage |
+| 3 | Acquire licensed historical data | Generic WPL pilot and Register snapshot with notices, hashes, inventory and measured storage. Expand globally only with separate approval |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence |
 | 7 | Stream real records | Isolated replay topic, KRaft and Structured Streaming restart, correction, duplicate and latency tests. Authorized feeds only if available |
-| 8 | Schedule workflows | Resource-tested Airflow tasks with dependencies, retries, backfills and failure visibility |
+| 8 | Schedule workflows | Compatible isolated metadata store, resource-tested Airflow tasks, dependencies, retries, backfills and failure visibility |
 | 9 | Analyze performance | Verified player, team, matchup, scouting and venue metrics with denominators and coverage filters |
 | 10 | Evaluate models | Chronological baselines, held-out metrics, reproducible artifacts and documented unavailable targets |
 | 11 | Support squad selection | Licensed costs and rules, feasibility checks, alternatives and baseline comparison, or explicit evidence of missing inputs |
-| 12 | Serve FastAPI | Validated filters, pagination, mode labels, error cases and API timing tests |
+| 12 | Serve FastAPI | Documented player, match, analytical, prediction, recommendation and optimisation endpoints with validation, pagination, mode labels and timing tests |
 | 13 | Deliver dashboards | Responsive Dash views, Grafana backed by measured events, Windows Power BI refresh and cross-checks |
 | 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
-| 15 | Prepare handover | Reproducible walkthrough, updated diagrams and dictionary, interview examples and honest limitations |
+| 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
 **Next decision.** Ranjit may approve Phase 3 separately. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.

@@ -4,7 +4,15 @@ Phase 1 established the design. Phase 2 verified a local Python environment. Des
 
 ## How can another developer reproduce your environment?
 
-The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. On native Ubuntu 26.04.1, the default channels triggered a terms prompt. I selected conda-forge explicitly, verified all 34 archive checksums against its indexes and ran nine tests including both HTTPS checks. System Python stayed unchanged. The [audit](native_acceptance.md) records the results.
+The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. On native Ubuntu 26.04.1, the default channels triggered a terms prompt. I selected conda-forge explicitly, verified all 34 archive checksums against its indexes and ran the initial nine-test migration suite. The [final review](project_progress.md) adds failure cases and pre-install verification. System Python stayed unchanged. The [audit](native_acceptance.md) records the results.
+
+## Why check a lock and an archive separately?
+
+The lock says which builds I expect. A separately reviewed SHA-256 list lets me check the actual download before installation. I verify the file in a private cache, then run Conda offline. I tested damaged archives, mismatched filenames and offline cache misses. If someone can change both the lock and the manifest, I still need a trusted Git review.
+
+## Does the pilot prove global coverage?
+
+No. Catalogue counts tell us what a provider lists. The pilot will test one common process with WPL. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.
 
 ## What business decision drives the design?
 

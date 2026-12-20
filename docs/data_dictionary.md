@@ -40,6 +40,44 @@ Use a MySQL star schema where it benefits reporting. Candidate dimensions are pl
 
 Start with supported player and team facts. Enforce foreign keys, nonnegative count constraints and grain uniqueness. Index common competition–season and player–date lookups where the fact contains those columns. Validate with query plans. Keep detailed facts in Silver unless MySQL consumers need them. Add country, official and role dimensions and auction, rankings, weather, partnership, squad and live facts only with verified supporting inputs and a defined grain.
 
+## Additional analytical grains
+
+Use the existing match, innings and delivery keys for candidate `fact_match`, `fact_innings` and `fact_delivery`. Leave detailed data in Silver unless warehouse queries justify a copy. A fact is a measurement at one stated level of detail. Use stable dimension keys for player, team, competition, season, format, venue, date and verified country. Keep dated alias history, evidence, match method and confidence. Never merge by name alone or manufacture an external ID.
+
+| Candidate fact | Unique grain within a release | Correction scope |
+| --- | --- | --- |
+| Batting | Innings × team × batter, including all returns in that innings | Recompute affected innings. Preserve separate spells for ordering. |
+| Bowling | Innings × fielding team × bowler | Aggregate delivery charges once. |
+| Fielding | Wicket event × fielder position | Preserve absence, substitute and role uncertainty. |
+| Player season | Existing player-season key above | Rebuild old and new groups on transfer or correction. |
+| Player matchup | Batter × bowler × competition × season × format × gender × phase × observation window | Recompute intersecting windows and publish denominators. |
+| Auction | Source auction edition × lot × transaction sequence | Retain sale status, effective terms and prior revisions. |
+| Squad | Scenario version × team × selected player | Link scenario to one ruleset, as-of inputs, solver status and budget. |
+
+Enforce unique business keys and dimension foreign keys. Avoid nullable columns in uniqueness rules by resolving unknown members explicitly or holding invalid facts. Validate competition-season and player-date indexes with real plans. Publish corrected slices transactionally.
+
+## Metric definitions
+
+Proposed definitions for validation against licensed evidence. Freeze playing rules and group by comparable format, category, competition, role, window and phase. Publish sample counts and a reviewed minimum before ranking. A zero or unknown denominator yields unavailable. Separate Super Overs. Keep source array order under [The Hundred's rules](https://www.thehundred.com/info/competition-rules) and check the edition. Never force a six-ball conversion onto a set.
+
+| Measure | Numerator, denominator and exclusions |
+| --- | --- |
+| Matches and innings batted | Distinct verified appearances and distinct innings where the batter appeared at either end. Check replacements, zero-ball dismissals, returns and retirements. |
+| Runs and strike rate | Sum batter runs once. Strike rate = 100 × runs / balls faced. Use documented scoring rules for balls faced including no-balls, exclude wides and review exceptions. Never substitute legal balls for balls faced. |
+| Boundary, dot and dismissal rates | Batter boundaries are credited fours or sixes excluding `non_boundary`. Divide boundary events or zero-batter-run balls faced by balls faced × 100 for percentages. Dismissal frequency = innings dismissed / innings batted. |
+| Bowling charges and average | Credit batter runs, wides and no-ball extras to bowler under applicable rules. Exclude byes, leg-byes and separate penalties. Average = charges / bowler wickets. Strike rate = legal balls / bowler wickets. |
+| Economy, dots, boundaries and maidens | Economy = charges × rule-defined balls per unit / legal balls, labelled per over or set. Bowling dot percentage = 100 × zero-total legal balls / legal balls. Boundary concession percentage = 100 × batter boundaries / recorded attempts. Count a maiden only for a complete qualifying single-bowler unit with zero bowler charges. |
+| Matchups and phases | Restrict the above inputs by striker, bowler, documented styles, target state or phase. Use source powerplays where supplied. Define middle, death and pressure cutoffs per format and edition before analysis. Never use the eventual result to label pressure. |
+| Partnerships, position and rotation | Partnership runs sum delivery totals during a continuous pair spell. Keep batter contributions separate from extras. Position is order of first entry where known. Rotation rate = verified strike changes through running / eligible observable attempts, excluding end changes, replacements and dismissals. |
+| Form, consistency and context | Form = mean of a named metric over the preceding N qualifying innings. Consistency = sample standard deviation over the same window with at least two observations. Report N, role, age cutoff, opposition, venue and home classification evidence. Use dated team combinations and compare only like opportunities. |
+| In-play rates | Current rate = runs × balls per unit / legal deliveries. Required rate = remaining runs × balls per unit / remaining legal deliveries under the then-known target and limit. Withhold when the chase is over or state is uncertain. |
+
+## Release quality checks
+
+At each grain report source totals, required-field completeness, field validity, uniqueness, format-rule consistency, reference matches, schema versions, identity match method and unresolved count, freshness, provenance coverage and independent accuracy sample. See [measurement definitions](business_requirements.md#how-success-will-be-measured). Every accepted fact must trace to its original member and parser version.
+
+Check duplicate matches and deliveries, required types, player and team membership, match and innings relationships, sequence gaps, score equations, wicket counts, competition mappings and schema changes. Separate invalid records from optional gaps. Preserve rain revisions, miscounts, retirements, substitutions, forfeits, multiple wickets and unusual but legal events. Quarantine unresolvable critical errors with a rule, safe pointer and reason. Reconcile Bronze observations to distinct dispositions, accepted Silver totals to Gold at matched grain and Gold to MySQL. Hold publication on unexplained differences.
+
 ## Aggregate export manifest
 
 Proposed for the [Windows handoff](architecture.md#windows-power-bi-handoff). One manifest describes one committed release with a unique entry per `run_id` and relative filename. Record the schema version, grain, column types, UTC as-of time, source versions, coverage, display notices, row count, control totals with rounding rules, byte count and SHA-256 of each file. Keep IDs as text. Issue a new complete snapshot for a correction and retain the previous verified release until reconciliation succeeds. A refresh replaces the previous snapshot to avoid double counting.

@@ -1,5 +1,33 @@
 # Native Ubuntu acceptance and Phase 1–2 audit
 
+## Final migration review
+
+**20 December 2026 · Passed with scope limits.** The project moved from migration acceptance to a documented global design. The [permanent brief](../PROJECT_CONTEXT.md) and [progress record](project_progress.md) separate requirements from completed work. The original four-commit handoff and the two initial migration commits below remain intact. The resumed audit started at `50adc0dfd88f7de1b0b0473ba99e995d25151082`. Read-only checks found GitHub HEAD and main at `2df4e384c23b99f4734fb94cadb53afedb1503e8`.
+
+| Severity in this review | Finding and resolution |
+| --- | --- |
+| Critical | None identified within the reviewed project files. This is a scoped review, without a guarantee of absence. |
+| High | Fresh creation previously relied on the MD5 lock after a one-time SHA-256 comparison. Committed [checksums](../conda-linux-64.sha256) now bind every build before installation. The trusted checkout and published channel metadata remain trust assumptions. |
+| Medium | Isolated probes showed linked lock and history files were accepted, an inherited false TLS setting reached Conda, and incomplete or duplicated lock lists reached creation. Guard file types, bind the list to the original lock digest, reject unexpected origins and redirects, and run Conda offline after byte verification. |
+| Medium | The old 7 GiB creation check did not maintain the native reserve. Creation now checks for 21 GiB free. Existing-prefix validation works below this limit. |
+| Low | Added ignore rules for loose Conda archives and Git bundles. Clarified pilot versus global scope, evidence dates, delivery grain and the three separate approval decisions. |
+
+**Verification.** Compared all 20 linux-64 and 14 noarch entries against fresh official metadata by filename, name, version, build, size, MD5 and SHA-256. Recomputed cached archive hashes, checked installed records, repeated the dependency walk and ran `conda doctor` and `pip check`. All 34 builds, 12 Python distributions, 91 dependencies and one applicable constraint matched. No pins changed.
+
+**Reconstruction.** In temporary project directories, `CONDA_OFFLINE=true ./scripts/setup_environment.sh` created an environment with only the 34 compressed archives. A second trial with 33 cached packages obtained the remaining colorama package directly over HTTPS. Both passed repeat setup, retained their Conda history digest and passed health checks after temporary extraction cleanup. The mixed-cache run took 10.53 s at 83% CPU and 262,100 KiB maximum RSS. The working prefix was never replaced. An exploratory standalone noarch Python package lacked an interpreter. A standalone native library worked. A SHA-only explicit URL missed the compressed cache offline, so the original lock and independent checks were retained.
+
+**Regression evidence.** Run the [daily commands](environment_setup.md#daily-development). `bash -n scripts/setup_environment.sh` passed. The original nine tests grew to 17 at the checkpoint. Nine further cases cover the real manifest, lock drift, name and digest errors, altered and linked archives, failed downloads, offline misses and low space. One fixture initially tried to recreate an existing directory. Removing the redundant call resolved it. Final local pytest had 24 passes and two opt-in skips. With `CRICINTEL_TEST_HTTPS=1`, 26 passed, zero failed or skipped in 3.27 s. Both direct HEAD requests returned 200. GNU time reported 30% CPU and 40,936 KiB maximum RSS for this run.
+
+**Host snapshot at 21:06 IST.** Lenovo Yoga Slim 7, Core Ultra 5 125H, 18 logical CPUs, Ubuntu 26.04.1 x86-64, glibc 2.43. `free -b` showed 14.55 GiB RAM with 10.61 used and 3.94 available, and 1.80 of 6.79 GiB swap in use. `df -B1 .` showed 36.59 GiB used and 92.85 available. `du -sB1` still measured 354.11 MiB for project Conda storage including its 205.07 MiB prefix, and 1.07 GiB for Miniconda. These host readings include unrelated activity. No supported claim about future service capacity follows from them.
+
+**Limits.** No cricket dataset, new service, Windows refresh, historical completeness, tracking feed, model or auction rights were tested. The existing recovery copy was left untouched. Follow [Phase 3 readiness](phase3_readiness.md) only after approval.
+
+---
+
+## Initial native acceptance record
+
+The remainder records the original migration at `50adc0d`. Counts, setup behaviour and Git state below are historical. The final review above supersedes them.
+
 **20 December 2026 · Passed.** The existing CricIntel checkout and locked runtime work on native Ubuntu. All 34 builds and both public HTTPS checks passed. The isolated environment can support the Phase 3 pilot **after Ranjit's approval**. No cricket archive was acquired. No infrastructure, model or Windows workflow was installed or tested. Incremental spend was ₹0.
 
 ## Repository and host
@@ -97,7 +125,7 @@ An auxiliary Conda platform probe launched from standard input logged a multipro
 | An extra manifest pin passed unnoticed | Check the entire flat list of exact dependencies. An altered disposable manifest failed. Extend the test when intentionally changing the direct dependency set or manifest format. |
 | A simulated redirect changed HEAD into an HTTP GET | Use a direct HTTPS connection with certificate verification, a timeout and no redirect following. Both current endpoints passed. A future redirect will require review. |
 
-The lock retains the legacy MD5 format. The independent SHA-256 comparison was an acceptance check. Routine setup does not re-fetch or pin the SHA-256 indexes. The regression tests use temporary stand-ins for Conda and free-space reporting. They complement the actual online install and offline rebuild.
+At initial acceptance the lock used MD5 and SHA-256 was a separate check. The [current setup](environment_setup.md#package-integrity) now enforces SHA-256 before installation. The regression tests use temporary stand-ins for Conda and free-space reporting. They complement the actual online install and offline rebuild.
 
 ## Review checks
 

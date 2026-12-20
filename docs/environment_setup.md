@@ -14,7 +14,31 @@ export PATH="$HOME/miniconda3/condabin:$PATH"
 CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q
 ```
 
-The first command after the export creates or checks the prefix, runs `pip check` and runs the six [environment checks](../tests/test_environment.py) with two network checks disabled by default. Pytest also discovers the three [setup regression tests](../tests/test_setup.py). Expect seven passes plus two skips offline and nine passes online. Conda is required for creation. Verification of an intact prefix works without activation or a network connection.
+The script creates or checks the prefix, runs `pip check` and [environment checks](../tests/test_environment.py). The full pytest command also discovers [setup regression tests](../tests/test_setup.py). Two HTTPS checks are opt-in. See the [latest results](project_progress.md). An intact prefix needs neither activation nor networking.
+
+### Package integrity
+
+Use a trusted checkout. The first line of [conda-linux-64.sha256](../conda-linux-64.sha256) covers the exact [lock](../conda-linux-64.lock). Each remaining line binds one archive filename to its published digest in lock order. Keep the original MD5 fragments for Conda's explicit format. The stronger check runs independently before creation.
+
+1. The script checks project paths, lock digest, row count, order and HTTPS origin. A fresh install requires 21 GiB free, including the 20 GiB reserve.
+2. It copies regular archives from ignored `.conda/pkgs/` or downloads missing ones directly with curl, refusing redirects. For a strictly offline build use `CONDA_OFFLINE=true ./scripts/setup_environment.sh`. Supply all compressed packages in that checkout's own cache.
+3. It verifies each archive with `sha256sum` in a private temporary directory before running Conda offline. Conda sees only checked archives and their source URLs. This avoids reusing previously extracted packages. The script removes its temporary directory on exit. On a mismatch preserve the suspect file for investigation. Never edit a digest to make a failure pass.
+4. Repeat runs check the existing prefix, records and remaining cached archives without reinstalling. Run `conda doctor -p "$PWD/.conda/cricintel"` to check installed files. A digest does not authenticate an untrusted checkout or replace review.
+
+For approved updates, match each exact subdirectory, filename, name, version, build, size and digests with the official [linux-64](https://conda.anaconda.org/conda-forge/linux-64/repodata.json.zst) or [noarch](https://conda.anaconda.org/conda-forge/noarch/repodata.json.zst) index. Verify downloaded bytes independently. Review the YAML, explicit lock, checksums and tests in the same change. Retest cold creation, offline reconstruction, repeat setup and failure paths. Only the native client below was tested with this procedure.
+
+## Technology compatibility
+
+| Stage | Evidence and gate before use |
+| --- | --- |
+| Native runtime | Ubuntu 26.04.1 x86-64, glibc 2.43, Conda 26.10.0, Python 3.12.16, pip 26.3.1, pytest 9.2.0 and OpenSSL 3.6.5 verified. Git, Bash, curl and SHA-256 tooling exercised. VS Code version checked. |
+| Acquisition | Standard JSON, CSV and ZIP libraries available. Prove Requests and Pydantic pins against Python and TLS if needed. BeautifulSoup only for permitted HTML. |
+| Processing and streaming | Check supported OpenJDK, PySpark, Scala, Delta, Parquet and Kafka connector versions together. Test local batch and KRaft restart with real checkpoints. |
+| Warehouse and scheduling | Verify MySQL Community, Connector/Python, optional Connector/J or SQLAlchemy and transactions. Use separate Airflow constraints and a supported isolated metadata database. Check scheduler memory. |
+| Analysis and optimisation | Resolve NumPy, pandas, SciPy, scikit-learn, Joblib and OR-Tools together. Test CPU wheels and reload. Confirm plotting libraries and Jupyter only when needed. |
+| Presentation and deployment | Verify FastAPI, Uvicorn, Dash, Plotly, Bootstrap, Grafana OSS, Docker Engine and Compose before use. Exercise CI separately. Test Power BI Desktop on Windows against verified files. |
+
+Except for observed runtime evidence, these are future compatibility checks. The historical candidate versions below are not approved pins.
 
 ## Native resource plan
 
@@ -33,7 +57,7 @@ The machine exposes 18 logical CPUs, about 14 GiB usable memory and 6.8 GiB swap
 | 12–13 · Serving and monitoring | MySQL plus **one** of Grafana OSS, FastAPI or Dash, two CPUs and 2.5 GiB combined | One web worker, read-only queries, bounded pages and refresh intervals. Use recorded operational events. Test additional consumers only after measuring the combination. |
 | 13 · Windows reporting | Ubuntu services stopped | Complete the [verified export](architecture.md#windows-power-bi-handoff) first. Measure Windows memory and import size separately. |
 
-**Disk budget.** Reserve 20 GiB free on the shared root filesystem. At 99 GiB free this leaves 79 GiB, and at 95 GiB free it leaves 75 GiB. Recalculate from `df -B1 .` before each stage. As a first trial, cap additional use at 55 GiB total across the following categories. No space has been allocated in advance.
+**Disk budget.** Keep at least 20 GiB free on the shared root filesystem. At 99 GiB free this leaves 79 GiB, and at 95 GiB free it leaves 75 GiB. Recalculate from `df -B1 .` before each stage. As a first trial, cap additional use at 55 GiB total across the following categories. No space has been allocated in advance.
 
 | Additional storage | GiB |
 | --- | ---: |

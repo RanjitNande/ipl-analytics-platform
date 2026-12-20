@@ -2,6 +2,10 @@
 
 **Development host.** Native Ubuntu 26.04.1 LTS exposes 18 logical CPUs and about 14 GiB of usable RAM. The [native resource plan](environment_setup.md#native-resource-plan) uses current available memory to decide which workloads fit. Start with bounded batches, one heavy stage at a time and project-local disk for spill. Only the Python environment has passed [native acceptance](native_acceptance.md). This single-developer design has no high-availability guarantee.
 
+## Design boundaries
+
+Discover competitions from authorised provider catalogues. Use one retrieval process parameterised by provider, source identifier, format and snapshot. Map dated aliases to stable IDs so renamed or discontinued competitions retain their history. Store the original bytes, including unknown fields. New schemas require explicit review. Silver can link back to source-specific material without flattening every nested field. Publish only selected marts and features to MySQL.
+
 ## First end-to-end path
 
 ```mermaid
@@ -40,7 +44,7 @@ A later full-snapshot reconciliation must distinguish withdrawals from partial d
 
 ### Streaming
 
-Use one Python adapter per authorized feed and a separate replay adapter. Replay iterates genuine ordered historical records at a configured pace. An API snapshot is a score update, never evidence of unseen individual balls. Carry `historical_replay`, `near_live` or `live` through every table, response and dashboard, with separate namespaces for replay runs. Reserve `live` for a verified feed with measured freshness.
+Use one Python adapter per authorized feed and a separate replay adapter behind the same event contract. Keep delivery, scorecard, match status, innings update, wicket, target and result events distinct. Store source time when known, processing time and the source sequence. Replay iterates genuine ordered historical records at a configured pace. An API snapshot is a score update, never evidence of unseen individual balls. Carry `historical_replay`, `near_live` or `live` through every table, response and dashboard, with separate namespaces for replay runs. Reserve `live` for a verified feed with measured freshness.
 
 ```mermaid
 flowchart LR
@@ -69,6 +73,8 @@ flowchart LR
 | Power BI Desktop | Import an approved, versioned aggregate snapshot after rebooting into Windows. The Ubuntu database is offline during the Windows session. |
 
 Keep service ports local and credentials out of logs and Git. Use Docker Compose profiles only when they simplify isolated services. No paid cloud, separate storage cluster or additional dashboard framework is required. Implement tests and GitHub Actions as executable components appear.
+
+Use Dash for player comparisons, team composition, scouting, replacement and squad scenarios. Show eligible auction prices, assumptions and solver status. Use Grafana for pipeline health, exceptions, lag, resources and clearly labelled score or replay progress with target, rates, wickets and recent events. Display probabilities only after validation. Use Power BI for global and historical coverage, participation, season trends and management summaries. Share metric definitions across views.
 
 ### Windows Power BI handoff
 

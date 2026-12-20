@@ -1,0 +1,87 @@
+# Global coverage targets and catalogue evidence
+
+**Public catalogue snapshot · 20 December 2026.** These are Cricsheet listings, not acquired records or verified season totals. No match or register file was downloaded. [Downloads](https://cricsheet.org/downloads/) lists **23,646** matches, including **4,813 women’s** and **18,833 men’s**. It separately identifies **388 withheld** involving Afghanistan or the Afghanistan Premier League. Respect the exclusion. The [coverage periods](https://cricsheet.org/coverage/) describe the provider's scope. [Missing fixtures](https://cricsheet.org/missing/) cover only selected types and periods.
+
+Contains catalogue information from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel grouped the entries for planning. Use the [source review](data_sources.md) for rights and retrieval evidence.
+
+## International and format views
+
+Counts below are listed matches. A dash means no separate value verified. Dates are the earliest month the provider says it supplies, which can differ from the earliest month checked. Archive views overlap. Never sum competition, event, team, country and format views together.
+
+| Provider grouping | Women · count and start | Men · count and start |
+| --- | --- | --- |
+| Tests | 25 · Feb 2003 | 907 · Dec 2001 |
+| ODIs | 626 · Jan 2007 | 2,656 · Jun 2002 |
+| T20Is | 2,257 · Jun 2009 | 3,694 · Feb 2005 |
+| Other international T20s | 80 · Jul 2013 | 240 · Jun 2010 |
+| Other one-day matches | 357 · Jul 2016 | 1,740 · May 2010 |
+| Other multi-day matches | — | 2,263 · Dec 2006 |
+| ODI World Cup | 102 | 265 |
+| T20 World Cup | 168 | 230 |
+
+The men's World Cup rows separately flag 24 ODI and 29 T20 matches withheld. Country views include Canada (241), Botswana (137) and Argentina (62), evidence of coverage beyond the largest nations. Use dated membership data to classify associate status. Classify bilateral series, multilateral events and qualifiers from verified competition and fixture metadata.
+
+The [year index](https://cricsheet.org/downloads/) spans **2001–2026**, including one match in 2001, 2,546 in 2025 and 2,699 in 2026 at observation. Calendar years are not seasons. A season can span years. Preserve its original label and verify editions from actual matches. No continuous history is assumed.
+
+## Competition planning matrix
+
+The names below are planning labels for catalogue entries. Month denotes earliest provided on the coverage page. Counts come from the download listing, which can change independently. Separate men’s and women’s rows where the provider splits a shared competition.
+
+| Competition | Category | Listed matches | Earliest provided |
+| --- | --- | ---: | --- |
+| WPL · proposed pilot | Women | 88 | Mar 2023 |
+| WBBL | Women | 562 | Dec 2015 |
+| WCPL | Women | 33 | Aug 2022 |
+| The Hundred | Women | 188 | Jul 2021 |
+| Super Smash | Women | 197 | Jan 2020 |
+| Charlotte Edwards Cup | Women | 124 | Jun 2021 |
+| Rachael Heyhoe Flint Trophy | Women | 189 | Aug 2020 |
+| ECB One-Day Cup | Women | 130 | Apr 2025 |
+| T20 Blast | Women | 112 | May 2025 |
+| T20 Blaze | Women | 17 | Mar 2019 |
+| Super 50 | Women | 8 | Jun 2022 |
+| FairBreak Invitational | Women | 39 | May 2022 |
+| Cricket Super League | Women | 95 | Jul 2016 |
+| T20 Challenge | Women | 13 | May 2018 |
+| IPL | Men | 1,243 | Apr 2008 |
+| BBL | Men | 668 | Dec 2011 |
+| PSL | Men | 357 | Feb 2016 |
+| CPL | Men | 445 | Jul 2013 |
+| BPL | Men | 469 | Feb 2012 |
+| SA20 | Men | 130 | Jan 2023 |
+| ILT20 | Men | 167 | Jan 2023 |
+| MLC | Men | 109 | Jul 2023 |
+| LPL | Men | 143 | Nov 2020 |
+| The Hundred | Men | 201 | Jul 2021 |
+| Nepal Premier League | Men | 94 | Nov 2024 |
+| Super Smash | Men | 270 | Jan 2013 |
+| Syed Mushtaq Ali Trophy | Men | 828 | Jan 2016 |
+| County Championship | Men | 1,483 | Apr 2014 |
+| T20 Blast | Men | 1,570 | May 2014 |
+| One-Day Cup | Men | 887 | Jul 2014 |
+| Sheffield Shield | Men | 227 | Mar 2017 |
+| Australian One-Day Cup | Men | 127 | Feb 2021 |
+| CSA T20 Challenge | Men | 314 | Feb 2012 |
+| CSA Pro20 | Men | 6 | Sep 2026 |
+| Major Clubs limited overs | Men | 160 | Jun 2024 |
+| Major Clubs T20 | Men | 121 | May 2024 |
+| Major League Tournament | Men | 134 | Dec 2024 |
+| Plunket Shield | Men | 355 | Oct 2012 |
+| Bob Willis Trophy | Men | 47 | Aug 2020 |
+| Irish inter-provincial one-day cup | Men | 90 | May 2016 |
+| Irish inter-provincial T20 trophy | Men | 111 | May 2016 |
+| Mzansi Super League | Men | 56 | Nov 2018 |
+| European T20 Premier League | Men | 31 | Aug 2026 |
+
+## Gaps and discovery rules
+
+- **Known missing examples.** The [provider's list](https://cricsheet.org/missing/) includes England–India on 14 January 2002 and India–South Africa on 19 March 2002 in women's Tests. Women's Super Smash was checked from December 2009 but supplied from January 2020. The gap alone gives no missing-match count.
+- **No separate competition archive identified.** Ranji Trophy, Vijay Hazare Trophy, Duleep Trophy, Abu Dhabi T10 and Global T20 Canada need further authorised evidence. Check additional domestic competitions in Pakistan, Bangladesh, Sri Lanka and the West Indies independently. Verify historical sponsor names such as Marsh Cup before linking to Australia's one-day competition.
+- **No separate event total verified.** Champions Trophy, World Test Championship, Asia Cup, Women's Asia Cup, ICC qualifiers and under-19 tournaments may be represented within broader files. Do not infer inclusion or absence until there is evidence. Apply appropriate youth-data safeguards. Verify format and playing conditions before accepting T10 or new variants.
+- **Future discovery.** Record the current provider catalogue, identifiers, labels, dates and rights at each authorised run. Compare additions, removals and names against a dated alias table. Review ambiguous identities. Preserve discontinued competitions. Resolve overlapping files by source match ID and revision. A new name should require metadata review, not a new ingestion script.
+
+## Reports after approved acquisition
+
+1. Start from one accepted current revision per source match and an explicit release ID. Account separately for retrieved members, duplicates, superseded revisions, quarantined items, withheld entries and independently verified missing fixtures. Report gaps as unknown when a trustworthy fixture list is absent.
+2. Group by stable competition and original season, then split by category, format and international, domestic or franchise classification. Keep unresolved classifications visible. Report first and last dates, distinct matches, innings, overs or sets, recorded and legal deliveries, runs, extras by type and wickets lost. Count unique players, teams, officials and venues at their own grain. Recompute distinct totals across groups.
+3. Include global distinct competitions and seasons, source revisions and reconciliation counts. For each field at its native grain, report eligible rows, present valid values, missing, invalid, unknown and inapplicable cases. Calculate completeness only with a known positive eligible denominator. Record source, schema and rule versions. Keep the [preliminary field matrix](microdata_availability.md) separate from measured completeness.

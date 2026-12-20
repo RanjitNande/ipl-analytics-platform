@@ -2,11 +2,11 @@
 
 **Real-Time Global Cricket Data Engineering & Business Intelligence Platform**
 
-An individual portfolio project by Ranjit Nande.
+An individual CDAC Big Data Analytics portfolio project by Ranjit Nande. Start with the [permanent project brief](PROJECT_CONTEXT.md) and [current progress](docs/project_progress.md).
 
 CricIntel aims to help a scout compare players under similar conditions and help a recruitment lead build a squad within budget. Every recommendation should be traceable to the matches, rules and prices that supported it.
 
-**Phases 1 and 2 complete · Native Ubuntu 26.04.1 LTS verified · Phase 3 on hold**
+**Global scouting and squad optimisation** are the long-term goals. The [catalogue review](docs/global_coverage.md) and [microdata matrix](docs/microdata_availability.md) describe potential coverage. No cricket records have been ingested.
 
 See the [native acceptance and audit report](docs/native_acceptance.md) for the host measurements, fixes and test results. Use the [migration guide](docs/ubuntu26_migration.md) for recovery. Retain the original Ubuntu VM.
 
@@ -22,15 +22,15 @@ export PATH="$HOME/miniconda3/condabin:$PATH"
 .conda/cricintel/bin/python -I -m pytest -q
 ```
 
-The first run installs the [locked packages](conda-linux-64.lock) in the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The script runs environment smoke tests. The separate pytest command includes setup regression tests. To run the complete suite with both public HTTPS header checks, use `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q`. No match files are fetched.
+The first run verifies the [locked packages](conda-linux-64.lock) against the [SHA-256 manifest](conda-linux-64.sha256) before installing into the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The script runs environment smoke tests. The separate pytest command includes setup regression tests. To run the complete suite with both public HTTPS header checks, use `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q`. No match files are fetched.
 
 Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup record](docs/environment_setup.md) for dependencies, troubleshooting and the original VM measurements. The Ubuntu 18.04 guest remains outside standard security maintenance.
 
 ## First milestone
 
-Use one small, licensed Cricsheet competition to demonstrate a repeatable path from original match files through local Spark and Delta Lake into a MySQL player-performance report. Verify scores, reconcile counts and run the same input twice without duplicating results. Expand coverage based on observed quality and resource use.
+Use one small, licensed Cricsheet competition to demonstrate a repeatable path from original match files through local Spark and Delta Lake into a MySQL player-performance report. Verify scores, reconcile counts and run the same input twice without duplicating results. After the pilot passes, obtain separate approval to expand to all authorised seasons and competitions.
 
-The proposed pilot is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
+The [proposed pilot](docs/phase3_readiness.md) is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
 
 ## Project guide
 
@@ -43,4 +43,4 @@ The proposed pilot is the **Women's Premier League**. The [source review](docs/d
 | What is complete and what needs approval? | [Phase results and roadmap](docs/project_progress.md) · [Decision log](docs/decision_log.md) |
 | How do I explain the design or contribute? | [Interview notes](docs/interview_preparation.md) · [Working instructions](AGENTS.md) |
 
-No source datasets are bundled. The planned historical inputs are [Cricsheet match data and registers](https://cricsheet.org/) under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/).
+The planned historical inputs are [Cricsheet match data and registers](https://cricsheet.org/) under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/).

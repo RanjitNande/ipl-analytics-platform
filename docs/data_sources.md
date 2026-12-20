@@ -1,6 +1,6 @@
 # Source and rights review
 
-Reviewed **19 December 2026** for an individual, zero-budget portfolio. The evidence comes from provider documentation, release listings and HTTP metadata. No match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
+Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The public sources below were assessed on 20 December for the final review. Retain original observation dates where noted. The evidence comes from provider documentation, release listings and HTTP metadata. No match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
 
 ## Historical inputs selected for the pilot
 
@@ -9,20 +9,39 @@ Reviewed **19 December 2026** for an individual, zero-budget portfolio. The evid
 | [Cricsheet match data](https://cricsheet.org/downloads/) | Men's and women's international, domestic and franchise matches. Includes Tests, ODIs, T20s and other competitions. Detailed, versioned records with known gaps. Coverage varies by competition. | HTTPS ZIP of [JSON](https://cricsheet.org/format/json/) files. Prefer JSON to legacy YAML and experimental CSV or XML. [Updates](https://cricsheet.org/contact/) are attempted most days without a delivery guarantee. No published numeric download quota identified. Check for changes before fetching. | ₹0. [Cricsheet licensing](https://cricsheet.org/licensing/) assigns ODC-By 1.0 to JSON. XML alone has separate CC BY 4.0 terms. |
 | [Cricsheet Register](https://cricsheet.org/register/) | People including officials, venues, identifiers and name variants across the covered history. Useful for joins. Aliases can collide and external IDs are incomplete. No historical series of snapshots assumed. | Published people, names, venue and venue-name CSVs. Snapshot alongside match data. Updated when entities or identifiers change and the site rebuilds. No stated numerical quota identified. | ₹0. [ODC-By 1.0](https://cricsheet.org/licensing/) for non-XML data. Linking an external ID grants no access to that site's content. |
 
-The [downloads listing](https://cricsheet.org/downloads/) reviewed showed 23,627 available matches, including 4,810 women's and 18,817 men's matches, plus 388 withheld matches. [Coverage](https://cricsheet.org/coverage/) reaches December 2001 for some men's fixtures and February 2003 for some women's fixtures. The [missing list](https://cricsheet.org/missing/) is itself selective. Do not use the catalogue count as the number processed or assume every played fixture is present.
+The [global matrix](global_coverage.md) holds the current dated catalogue counts and coverage gaps. The [field matrix](microdata_availability.md) describes optional and unsupported data. [Cricsheet](https://cricsheet.org/about/) is maintained by Stephen Rushe. The [Register](https://cricsheet.org/register/) lists 19,066 people including officials and 598 venues. Counts of mappings, aliases and players are different measures.
 
-**Proposed pilot.** Use the Women's Premier League JSON archive, listed at 88 matches with coverage starting March 2023. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
+**Proposed pilot.** Use the Women's Premier League JSON archive, selected for a small, multi-season trial. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
 
-Native acceptance on 20 December verified a catalogue HEAD response only for Cricsheet. The original VM returned the following archive headers on 19 December. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
+After native acceptance, the final audit checked these public HEAD responses on 20 December. The bodies were never requested. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
 
 | HEAD request | HTTP | Content type | Bytes | Last modified, UTC |
 | --- | --- | --- | ---: | --- |
 | [WPL JSON](https://cricsheet.org/downloads/wpl_json.zip) | 200 | application/zip | 373,336 | 2026-11-03 18:11:40 |
-| [All JSON](https://cricsheet.org/downloads/all_json.zip) | 200 | application/zip | 151,132,973 | 2026-12-17 23:12:00 |
+| [All JSON](https://cricsheet.org/downloads/all_json.zip) | 200 | application/zip | 151,236,042 | 2026-12-19 22:51:44 |
+| [People](https://cricsheet.org/register/people.csv) | 200 | text/csv | 1,209,075 | 2026-12-19 22:51:13 |
+| [Person aliases](https://cricsheet.org/register/names.csv) | 200 | text/csv | 163,069 | 2026-12-19 22:51:13 |
+| [Venues](https://cricsheet.org/register/venues.csv) | 200 | text/csv | 49,292 | 2026-12-12 22:53:02 |
+| [Venue aliases](https://cricsheet.org/register/venue_names.csv) | 200 | text/csv | 12,619 | 2026-12-02 18:59:32 |
+
+**Rights decision.** [ODC-By sections 2–4](https://opendatacommons.org/licenses/by/1-0/) permit database use, extraction and adaptation, including commercial use, subject to the licence. For public database transfers include the licence or URI with the data and documentation, preserve notices and comply with section 4.2. For public outputs attach visible source and licence links under section 4.3. Separate rights in individual contents, brands, portraits or private details require their own review. Record current terms and notice text at retrieval. No redistribution is part of this audit.
 
 Keep original notices in Bronze and carry a visible attribution into any public report, export or visualization. Review [ODC-By sections 4.2 and 4.3](https://opendatacommons.org/licenses/by/1-0/) for databases and derived outputs. Include the credit and license link in the [Windows export manifest](data_dictionary.md#aggregate-export-manifest) and the refreshed report. Check permissions for each additional source before exporting its fields. A proposed report credit follows.
 
 > Contains information from [Cricsheet match data and registers](https://cricsheet.org/), available under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel calculated the summaries.
+
+## Source register conventions
+
+For every entry, treat the linked provider as the publisher. Confirm the actual rights holder before use. Where commercial or redistribution permission, rate, attribution terms or history are not specified below, record them as unknown and hold that use. Expected local bytes for excluded sources are zero by design. For optional APIs and user-contributed items, volume is unknown until an approved sample. Estimate it from response bytes × planned requests plus retained versions. Honour service quotas and stop on restrictions.
+
+| Publisher or rights holder | Reuse decision beyond the individual entries |
+| --- | --- |
+| CricketData, OpenCricket and Sportmonks, plus their upstream providers | Rate access alone conveys no republishing permission. Hold commercial use, extraction and display until all applicable grants are recorded. |
+| Wikimedia contributors and individual media creators | Structured Wikidata is CC0. Keep provenance. For eligible Wikipedia text preserve author credits, revision and licence and meet share-alike duties. Check every Commons item for commercial, redistribution and attribution conditions. |
+| Open-Meteo and credited data providers, OpenStreetMap contributors | Apply provider attribution, noncommercial free API terms for weather, and ODbL credit and applicable share-alike requirements for OSM databases. |
+| Kaggle uploader and original suppliers | Verify complete rights chain, file licence, version, attribution and API rules before storing anything. No auction import approved. |
+| ICC, BCCI, IPL and Rajasthan Royals or their licensors | Human reference only. No bulk download, derivative feed, commercial use or redistribution approved. No API quota verified. |
+| Hawk-Eye and downstream tracking publishers | [Field review](microdata_availability.md#advanced-tracking) records the observation types. Coverage, licensed update rate, quota and export rights remain unverified. No access planned. |
 
 ## Live feasibility
 
@@ -35,6 +54,8 @@ Keep original notices in Bronze and carry a visible attribution into any public 
 | [Sportmonks Cricket](https://www.sportmonks.com/cricket-api/) | Token-based REST JSON for live fixtures, deliveries and history by plan. Refresh by polling. No verified free latency or historical depth. [API v2 guide](https://docs.sportmonks.com/v2/cricket-api/our-api/introduction-to-our-api) names T20I, CSA T20 and BBL on a free plan. | Current offer advertises a 14-day trial and 2,000 calls/hour for its cricket plans. Ongoing free entitlement is unclear. [Terms](https://www.sportmonks.com/terms-of-service/) restrict storage and redistribution without written consent. Exclude from the warehouse. |
 
 **Quota example.** At one hit per request, polling one endpoint every three minutes for four hours uses 80 hits, leaving 20 for discovery, retries or other queries. A 10-credit endpoint would allow only 10 calls on a 100-credit day. Neither figure measures feed latency. Recheck current credits and endpoint rights before a test. Never create additional accounts to evade a quota.
+
+Verify score, innings, status, target revisions, delivery keys, wicket and result payloads separately with a permitted feed before claiming support. No authenticated payloads or timing were tested. The [streaming design](architecture.md#streaming) also requires reliable correction and recovery behaviour.
 
 **Fallback.** Replay licensed historical deliveries through a separate Kafka topic with mode `historical_replay`, original date and explicit playback clock. Retain order. Never fabricate a missing ball timestamp or derive individual deliveries from score differences. A later authorized adapter must prove allowed retention, quota behavior, correction handling, measured freshness and clear labeling before activation.
 

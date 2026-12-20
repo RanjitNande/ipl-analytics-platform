@@ -8,6 +8,12 @@ A scout needs a shortlist of comparable players. A recruitment lead needs to und
 
 The first question is practical. **Which batters scored most for each team and season in one covered competition, and which matches contributed those runs?** The first deliverable is a reproducible SQL report, with the player's stable ID, display name, format, competition, season, gender, team, matches played, innings batted and runs. A user must be able to check a figure against an innings and its deliveries. A total alone is insufficient evidence for a recruitment decision.
 
+## Global objectives
+
+Consolidate fragmented historical evidence into a global scouting and squad optimisation platform. Cover all authorised seasons of men's and women's international, associate, domestic and franchise cricket. Support opponents, venues, home and away, career progression, playing styles, pressure, fielding, availability and recruitment where evidence permits. Preserve each original field. Distinguish source observations, calculated metrics, predictions and hypothetical decisions.
+
+Use the [competition matrix](global_coverage.md) to prioritise gaps and the [field matrix](microdata_availability.md) to explain what each source supports. The WPL pilot validates a reusable process. Report observed counts, date ranges and uncertainty separately for each season, format and category. Do not pool leagues or playing conditions into a single ranking without a validated adjustment.
+
 ## Acceptance criteria by capability
 
 | ID | User need | Evidence required to accept |
@@ -35,13 +41,16 @@ The first question is practical. **Which batters scored most for each team and s
 | --- | --- | --- |
 | Next appearance runs or wickets | Separate random forest regressors for batting and bowling by format | Prior rolling mean, MAE and RMSE, R² when meaningful |
 | Auction price, if enough distinct auctions exist | Gradient boosting regression on pre-auction features | Prior auctions' role median, MAE and RMSE in the original currency, report sold-player selection bias |
-| In-play win probability | Logistic regression trained on historical states at fixed points in a match | Historical format and phase win rate, Brier score, log loss and calibration. Add ROC-AUC and threshold metrics where defined |
+| In-play win probability | Logistic regression on delivery states with score, wickets, legal balls remaining and then-known target. Evaluate at fixed checkpoints | Historical format and phase win rate, Brier score, log loss and calibration. Add ROC-AUC and threshold metrics where defined |
 | Final innings score | Random forest regression at a specified legal-ball cutoff | Run-rate projection under the known innings limit, MAE and RMSE by phase |
-| Similar players and replacements | K-means on scaled role features, then cosine similarity for neighbours | Silhouette and stability across periods, review against a role-only shortlist |
+| Similar players | K-means on scaled, role-specific features | Silhouette, stability across periods and cricket relevance |
+| Replacement candidates | Cosine similarity within eligible peers using role and format | Review neighbours against a role-only shortlist and test sensitivity to weights |
 | Emerging talent | Transparent statistical ranking with sample-size controls | Simple rate ranking under the same eligibility criteria and subsequent performance |
 | Budget allocation | OR-Tools CP-SAT with integer costs and a documented contribution objective | Compare with a greedy feasible squad under identical constraints and report solver status |
 
-Keep an entire match in one chronological split. Fit preprocessing on training data only. Use later validation dates for choices and reserve the last period for a single evaluation. Historical in-play states must exclude final outcomes, later target revisions and post-match statistics. Save seeds, input versions, feature definitions and model artifacts locally.
+For each model, version its business question, target, eligibility, sources, missingness policy, features and fitted preprocessing. Use recent form, experience, opposition and venue only as known at the cutoff. Check overlap by player, match and season, including held-out player tests for claims about newcomers. Explain influential features, uncertainty, selection bias and excluded cases. Keep an entire match in one chronological split. Fit preprocessing on training data only. Use later validation dates for choices and reserve the last period for a single evaluation. Historical in-play states must exclude final outcomes, later target revisions and post-match statistics. Save seeds, input versions, feature definitions and model artifacts locally.
+
+Emerging talent uses an explainable statistical ranking. Publish the minimum observations, weights, comparison group, recent trend, consistency, role effectiveness, competition level and verified age if used. For CP-SAT, set dated bounds on batters, bowlers, all-rounders, keepers and squad size. Check team balance, availability, retained players and overseas status against that edition's rules. Recalculate feasible cost with integer minor units. When sale data is insufficient, offer role-matched comparisons and leave prices and real budget recommendations unavailable.
 
 ## How success will be measured
 
