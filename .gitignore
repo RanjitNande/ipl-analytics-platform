@@ -8,6 +8,8 @@
 .my.cnf
 .mylogin.cnf
 .netrc
+.condarc
+.pypirc
 kaggle.json
 credentials.*
 secrets.*

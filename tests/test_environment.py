@@ -5,9 +5,11 @@ import os
 import platform
 import ssl
 import sys
+from contextlib import closing
+from http.client import HTTPSConnection
 from importlib.metadata import version
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
@@ -19,10 +21,16 @@ PREFIX = ROOT / ".conda" / "cricintel"
 def test_project_interpreter_and_dependencies() -> None:
     assert Path(sys.prefix).resolve() == PREFIX.resolve()
     assert Path(pytest.__file__).resolve().is_relative_to(PREFIX.resolve())
-    pins = (ROOT / "environment.yml").read_text().splitlines()
-    assert f"  - python={platform.python_version()}" in pins
-    for package in ("pip", "pytest"):
-        assert f"  - {package}={version(package)}" in pins
+    # The manifest uses a flat list of exact pins. Check the whole list so an
+    # extra or duplicate dependency cannot pass against a stale lock.
+    manifest = (ROOT / "environment.yml").read_text().splitlines()
+    dependencies = manifest[manifest.index("dependencies:") + 1 :]
+    pins = [line.split("#", 1)[0].strip() for line in dependencies]
+    assert sorted(filter(None, pins)) == [
+        f"- pip={version('pip')}",
+        f"- pytest={version('pytest')}",
+        f"- python={platform.python_version()}",
+    ]
 
 
 def test_installed_builds_match_lock() -> None:
@@ -57,6 +65,10 @@ def test_runtime_has_trusted_certificates() -> None:
     "url", ["https://cricsheet.org/downloads/", "https://pypi.org/simple/pytest/"]
 )
 def test_public_endpoint_headers(url: str) -> None:
-    with urlopen(Request(url, method="HEAD"), timeout=15) as response:
-        assert response.url.startswith("https://")
-        assert response.status == 200
+    # A redirect can change HEAD into GET. Require a direct HTTPS response.
+    endpoint = urlsplit(url)
+    assert endpoint.scheme == "https" and endpoint.hostname
+    with closing(HTTPSConnection(endpoint.hostname, timeout=15)) as connection:
+        connection.request("HEAD", endpoint.path)
+        with connection.getresponse() as response:
+            assert response.status == 200
