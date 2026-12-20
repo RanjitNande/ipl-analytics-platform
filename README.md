@@ -6,7 +6,9 @@ An individual portfolio project by Ranjit Nande.
 
 CricIntel aims to help a scout compare players under similar conditions and help a recruitment lead build a squad within budget. Every recommendation should be traceable to the matches, rules and prices that supported it.
 
-**Phase 2 · Local development environment verified · Awaiting review**
+**Phase 2 · Migration prepared for native Ubuntu 26 · Phase 3 on hold**
+
+Start with the [migration readiness report](docs/migration_readiness.md) and [native Ubuntu 26 guide](docs/ubuntu26_migration.md). Keep the VM as the recovery point. The native machine still needs its own acceptance run.
 
 This repository contains the design, VM assessment and a reproducible Python environment. Data acquisition, pipelines, warehouse and models are future phases. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
@@ -20,7 +22,7 @@ From the repository root on Linux x86-64 with Conda on PATH, run the following c
 
 The first run installs the [locked packages](conda-linux-64.lock) in the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The default tests work offline. To include public HTTPS header checks, run `CRICINTEL_TEST_HTTPS=1 ./scripts/setup_environment.sh`. No match files are fetched.
 
-Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup guide](docs/environment_setup.md) for dependencies, troubleshooting and the supported OS plan. The current Ubuntu 18.04 guest remains outside standard security maintenance.
+Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup record](docs/environment_setup.md) for dependencies, troubleshooting and the original VM measurements. The Ubuntu 18.04 guest remains outside standard security maintenance.
 
 ## First milestone
 

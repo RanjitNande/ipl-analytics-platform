@@ -1,12 +1,14 @@
 # Development environment
 
+**Migration update, 20 December 2026.** The target is now native dual-boot Ubuntu 26. Follow the [native setup guide](ubuntu26_migration.md) for the new machine and see the [readiness report](migration_readiness.md) for compatibility results. The following measurements describe the original VM.
+
 ## Phase 2 setup · 20 December 2026
 
 The tested local environment uses Python 3.12.16, pip 26.3.1 and pytest 9.2.0. It runs on the existing x86-64 guest with Miniconda's Conda 4.10.3. The VM is still Ubuntu 18.04.6 with glibc 2.27. This setup supports local project development while the operating system plan remains open.
 
 ### Create or verify
 
-Use a Linux x86-64 shell with Bash, Conda on PATH, a writable checkout and HTTPS access to conda-forge for first installation. Prefer a supported Ubuntu 24.04 LTS guest. The script checks for 7 GiB free before a fresh install to allow 1 GiB for setup above the original 6 GiB reserve. A repeat check can run offline.
+Use a Linux x86-64 shell with Bash, Conda on PATH, a writable checkout and HTTPS access to conda-forge for first installation. The script checks for 7 GiB free before a fresh install to allow 1 GiB for setup above the original 6 GiB reserve. A repeat check can run offline.
 
 ```bash
 cd /home/talentum/CricIntel
@@ -53,7 +55,7 @@ CRICINTEL_TEST_HTTPS=1 ./scripts/setup_environment.sh
 
 The [current Miniconda installer](https://www.anaconda.com/docs/getting-started/miniconda/system-requirements) needs newer glibc than this guest provides. The installed Conda executable can still obtain compatible [conda-forge builds](https://conda-forge.org/docs/maintainer/knowledge_base/). The selected Python build declares glibc 2.17 or newer within the 2.x line. Passing the smoke tests does not extend [Ubuntu's standard maintenance](https://ubuntu.com/about/release-cycle).
 
-Keep this guest for limited local development. Before expanding to long-running services, review a supported Ubuntu 24.04 LTS guest with Ranjit. Check available space on the Windows host and confirm a recoverable VM snapshot and a separate copy of current CricIntel work including local commits. A new guest or a staged upgrade needs explicit approval. Verify the checkout, rebuild from the lock and repeat the tests on the supported guest before retiring the old one. Host capacity, snapshots and rollback have not been verified from this VM.
+Preserve the guest as a recovery point. Rebuild from the lock on native Ubuntu 26. Confirm the native disk layout, available capacity, exact release and test results there. The Phase 1 replacement guest proposal below was superseded by [decision D11](decision_log.md).
 
 ## Phase 1 baseline
 

@@ -1,6 +1,6 @@
 # Proposed architecture
 
-**Feasibility verdict.** A bounded historical pilot is feasible in principle on four vCPUs. Validate a supported runtime and measure each stage on the [actual VM](environment_setup.md) first. Running Spark, MySQL, Kafka, Airflow and all dashboards at once exceeds the proposed working budget. This is a single-developer design with no high-availability guarantee.
+**Feasibility verdict.** The [original VM sizing](environment_setup.md) supports planning a bounded pilot on four vCPUs. Measure native CPU, RAM and usable disk after [migration](ubuntu26_migration.md) before setting new limits. Keep heavy services separate until measured together. This is a single-developer design with no high-availability guarantee.
 
 ## First end-to-end path
 
@@ -66,6 +66,6 @@ flowchart LR
 | ML and optimization | Build features as of a cutoff from versioned Silver, Gold or MySQL data. Record training partitions, baselines and evaluation. Load only trusted local Joblib artifacts. Combine predictions with licensed prices and validated rules in CP-SAT. |
 | FastAPI and Plotly Dash | Provide filtered read queries, predictions, explanations and squad decisions. Use bounded pagination and read-only warehouse access for reports. Dash is the main interactive application. |
 | Grafana OSS | Read actual score state and operational measurements, including run rate, wickets, throughput, failures, freshness, latency and quality counts. Mark stale and replay data clearly. |
-| Power BI Desktop | Start with approved aggregate CSV exports via a restricted VM-to-host folder. Include as-of time, source notices and reconciliation counts. Power Query refreshes the model and DAX calculates business KPIs. Use an authenticated tunnel and a restricted read-only user if direct MySQL access becomes necessary. |
+| Power BI Desktop | Export permitted aggregate CSVs to an approved transfer location before switching from Ubuntu to Windows. Include as-of time, source notices and reconciliation counts. Power Query imports the files and DAX calculates business KPIs. A local MySQL server running under Ubuntu will be offline while Windows is booted. |
 
 Keep service ports local and credentials out of logs and Git. Use Docker Compose profiles only when they simplify isolated services. No paid cloud, separate storage cluster or additional dashboard framework is required. Implement tests and GitHub Actions as executable components appear.

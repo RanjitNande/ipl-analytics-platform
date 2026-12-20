@@ -1,6 +1,10 @@
 # Project progress
 
-**20 December 2026 · Phase 1 approved · Phase 2 ready for review.** Local setup and smoke tests are complete. The supported-guest migration remains a separate decision. Phase 3 has not started.
+**20 December 2026 · Migration readiness review.** Phase 1 and Phase 2 work is preserved. The destination is native dual-boot Ubuntu 26 on a 120 GB partition. The GitHub push is awaiting approval. Phase 3 is on hold.
+
+## Migration preparation
+
+The [readiness report](migration_readiness.md) covers the main-only Git review, file inventory, credential checks, dependency closure, fresh builds and Ubuntu 26.04 and 26.10 runtime tests. All six automated tests passed. Use the [native migration guide](ubuntu26_migration.md) after the reviewed commits are published with permission. The physical machine and its available disk space still need verification. Keep the existing VM and its files intact.
 
 ## Phase 2 results
 
@@ -69,7 +73,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | Phase | Objective | Exit evidence |
 | --- | --- | --- |
 | 1 · Approved | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
-| 2 · Review | Establish a supported VM environment | Local runtime, pins, smoke tests and disk baseline complete. Supported OS migration awaiting separate decision |
+| 2 · Review | Establish a reproducible local runtime | VM runtime, pins, smoke tests and migration rehearsal complete. Native acceptance pending |
 | 3 | Acquire licensed historical data | Fresh pilot archive and register snapshot with notices, hashes, inventory, coverage and measured storage |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts |
@@ -84,4 +88,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
 | 15 | Prepare handover | Reproducible walkthrough, updated diagrams and dictionary, interview examples and honest limitations |
 
-**Next decision.** Review Phase 2 and decide whether to start Phase 3 with the licensed WPL pilot and Cricsheet registers on the current guest. An OS migration, system changes and any GitHub push require separate approval.
+**Next decision.** Approve or withhold the two-commit push to GitHub main. Do not start Phase 3 as part of migration.
