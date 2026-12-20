@@ -1,8 +1,18 @@
 # Project progress
 
-**20 December 2026 · Photograph requirements documented.** Phases 1 and 2 are complete. The four migration and audit commits through `758f639` were published on GitHub. Phase 3 has not started. No cricket datasets or photographs have been acquired.
+**20 December 2026 · Phase 3A implemented and tested.** Phases 1 and 2 are complete. Work began on clean `main` at published commit `955eb17`, matching `origin/main`. The [Phase 3B pilot](phase3_readiness.md) awaits separate approval. No cricket datasets or photographs have been acquired.
 
 The [photograph workflow](architecture.md#photograph-enrichment) and [metadata tables](data_dictionary.md#photograph-metadata) are designs only. No image coverage has been measured. Implement the following steps only within approved scope. Missing photos must not delay the historical pilot.
+
+## Phase 3A verification
+
+The [acquisition framework](architecture.md#historical-acquisition) provides a planning CLI and reusable library. [Nine reviewed sources](data_sources.md#phase-3a-source-configuration) cover five JSON archive views and four Register files. Only HTML and HTTP headers were checked against the provider. All simulated payloads stayed in temporary test directories. Additional spend was ₹0.
+
+- **Plan.** `.conda/cricintel/bin/python -I scripts/plan_acquisition.py` printed nine plans. Selecting WPL and people as in the [README](../README.md#plan-historical-acquisition-offline) printed two in 0.06 s with 14,752 KiB peak RSS. No acquisition directory was created. `git check-ignore` confirmed that objects, extracted files, manifests and logs are excluded.
+- **Tests.** `.conda/cricintel/bin/python -I -m pytest -q tests/test_download.py tests/test_archives.py` passed all 68 new cases. `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q --tb=short` passed **94 of 94 in 3.07 s**, including the unchanged 26 tests and both public HEAD checks. No skips. The existing tests verify 34 installed builds, lock integrity and available cached archives. `.conda/cricintel/bin/python -I -m pip --no-cache-dir check` found no broken requirements. No dependency changes.
+- **Review and recovery.** Two negative regressions initially accepted an underreported ZIP member with a matching prefix CRC and reuse of a ZIP under tighter limits. Reading one byte past the claimed length and rechecking cached ZIPs fixed both. Verified interrupted transfers, low disk space during writing, a lost manifest after publication and restart from an independently rechecked object. In the synthetic repeat test, four successful retrieval records across two source IDs reconciled to two unique payloads. Cache hits added no observations. See the [manifest contract](data_dictionary.md#acquisition-manifest) and [decision D18](decision_log.md).
+- **Measurements.** GNU time reported 3.30 s elapsed, 50% CPU and 43,232 KiB peak RSS for the full test command. Near the run, `free -b` and `df -B1 .` showed 3.63 GiB available RAM and 92.83 GiB free disk. No real dataset bytes were stored. These measurements apply to tests and planning only.
+- **Remaining evidence.** Real CSV columns, JSON versions, match revisions, member counts, overlapping records, identity coverage and actual expansion still need the bounded pilot. No source digest was configured. Keep the [resource and recovery checks](phase3_readiness.md) in force and withhold worldwide expansion, photographs and publication pending their own approvals.
 
 ## Final audit
 
@@ -89,7 +99,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 | Acquire licensed historical data | Generic WPL pilot and Register snapshot with notices, hashes, inventory and measured storage. Expand globally only with separate approval. Include photo discovery and rights checks when authorised |
+| 3 · Underway | Acquire licensed historical data | Generic WPL pilot and Register snapshot with notices, hashes, inventory and measured storage. Expand globally only with separate approval. Include photo discovery and rights checks when authorised |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -103,4 +113,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3 separately. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.
+**Next decision.** Ranjit may approve Phase 3B for WPL and the four Register files. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.

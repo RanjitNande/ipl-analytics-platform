@@ -1,0 +1,74 @@
+{
+  "provider": "cricsheet",
+  "license_id": "ODC-By-1.0",
+  "license_url": "https://opendatacommons.org/licenses/by/1-0/",
+  "attribution": "Credit Cricsheet (https://cricsheet.org/) and link the licence on public outputs. Preserve notices and include the licence or URI with redistributed databases and documentation.",
+  "sources": [
+    {
+      "source_id": "cricsheet-all",
+      "dataset_name": "All available matches",
+      "source_url": "https://cricsheet.org/downloads/all_json.zip",
+      "content_type": "application/zip",
+      "max_bytes": 268435456
+    },
+    {
+      "source_id": "cricsheet-tests",
+      "dataset_name": "Test matches",
+      "source_url": "https://cricsheet.org/downloads/tests_json.zip",
+      "content_type": "application/zip",
+      "max_bytes": 67108864
+    },
+    {
+      "source_id": "cricsheet-ssh",
+      "dataset_name": "Sheffield Shield",
+      "competition_id": "sheffield-shield",
+      "source_url": "https://cricsheet.org/downloads/ssh_json.zip",
+      "content_type": "application/zip",
+      "max_bytes": 33554432
+    },
+    {
+      "source_id": "cricsheet-ipl",
+      "dataset_name": "Indian Premier League",
+      "competition_id": "ipl",
+      "source_url": "https://cricsheet.org/downloads/ipl_json.zip",
+      "content_type": "application/zip",
+      "max_bytes": 33554432
+    },
+    {
+      "source_id": "cricsheet-wpl",
+      "dataset_name": "Women's Premier League",
+      "competition_id": "wpl",
+      "source_url": "https://cricsheet.org/downloads/wpl_json.zip",
+      "content_type": "application/zip",
+      "max_bytes": 16777216
+    },
+    {
+      "source_id": "cricsheet-people",
+      "dataset_name": "Register – People",
+      "source_url": "https://cricsheet.org/register/people.csv",
+      "content_type": "text/csv",
+      "max_bytes": 8388608
+    },
+    {
+      "source_id": "cricsheet-names",
+      "dataset_name": "Register – Person aliases",
+      "source_url": "https://cricsheet.org/register/names.csv",
+      "content_type": "text/csv",
+      "max_bytes": 8388608
+    },
+    {
+      "source_id": "cricsheet-venues",
+      "dataset_name": "Register – Venues",
+      "source_url": "https://cricsheet.org/register/venues.csv",
+      "content_type": "text/csv",
+      "max_bytes": 8388608
+    },
+    {
+      "source_id": "cricsheet-venue-names",
+      "dataset_name": "Register – Venue aliases",
+      "source_url": "https://cricsheet.org/register/venue_names.csv",
+      "content_type": "text/csv",
+      "max_bytes": 8388608
+    }
+  ]
+}

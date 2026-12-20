@@ -10,6 +10,10 @@ The [manifest](../environment.yml) names the direct tools and versions. The [Lin
 
 The lock says which builds I expect. A separately reviewed SHA-256 list lets me check the actual download before installation. I verify the file in a private cache, then run Conda offline. I tested damaged archives, mismatched filenames and offline cache misses. If someone can change both the lock and the manifest, I still need a trusted Git review.
 
+## How did you test acquisition before fetching data?
+
+I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfers, changed a cached file, tightened ZIP limits and simulated loss of a manifest after publishing the object. The framework checks bytes before reuse. A local hash supports comparison. Only agreement with an independent trusted digest sets the verification flag. The [pilot](phase3_readiness.md) still has to test actual provider data.
+
 ## Does the pilot prove global coverage?
 
 No. Catalogue counts tell us what a provider lists. The pilot will test one common process with WPL. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.

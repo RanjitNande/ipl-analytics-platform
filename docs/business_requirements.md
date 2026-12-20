@@ -40,6 +40,7 @@ For each release report players and venues separately. Count distinct stable IDs
 
 ## Delivery boundaries
 
+- **Phase 3A.** Demonstrate offline planning, controlled HTTPS transfer, safe ZIP handling, verifiable provenance, repeatability and recovery using synthetic tests. Real downloads and coverage claims require a separately approved [Phase 3B pilot](phase3_readiness.md).
 - **First release path, phases 3–6.** Use the proposed WPL pilot, immutable raw files, validated matches and deliveries, then player and team totals in MySQL. Expand to men's and women's international, domestic and franchise cricket by source availability. Measure Tests, ODI, T20, other formats and coverage gaps separately. T10 coverage is unverified.
 - **Analysis and application.** Plan Global Cricket Overview, Player Intelligence, Team Intelligence, Global Talent Scouting, Venue Intelligence and Player Matchup Analysis. Offer format, competition, season, country, team, player, venue, gender and date filters where supported. Unknown values remain visible. Provide responsive layouts and empty states.
 - **Data-dependent modules.** Live Match Center requires replay or authorized events. Auction Intelligence and Squad Optimizer require licensed player prices, rule versions and eligibility. ML Intelligence Lab requires genuine evaluation. Data Operations Center requires measured pipeline events.

@@ -10,7 +10,7 @@ CricIntel aims to help a scout compare players under similar conditions and help
 
 See the [native acceptance and audit report](docs/native_acceptance.md) for the host measurements, fixes and test results. Use the [migration guide](docs/ubuntu26_migration.md) for recovery. Retain the original Ubuntu VM.
 
-This repository contains the design, host assessments and a reproducible Python environment. Data acquisition, pipelines, warehouse and models are future phases. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
+This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. Real retrieval, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
 ## Set up and check the environment
 
@@ -25,6 +25,17 @@ export PATH="$HOME/miniconda3/condabin:$PATH"
 The first run verifies the [locked packages](conda-linux-64.lock) against the [SHA-256 manifest](conda-linux-64.sha256) before installing into the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The script runs environment smoke tests. The separate pytest command includes setup regression tests. To run the complete suite with both public HTTPS header checks, use `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q`. No match files are fetched.
 
 Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup record](docs/environment_setup.md) for dependencies, troubleshooting and the original VM measurements. The Ubuntu 18.04 guest remains outside standard security maintenance.
+
+## Plan historical acquisition offline
+
+The [planner](scripts/plan_acquisition.py) prints one JSON object per selected source. Omit the filters to list the entire [catalogue](configs/sources.json). It has no download mode and creates no acquisition files.
+
+```bash
+.conda/cricintel/bin/python -I scripts/plan_acquisition.py --source cricsheet-wpl --source cricsheet-people
+.conda/cricintel/bin/python -I -m pytest -q tests/test_download.py tests/test_archives.py
+```
+
+These tests use synthetic data and simulated HTTP. See the [acquisition design](docs/architecture.md#historical-acquisition), [manifest fields](docs/data_dictionary.md#acquisition-manifest) and [Phase 3B approval checklist](docs/phase3_readiness.md) before considering a pilot.
 
 ## First milestone
 

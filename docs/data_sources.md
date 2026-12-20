@@ -30,6 +30,15 @@ Keep original notices in Bronze and carry a visible attribution into any public 
 
 > Contains information from [Cricsheet match data and registers](https://cricsheet.org/), available under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel calculated the summaries.
 
+## Phase 3A source configuration
+
+On 20 December 2026 the official [downloads](https://cricsheet.org/downloads/) and [Register](https://cricsheet.org/register/) HTML listings contained the nine exact URLs in [sources.json](../configs/sources.json). Direct HEAD checks returned 200 with `application/zip` or `text/csv`. No dataset body was requested. In addition to the six sizes above, the [Tests](https://cricsheet.org/downloads/tests_json.zip), [Sheffield Shield](https://cricsheet.org/downloads/ssh_json.zip) and [IPL](https://cricsheet.org/downloads/ipl_json.zip) ZIPs reported 17,567,151, 3,999,612 and 5,214,168 bytes respectively. None of these nine responses supplied a Digest or Content-Digest header. A local hash detects change but provides no independent proof of origin.
+
+- Project IDs use the `cricsheet-` prefix. Suffixes `all`, `tests`, `ssh`, `ipl` and `wpl` select historical JSON ZIPs with local transfer ceilings of 256, 64, 32, 32 and 16 MiB respectively. These overlapping views can span seasons. Read category, event, dates and format from records later.
+- Suffixes `people`, `names`, `venues` and `venue-names` select the Register CSVs at 8 MiB each. These safety caps are design choices. Recheck actual size and terms before any retrieval.
+- The trusted catalogue supplies common provider and rights fields plus per-source IDs, names, exact URL, MIME, byte cap and optional competition ID. Add `expected_sha256` only with documented independent evidence. Optional `redirects` are exact reviewed URLs. Empty means deny all. Omit unknown `source_revision` and `entity_id`. Extend [provider rules](../src/ingestion/sources.py) and tests before admitting a new host or type. Never paste secrets into the catalogue.
+- The [licensing page](https://cricsheet.org/licensing/) and [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/) were rechecked. Follow the attribution decision above. This review covers the selected JSON and Register data only.
+
 ## Source register conventions
 
 For every entry, treat the linked provider as the publisher. Confirm the actual rights holder before use. Where commercial or redistribution permission, rate, attribution terms or history are not specified below, record them as unknown and hold that use. Expected local bytes for excluded sources are zero by design. For optional APIs and user-contributed items, volume is unknown until an approved sample. Estimate it from response bytes × planned requests plus retained versions. Honour service quotas and stop on restrictions.
