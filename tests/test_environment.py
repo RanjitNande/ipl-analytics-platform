@@ -1,5 +1,6 @@
 """Smoke tests for the pinned Linux development environment."""
 
+import hashlib
 import json
 import os
 import platform
@@ -41,6 +42,24 @@ def test_installed_builds_match_lock() -> None:
         record = json.loads(path.read_text())
         installed.append(f"{record['url']}#{record['md5']}")
     assert sorted(installed) == sorted(expected)
+
+
+def test_integrity_manifest_and_cached_archives() -> None:
+    lock = ROOT / "conda-linux-64.lock"
+    lines = (ROOT / "conda-linux-64.sha256").read_text().splitlines()
+    assert lines[0] == f"{hashlib.sha256(lock.read_bytes()).hexdigest()}  {lock.name}"
+    specs = lock.read_text().split("@EXPLICIT\n")[1].splitlines()
+    names = [Path(urlsplit(spec).path).name for spec in specs]
+    assert len(names) == len(set(names)) == 34
+    for name, line in zip(names, lines[1:], strict=True):
+        digest, filename = line.split("  ")
+        assert filename == name
+        archive = ROOT / ".conda/pkgs" / name
+        assert not archive.is_symlink()
+        if archive.exists():  # Existing installations can outlive the download cache.
+            assert archive.is_file()
+            with archive.open("rb") as source:
+                assert hashlib.file_digest(source, "sha256").hexdigest() == digest, name
 
 
 def test_local_compressed_file_round_trip(tmp_path: Path) -> None:

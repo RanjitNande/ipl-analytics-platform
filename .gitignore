@@ -52,6 +52,8 @@ dist/
 /logs/
 /tmp/
 /artifacts/
+*.bundle
+*.conda
 *.zip
 *.tgz
 *.tar
