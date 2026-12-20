@@ -17,6 +17,12 @@ The flagship deliverable is a scouting and squad selection system backed by glob
 - Prefer Cricsheet JSON and the Register. Consult the [source review](docs/data_sources.md) before acquiring, retaining, transforming, exporting or publishing anything. Preserve owner, notices, licence, attribution, retrieval time, version and checksum. A public page or external ID grants no automatic reuse rights. Omit unnecessary personal details. Keep unknowns distinct from zeros. Never infer tracking signals from scores.
 - Support a common event contract for authorised live updates and separate historical replay. Include scorecards, match and innings state, deliveries, wickets, targets, corrections and results when supplied. Label mode, source, observation time, freshness and gaps through every layer. Only claim live service with measured latency and explicit rights. Never turn snapshots into invented deliveries.
 
+## Worldwide photographs
+
+Seek maximum verified photographic coverage at ₹0 for every player and cricket venue represented in the acquired data. Include international, domestic, franchise and associate cricket worldwide, women and men, active, retired and historical players, and current, renamed and historical grounds. Support multiple authorised photos per subject, including exterior, interior, playing surface and aerial venue views. Track gaps without promising complete coverage.
+
+Require stable identity evidence and per-file reuse permission. Show required credits with each use. Use a neutral placeholder when evidence is missing or ambiguous. Never substitute another person's or ground's image. Photographs must have no influence on rankings or selection. Follow the [image design](docs/architecture.md#photograph-enrichment) and [coverage rules](docs/business_requirements.md#photograph-coverage).
+
 ## Architecture and tools by purpose
 
 The stack below identifies design choices for their respective phases. Check compatibility, licensing and resources before installation. The [compatibility matrix](docs/environment_setup.md#technology-compatibility) records the evidence boundary.

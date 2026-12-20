@@ -16,6 +16,14 @@
 - [ ] **Ranjit separately approves expansion.** Use a combined baseline for all then-permitted matches if measured resources fit. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
 - [ ] **Ranjit approves further phases individually.** GitHub publication is independent of all of these decisions.
 
+## Photograph enrichment boundary
+
+The current WPL and Register pilot excludes photographs. Its transfer estimates exclude media. The [photograph workflow](architecture.md#photograph-enrichment) can follow within Phase 3 when explicitly included in scope. Complete these checks before image retrieval.
+
+- [ ] Verify stable subject IDs and resolve namesakes, historical aliases and changed grounds. Check [per-file rights](data_sources.md#photograph-sources) and required attribution.
+- [ ] Agree on byte and pixel limits, rate limits, retry policy, storage headroom and permitted thumbnail sizes. Confirm asset paths are ignored. Evaluate Pillow only if needed and approved.
+- [ ] Test missing, ambiguous, restricted, damaged, duplicate and revised files in isolation. Require repeatable manifests and [coverage reporting](business_requirements.md#photograph-coverage). Keep missing imagery independent of scoring and acquisition success.
+
 ## Pilot design and exit evidence
 
 1. **Preflight.** Use one Python worker with a proposed 0.5 GiB total target. Check `free -h`, `df -h . /tmp`, swap activity and ignore rules. Retain at least 2 GiB available memory and 20 GiB disk, with a proposed 55 GiB additional storage cap. Stage on the project filesystem. Keep credentials and logs private.

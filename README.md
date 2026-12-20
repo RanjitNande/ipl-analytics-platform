@@ -32,6 +32,10 @@ Use one small, licensed Cricsheet competition to demonstrate a repeatable path f
 
 The [proposed pilot](docs/phase3_readiness.md) is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
 
+## Planned photographs
+
+Player and venue dashboards will use [verified, reusable photographs](docs/architecture.md#photograph-enrichment) from worldwide cricket, with attribution and neutral placeholders for gaps. Image acquisition and dashboard integration are future work.
+
 ## Project guide
 
 | Question | Start here |

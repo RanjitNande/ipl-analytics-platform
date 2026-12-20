@@ -78,6 +78,21 @@ At each grain report source totals, required-field completeness, field validity,
 
 Check duplicate matches and deliveries, required types, player and team membership, match and innings relationships, sequence gaps, score equations, wicket counts, competition mappings and schema changes. Separate invalid records from optional gaps. Preserve rain revisions, miscounts, retirements, substitutions, forfeits, multiple wickets and unusual but legal events. Quarantine unresolvable critical errors with a rule, safe pointer and reason. Reconcile Bronze observations to distinct dispositions, accepted Silver totals to Gold at matched grain and Gold to MySQL. Hold publication on unexplained differences.
 
+## Photograph metadata
+
+Proposed MySQL design for Phase 6. Store only metadata and relative paths in MySQL. Keep all image bytes on disk. Separate the file from its source and subject so identical bytes can retain different provenance without duplicating storage.
+
+| Table and grain | Keys and fields |
+| --- | --- |
+| `image_asset` · one validated file | Primary key `image_id`, unique `sha256` (64 hex characters), `local_path`, `thumbnail_path`, detected `mime_type`, positive `width_px`, `height_px` and `size_bytes`. These describe the stored rendition. |
+| `image_source` · one source file revision | Primary key `source_image_id`, unique source name + source file ID + revision. Record `source_page_url`, `original_image_url`, `creator`, `copyright_holder`, `license_name`, `license_url`, `attribution_text`, permission evidence, review time, `retrieved_at_utc`, `availability_status` and nullable foreign key `image_id`. |
+| `player_image` · one player and source revision | Composite primary key and foreign keys `player_id` → player dimension and `source_image_id` → image source. Store category, match confidence, evidence, review status and `is_primary`. |
+| `venue_image` · one venue and source revision | Composite primary key and foreign keys `venue_id` → venue dimension and `source_image_id` → image source. Same link fields, with categories including exterior, interior, playing ground and aerial. |
+
+Use evidence-based confidence labels (verified, uncertain, rejected). Leave unknown fields null. Only current, verified links to available, permitted files with complete required credits may be shown. Allow many links but at most one primary per entity. Enforce this with a unique nullable generated key equal to the entity ID for primary rows and null otherwise. Change primary links transactionally. Index source lookups and status for rechecks. Never join all photos directly to scoring facts.
+
+Keep an ignored download manifest under `data/assets/` with one outcome per run, subject and candidate. Include UTC time, source revision, requested rendition, attempt count, result, failure reason and checksum or reused image ID when available. Distinguish missing, pending review, restricted, failed, duplicate and available outcomes. Record a missing search without inventing a source or image. Update links idempotently and retire superseded revisions.
+
 ## Aggregate export manifest
 
 Proposed for the [Windows handoff](architecture.md#windows-power-bi-handoff). One manifest describes one committed release with a unique entry per `run_id` and relative filename. Record the schema version, grain, column types, UTC as-of time, source versions, coverage, display notices, row count, control totals with rounding rules, byte count and SHA-256 of each file. Keep IDs as text. Issue a new complete snapshot for a correction and retain the previous verified release until reconciliation succeeds. A refresh replaces the previous snapshot to avoid double counting.

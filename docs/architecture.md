@@ -76,6 +76,16 @@ Keep service ports local and credentials out of logs and Git. Use Docker Compose
 
 Use Dash for player comparisons, team composition, scouting, replacement and squad scenarios. Show eligible auction prices, assumptions and solver status. Use Grafana for pipeline health, exceptions, lag, resources and clearly labelled score or replay progress with target, rates, wickets and recent events. Display probabilities only after validation. Use Power BI for global and historical coverage, participation, season trends and management summaries. Share metric definitions across views.
 
+### Photograph enrichment
+
+Design one reusable Python workflow for both subjects. Run it independently of scoring and warehouse publication. Missing photographs must never block a match load. Reuse local storage, Python and MySQL. No new service is needed.
+
+1. **Resolve and discover (Phase 3, once approved).** Start from stable player or venue IDs. Cross-check external identifiers against the Register and the file's depicted subject. Review namesakes using team and era, or ground aliases using city, coordinates and dates. Hold ambiguous cases. Check [file permissions](data_sources.md#photograph-sources) before retrieving bytes.
+2. **Retrieve and record (Phases 3–4).** Request the smallest authorised size sufficient for display. Use approved HTTPS hosts, bounded timeouts and byte limits, per-source rate limits, caching and bounded backoff for transient errors. Honour retry instructions. Record a [download manifest](data_dictionary.md#photograph-metadata) even for misses. Skip unchanged source revisions after checking rights. Revisit missing files and retry eligible failures on later runs.
+3. **Validate and store (Phases 4–5).** Stage privately. Check detected MIME type, full decoding, dimensions and pixel limits. Reject corrupt or oversized files with a reason. Hash the downloaded bytes with SHA-256 and reuse an existing file for an exact duplicate, preserving separate credits. Publish validated files atomically under `data/assets/players/` or `data/assets/venues/`. Use generated paths. Consider Pillow only after dependency approval for validation and aspect-preserving thumbnails in `data/assets/thumbnails/`.
+4. **Publish metadata (Phase 6).** Reconcile the verified ID links, file paths, source revisions and credits in MySQL. Use the existing 55 GiB project budget and retain at least 20 GiB free. Count temporary files and thumbnails in projections. Defer downloads that would exceed either limit.
+5. **Display (Phases 12–13).** Serve approved thumbnails by ID with attribution and alt text. Start with a 160 px longest edge for cards and 480 px for profiles. Show a neutral placeholder on failure. On corrections, missing files or lost permission, suppress affected links and invalidate cached views until reverified. Follow retention obligations. Keep the Windows aggregate handoff unchanged unless a separate permitted media transfer is approved.
+
 ### Windows Power BI handoff
 
 Planned for Phase 13. Use a file-based refresh on this dual-boot machine. A new reporting period requires another Ubuntu export.

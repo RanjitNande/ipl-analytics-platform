@@ -37,6 +37,8 @@
 
 | Fields | Code | Evidence or limit |
 | --- | --- | --- |
+| Player portraits and venue photographs | E | [File-specific enrichment](data_sources.md#photograph-sources) after identity and rights verification. Multiple venue views may qualify. No verified coverage rate yet. |
+| Photograph references and gaps | P | An image reference may be absent, outdated or depict a different subject. Mark restricted files R and withhold unresolved matches. Track [coverage by entity](business_requirements.md#photograph-coverage). |
 | Person and venue identifiers, preferred display names and cross-source mappings | D | Cricsheet Register entries. Alternative names and outside IDs are partial and can collide. |
 | Full name, aliases, birth date, nationality, role, batting or bowling style | P | Register names are not complete biographies. Verify additional claims against permitted dated sources. Never infer nationality from team. |
 | Known birth or location statements, coordinates, alternate names | E | [Wikidata structured claims](https://www.wikidata.org/wiki/Wikidata:Licensing) and permitted [OpenStreetMap](https://www.openstreetmap.org/copyright) lookups. Audit identity and references before joining. |

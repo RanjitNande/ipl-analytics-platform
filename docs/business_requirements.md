@@ -27,6 +27,16 @@ Use the [competition matrix](global_coverage.md) to prioritise gaps and the [fie
 | B7 | A spectator can distinguish a replay from a current score | Label mode, source, last update and staleness in the payload, API and screen. A restart or duplicate does not double count. A correction updates the displayed state. |
 | B8 | An operator can detect faults | Show the last successful run, failures, rejection reasons, throughput, freshness and resource use. Verify resumption after an interrupted load. |
 | B9 | A business user on Windows can refresh a report | After a Windows reboot, a [verified aggregate snapshot](architecture.md#windows-power-bi-handoff) refreshes in Power BI Desktop. Its as-of date, attribution, row counts and totals agree with the saved MySQL controls within documented rounding. No warehouse credentials or raw restricted data are embedded. |
+| B10 | A scout can identify players across views | Use the verified primary photo on profiles, comparisons, scouting, squad selection, auction intelligence, similar-player and replacement recommendations. Test namesakes and missing photos. |
+| B11 | An analyst can recognise the correct ground | Support profiles, match dashboards, comparisons, stadium intelligence, historical statistics and maps. Test renamed venues, multiple views, credits and missing images. |
+
+## Photograph coverage
+
+For each release report players and venues separately. Count distinct stable IDs in the accepted records, including entities never searched. Exclude officials who did not play. Count an entity once if it has at least one verified, authorised and displayable photo with the required credit. Multiple views and thumbnails never increase the entity count. Report unresolved identities separately.
+
+- **Without a photo** = total unique entities minus covered entities. **Coverage percentage** = 100 × covered / total. Report unavailable for an empty denominator. Break out gaps by competition, category and era where known.
+- Report distinct restricted source files, failed downloads after retries and duplicate files detected per run. Measure total image storage in bytes across retained files and thumbnails, counting each physical file once. Never count placeholders as photos.
+- Keep all views functional with a neutral placeholder and accessible text. Missing rights, broken paths or uncertain identities must never cause a fallback to another entity's photograph.
 
 ## Delivery boundaries
 
