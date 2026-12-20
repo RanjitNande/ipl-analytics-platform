@@ -2,7 +2,7 @@
 
 CricIntel is Ranjit Nande's individual cricket data engineering and recruitment analytics project. Read [progress](docs/project_progress.md) and [decisions](docs/decision_log.md) first.
 
-Ranjit selected native dual-boot Ubuntu 26 for development. Follow the [migration guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3 requires its own approval.
+Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3 requires its own approval.
 
 ## Repository boundaries
 
@@ -21,8 +21,8 @@ Ranjit selected native dual-boot Ubuntu 26 for development. Follow the [migratio
 ## Engineering principles
 
 - For development on Linux x86-64, use `./scripts/setup_environment.sh` and the project interpreter at `.conda/cricintel/bin/python`. Run `.conda/cricintel/bin/python -I -m pytest` for the suite. Keep [environment.yml](environment.yml) and the [Linux lock](conda-linux-64.lock) in sync when changing dependencies. Do not modify base Conda or system Python.
-- Keep incremental cost at ₹0. Reuse compatible, supported tools. Defer additional infrastructure until justified and approved. Use the [VM resource plan](docs/environment_setup.md) as historical context and measure the native system before sizing workloads.
-- Build a working historical path first. Use local Spark, local Delta tables and MySQL Community for the cricket warehouse. Introduce one KRaft broker for streaming later. Use a resource-limited Airflow setup and Power BI Desktop on Windows.
+- Keep incremental cost at ₹0. Reuse compatible, supported tools. Defer additional infrastructure until justified and approved. Use the [native resource plan](docs/environment_setup.md#native-resource-plan). Check available memory and disk before each workload. Keep Spark spill off the memory-backed `/tmp`.
+- Build a working historical path first. Use local Spark, local Delta tables and MySQL Community for the cricket warehouse. Introduce one KRaft broker for streaming later. Use a resource-limited Airflow setup and [verified aggregate exports](docs/architecture.md#windows-power-bi-handoff) for Power BI Desktop after booting Windows.
 - Check the terms for acquisition, storage, transformation and display. Preserve source IDs, versions, attribution and notices. Never bypass access controls. Label historical replay throughout. No invented data, metrics, forecasts or savings.
 - Use modular typed Python, parameterized SQL, explicit schemas, pinned dependencies, redacted logs and reproducible tests. Document grain, keys and incremental behavior before adding tables. Quarantine invalid input with a reason and provenance.
 - Use chronological evaluation and only features available at prediction time. Publish limitations alongside measurements. Discuss changes to scope, architecture or stack with Ranjit before implementing them.

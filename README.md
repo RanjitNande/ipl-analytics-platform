@@ -6,21 +6,23 @@ An individual portfolio project by Ranjit Nande.
 
 CricIntel aims to help a scout compare players under similar conditions and help a recruitment lead build a squad within budget. Every recommendation should be traceable to the matches, rules and prices that supported it.
 
-**Phase 2 · Migration prepared for native Ubuntu 26 · Phase 3 on hold**
+**Phases 1 and 2 complete · Native Ubuntu 26.04.1 LTS verified · Phase 3 on hold**
 
-Start with the [migration readiness report](docs/migration_readiness.md) and [native Ubuntu 26 guide](docs/ubuntu26_migration.md). Keep the VM as the recovery point. The native machine still needs its own acceptance run.
+See the [native acceptance and audit report](docs/native_acceptance.md) for the host measurements, fixes and test results. Use the [migration guide](docs/ubuntu26_migration.md) for recovery. Retain the original Ubuntu VM.
 
-This repository contains the design, VM assessment and a reproducible Python environment. Data acquisition, pipelines, warehouse and models are future phases. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
+This repository contains the design, host assessments and a reproducible Python environment. Data acquisition, pipelines, warehouse and models are future phases. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
 ## Set up and check the environment
 
-From the repository root on Linux x86-64 with Conda on PATH, run the following command.
+From the repository root on native Linux x86-64, use the single-user Conda installation for this terminal. Adjust the first line if Conda is already on PATH.
 
 ```bash
+export PATH="$HOME/miniconda3/condabin:$PATH"
 ./scripts/setup_environment.sh
+.conda/cricintel/bin/python -I -m pytest -q
 ```
 
-The first run installs the [locked packages](conda-linux-64.lock) in the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The default tests work offline. To include public HTTPS header checks, run `CRICINTEL_TEST_HTTPS=1 ./scripts/setup_environment.sh`. No match files are fetched.
+The first run installs the [locked packages](conda-linux-64.lock) in the ignored `.conda/cricintel/` directory. Later runs check the existing installation. The script runs environment smoke tests. The separate pytest command includes setup regression tests. To run the complete suite with both public HTTPS header checks, use `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q`. No match files are fetched.
 
 Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup record](docs/environment_setup.md) for dependencies, troubleshooting and the original VM measurements. The Ubuntu 18.04 guest remains outside standard security maintenance.
 
@@ -37,7 +39,7 @@ The proposed pilot is the **Women's Premier League**. The [source review](docs/d
 | What decisions will the platform support? | [Business requirements and acceptance criteria](docs/business_requirements.md) |
 | What does a record mean? | [Data dictionary and scoring rules](docs/data_dictionary.md) |
 | How will the data move? | [Architecture and recovery](docs/architecture.md) |
-| What can this VM run? | [Diagnostics, version candidates and resource plan](docs/environment_setup.md) |
+| What fits on native Ubuntu? | [Resource plan](docs/environment_setup.md#native-resource-plan) · [Windows Power BI handoff](docs/architecture.md#windows-power-bi-handoff) |
 | What is complete and what needs approval? | [Phase results and roadmap](docs/project_progress.md) · [Decision log](docs/decision_log.md) |
 | How do I explain the design or contribute? | [Interview notes](docs/interview_preparation.md) · [Working instructions](AGENTS.md) |
 

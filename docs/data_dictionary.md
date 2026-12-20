@@ -40,6 +40,10 @@ Use a MySQL star schema where it benefits reporting. Candidate dimensions are pl
 
 Start with supported player and team facts. Enforce foreign keys, nonnegative count constraints and grain uniqueness. Index common competition–season and player–date lookups where the fact contains those columns. Validate with query plans. Keep detailed facts in Silver unless MySQL consumers need them. Add country, official and role dimensions and auction, rankings, weather, partnership, squad and live facts only with verified supporting inputs and a defined grain.
 
+## Aggregate export manifest
+
+Proposed for the [Windows handoff](architecture.md#windows-power-bi-handoff). One manifest describes one committed release with a unique entry per `run_id` and relative filename. Record the schema version, grain, column types, UTC as-of time, source versions, coverage, display notices, row count, control totals with rounding rules, byte count and SHA-256 of each file. Keep IDs as text. Issue a new complete snapshot for a correction and retain the previous verified release until reconciliation succeeds. A refresh replaces the previous snapshot to avoid double counting.
+
 ## Scoring and rejection policy
 
 - Reconcile each delivery using `batter + extras = total` and the extras breakdown using wides, no-balls, byes, leg-byes and penalties. Sum delivery totals once, then add only pre- and post-innings penalties. A chase target or victory margin is not an innings total.

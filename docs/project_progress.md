@@ -1,10 +1,16 @@
 # Project progress
 
-**20 December 2026 · Migration readiness review.** Phase 1 and Phase 2 work is preserved. The destination is native dual-boot Ubuntu 26 on a 120 GB partition. The GitHub push is awaiting approval. Phase 3 is on hold.
+**20 December 2026 · Native migration verified.** Phases 1 and 2 are complete. Phase 3 awaits Ranjit's approval.
 
-## Migration preparation
+## Native acceptance
 
-The [readiness report](migration_readiness.md) covers the main-only Git review, file inventory, credential checks, dependency closure, fresh builds and Ubuntu 26.04 and 26.10 runtime tests. All six automated tests passed. Use the [native migration guide](ubuntu26_migration.md) after the reviewed commits are published with permission. The physical machine and its available disk space still need verification. Keep the existing VM and its files intact.
+The clean, four-commit `main` checkout matched GitHub at `2df4e384c23b99f4734fb94cadb53afedb1503e8`. Ubuntu 26.04.1 LTS runs natively with 18 logical CPUs and a 137 GiB ext4 root filesystem. Miniconda 26.10.0 provisions the unchanged 34-package lock. The original six tests and the expanded nine-test suite passed with HTTPS. A clean offline rebuild and repeat setup also passed.
+
+See the [acceptance report](native_acceptance.md) for the audit, channel error, fixes and disk measurements. Use the [native resource plan](environment_setup.md#native-resource-plan) before sizing workloads. Only migration and audit work was performed. No data acquisition or service installation occurred.
+
+## Migration preparation on the original VM
+
+The [readiness report](migration_readiness.md) covers the main-only Git review, file inventory, credential checks, dependency closure, fresh builds and Ubuntu 26.04 and 26.10 runtime tests. All six automated tests passed. This work preceded the [native handoff](ubuntu26_migration.md). The original VM and its files remain the recovery point.
 
 ## Phase 2 results
 
@@ -73,7 +79,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | Phase | Objective | Exit evidence |
 | --- | --- | --- |
 | 1 · Approved | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
-| 2 · Review | Establish a reproducible local runtime | VM runtime, pins, smoke tests and migration rehearsal complete. Native acceptance pending |
+| 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
 | 3 | Acquire licensed historical data | Fresh pilot archive and register snapshot with notices, hashes, inventory, coverage and measured storage |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts |
@@ -88,4 +94,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
 | 15 | Prepare handover | Reproducible walkthrough, updated diagrams and dictionary, interview examples and honest limitations |
 
-**Next decision.** Approve or withhold the two-commit push to GitHub main. Do not start Phase 3 as part of migration.
+**Next decision.** Ranjit may approve Phase 3 separately. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.

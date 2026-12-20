@@ -1,6 +1,6 @@
-# Migration readiness · 20 December 2026
+# VM migration readiness · Historical record · 20 December 2026
 
-**Ready for a reviewed push of main.** The local environment is reproducible. A native acceptance run remains outstanding. No push, migration, operating system change or Phase 3 work was performed. Keep the existing VM and all of its files.
+**Archived pre-transfer assessment.** The following Git state, pending decisions and test boundaries describe the VM before the move. The [native acceptance report](native_acceptance.md) supersedes these instructions for current work. Preserve the VM and its files.
 
 ## Git and scope
 

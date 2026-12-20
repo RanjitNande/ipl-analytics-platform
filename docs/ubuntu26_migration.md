@@ -1,10 +1,23 @@
-# Moving CricIntel to native Ubuntu 26
+# Native Ubuntu 26 setup and recovery
 
-This guide covers the existing dual-boot Ubuntu installation and the 120 GB partition. It moves the work through Phase 2 only. Keep the Ubuntu 18.04 VM, its checkout and environment intact as the recovery point. Leave partitioning, boot configuration and the Windows installation untouched.
+**Transfer complete.** The [native acceptance report](native_acceptance.md) records the verified Ubuntu 26.04.1 LTS checkout on a 137 GiB ext4 root filesystem. The earlier 120 GB planning figure is obsolete. Keep the Ubuntu 18.04 VM, its checkout and environment intact as the recovery point. Leave partitioning, boot configuration and Windows untouched.
 
-See the [readiness report](migration_readiness.md) for the checks performed on the VM. Migration and a GitHub push require approval. Phase 3 remains on hold even after a successful move.
+For routine verification in the existing checkout, use the commands below. Steps 1 and 3 document the original four-commit handoff only. Do not repeat a clone, installation or push on a working checkout. The [VM readiness report](migration_readiness.md) is historical. A push and Phase 3 each require separate approval.
 
-## 1. Record the handoff on the VM
+```bash
+cd "$HOME/CricIntel"
+git status --short --branch --untracked-files=all
+git rev-parse HEAD origin/main
+export PATH="$HOME/miniconda3/condabin:$PATH"
+conda --version
+./scripts/setup_environment.sh
+.conda/cricintel/bin/python -I -m pytest -q
+CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q
+```
+
+The original GitHub handoff was `2df4e384c23b99f4734fb94cadb53afedb1503e8`. Preserve later local commits. Check only the current branch and remote main before any new work.
+
+## 1. Original VM handoff record
 
 The working directory on the VM is `/home/talentum/CricIntel`. Run the following in Bash. Save the full commit ID and commit count with the handoff notes. The starting reference is the verified empty tree commit immediately before CricIntel.
 
@@ -39,7 +52,7 @@ for tool in git curl sha256sum bash awk conda; do command -v "$tool" || true; do
 ```
 
 - Confirm Ubuntu 26.04 LTS or 26.10 and `x86_64` / `amd64`. The [Ubuntu support calendar](https://ubuntu.com/about/release-cycle) lists standard maintenance through May 2031 for 26.04 LTS and July 2027 for 26.10. Prefer 26.04 LTS if choosing between installations. The existing lock cannot be used on ARM.
-- Confirm the mount containing the intended checkout has write and execute access and is on the intended partition. Nominal capacity of 120 GB does not indicate available space. The script checks for 7 GiB free before creating the project environment. Allow additional space for the installer, base Conda and temporary files. Aim for at least 10 GiB free before a first setup. Check again after installation.
+- Confirm the mount containing the intended checkout has write and execute access and is on the intended partition. Measure available space directly. The script checks for 7 GiB free before creating the project environment. Allow additional space for the installer, base Conda and temporary files. Aim for at least 10 GiB free before a first setup. Check again after installation.
 - Use the native CPU, memory and disk readings for future sizing. VM figures are historical. No Spark, MySQL, Kafka, Docker or Airflow installation is needed for this move.
 
 If Git, curl or trusted system certificates are missing, their installation changes the native OS. Obtain approval for those changes first. On an approved Ubuntu system, the following installs only prerequisites. Skip this block when the tools are present.
@@ -49,7 +62,7 @@ sudo apt-get update
 sudo apt-get install git curl ca-certificates
 ```
 
-## 3. Get a clean main-only checkout
+## 3. Original main-only checkout procedure
 
 Use the recorded VM commit ID, independently of what GitHub reports. The following block targets only `main`, disables tag fetching and limits the local history to the four CricIntel commits. It leaves the remote history intact. Keep the original repository name. Never copy an existing `.git` directory. For a private repository, use GitHub authentication on the new machine and keep credentials out of commands and URLs.
 
@@ -84,7 +97,7 @@ Continue only if the verification message appears. The tracking refspec should n
 
 If a compatible Conda is already installed, run `type -P conda` and `conda --version`. Reuse it when available. The tested client versions are 4.10.3 and 26.10.0. If only the Miniconda PATH entry is missing, use the export below for this terminal.
 
-For a fresh installation, review the [official Linux installer index and terms](https://repo.anaconda.com/miniconda/) first. This example pins the Linux x86-64 installer and checks its published SHA-256 before execution. It is an interactive, single-user installation. Choose `$HOME/miniconda3` at the prefix prompt, using the expanded absolute path, and decline automatic shell initialization. Review the prompts and terms yourself. Do not run the installer with sudo or overwrite an existing Conda prefix.
+For a fresh installation, obtain approval before writing outside the checkout and review the [official installer index](https://repo.anaconda.com/miniconda/) and [Miniconda license](https://www.anaconda.com/legal/terms/miniconda) first. This example pins the Linux x86-64 installer and checks its published SHA-256 before execution. It is an interactive, single-user installation. Choose `$HOME/miniconda3` at the prefix prompt, using the expanded absolute path, and decline automatic shell initialization. Review the prompts and terms yourself. Do not run the installer with sudo or overwrite an existing Conda prefix.
 
 ```bash
 (
@@ -121,6 +134,7 @@ bash -n scripts/setup_environment.sh
 ./scripts/setup_environment.sh
 .conda/cricintel/bin/python -I -c 'import sys, ssl; print(sys.executable, sys.version, ssl.OPENSSL_VERSION)'
 .conda/cricintel/bin/python -I -m pip --no-cache-dir check
+.conda/cricintel/bin/python -I -m pytest -q
 CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q
 ./scripts/setup_environment.sh
 git status --short --branch --untracked-files=all
@@ -134,10 +148,10 @@ Check every command's result before continuing. Expected results follow.
 | --- | --- |
 | Interpreter | The new checkout's `.conda/cricintel/bin/python`, Python 3.12.16, pip 26.3.1, pytest 9.2.0 |
 | Package set | All 34 locked builds agree with Conda metadata. pip reports no broken requirements. |
-| Local tests | Four pass with two optional HTTPS checks skipped by default. |
-| Complete suite | Six pass when HTTPS is enabled. The two network tests only request headers from the Cricsheet catalogue and PyPI. |
+| Local tests | Setup runs four checks with two HTTPS skips. The full offline pytest command adds three setup tests for seven passes and two skips. |
+| Complete suite | Nine pass with HTTPS enabled on the audited version. The original handoff had six tests. The network checks require direct HEAD responses from the Cricsheet catalogue and PyPI. |
 | Repeat setup | Reports the existing environment and passes without reinstalling. |
-| Repository | Clean `main` tracking `origin/main`, approved commit ID unchanged. The prefix, caches and any local credentials stay out of Git. |
+| Repository | Confirm the recorded handoff before edits. Keep later reviewed commits on `main` tracking `origin/main`. The prefix, caches and credentials stay out of Git. |
 
 In VS Code, select **Python: Select Interpreter** and the new checkout's `.conda/cricintel/bin/python`. Using the explicit interpreter works without activation. For an interactive Bash session with this Miniconda installation, activation is optional.
 
@@ -150,10 +164,11 @@ conda deactivate
 
 ## 6. Recovery and acceptance
 
-- **Setup interrupted or build mismatch.** Preserve the failed prefix for diagnosis. Retry from a fresh destination with the verified commit and lock. Avoid `conda update --all`, force flags and deleting the old environment. A full extracted package cache supported an offline rehearsal on this VM. Compressed archives alone failed with legacy Conda.
+- **Channel terms prompt.** Use the reviewed setup script with `--override-channels` and the explicit conda-forge channel. Check the URLs and active Conda version. The lock needs no defaults. Do not accept unrelated channel terms or disable TLS to recover.
+- **Setup interrupted or build mismatch.** Preserve the failed prefix for diagnosis. Retry from a fresh destination with the verified commit and lock. Avoid `conda update --all`, force flags and deleting the old environment. A complete local package cache supported offline rehearsals on both the VM and native Ubuntu. Compressed archives alone failed with legacy Conda.
 - **Permission or storage error.** Check the filesystem mount, available space, owner and executable bit. Move the proposed destination to a suitable native Linux location. Avoid recursive permission changes or running project setup with sudo.
 - **Only the network checks fail.** Confirm system time, DNS, certificate trust, proxy policy and outbound HTTPS. Re-run the full suite after resolving the error. Record the problem separately from local runtime results.
 - **Handoff incomplete.** Leave the native checkout untouched for investigation. Resume from the unchanged VM and recorded commit. Keep one active writer to avoid divergent changes. Preserve both copies if new work exists. Never reset or force-push to reconcile them.
-- **Dual boot.** Windows and Ubuntu run at different times on this machine. Future Power BI Desktop refreshes should use an authorized aggregate export transferred through an approved location and read in Windows. A direct connection to a stopped local Ubuntu database cannot work.
+- **Dual boot.** Windows and Ubuntu run at different times on this machine. Use the [Windows Power BI handoff](architecture.md#windows-power-bi-handoff) to verify each authorized aggregate export in Windows. A direct connection to a stopped local Ubuntu database cannot work.
 
 Record the native OS version, architecture, filesystem, free disk, memory, installed Conda version, full Git tip and test summary. Retain the VM and recovery copy after verification. Stop for review before acquiring data or starting Phase 3.

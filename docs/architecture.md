@@ -1,6 +1,6 @@
 # Proposed architecture
 
-**Feasibility verdict.** The [original VM sizing](environment_setup.md) supports planning a bounded pilot on four vCPUs. Measure native CPU, RAM and usable disk after [migration](ubuntu26_migration.md) before setting new limits. Keep heavy services separate until measured together. This is a single-developer design with no high-availability guarantee.
+**Development host.** Native Ubuntu 26.04.1 LTS exposes 18 logical CPUs and about 14 GiB of usable RAM. The [native resource plan](environment_setup.md#native-resource-plan) uses current available memory to decide which workloads fit. Start with bounded batches, one heavy stage at a time and project-local disk for spill. Only the Python environment has passed [native acceptance](native_acceptance.md). This single-developer design has no high-availability guarantee.
 
 ## First end-to-end path
 
@@ -20,7 +20,7 @@ flowchart LR
 1. **Acquire and preserve.** Python requests a permitted archive and register snapshot with timeouts and bounded retry. Write to a temporary file, check type, size, archive members and checksum, then atomically rename within the same filesystem. Keep the original bytes and a sidecar manifest under ignored `data/bronze/`. Reject unsafe paths and decompression beyond the configured disk allowance.
 2. **Validate and standardize.** PySpark in local mode reads a bounded set of members. Check the JSON version before parsing, resolve IDs with the corresponding register, and preserve delivery order. Store invalid material or a pointer to its immutable source with a reason under `data/quarantine/`. Hold a match out of published totals when a scoring record is invalid.
 3. **Store clean history.** Write typed rows to local Delta tables under `data/silver/`. Delta adds a transaction log to Parquet files, allowing a reader to select a committed table version. One writer per table keeps the local setup simple. Persist the input revision and run ID. See [grain and invariants](data_dictionary.md).
-4. **Summarize.** Spark SQL groups accepted results by player, team, competition, format and season. Write only the required summaries under `data/gold/`. For the pilot, use compact run-specific CSV files with a typed schema and manifest so the loader can run after Spark exits. Reconcile keys, counts and sums with Silver before marking the run ready. Avoid a second full copy of deliveries in MySQL unless a measured query needs it.
+4. **Summarize.** Spark SQL groups accepted results by player, team, competition, format, season and gender as defined in the dictionary. Write only the required summaries under `data/gold/`. For the pilot, use compact run-specific CSV files with a typed schema and manifest so the loader can run after Spark exits. Reconcile keys, counts and sums with Silver before marking the run ready. Avoid a second full copy of deliveries in MySQL unless a measured query needs it.
 5. **Serve.** Read only ready Gold files, validate types and load bounded batches into MySQL staging with parameterized Connector/Python operations. Validate foreign keys and totals, then publish changes and the load record together in an InnoDB transaction. Precreate table definitions separately. Keep Spark JDBC available for later measured volume needs. Verify the first SQL report before adding consumers.
 
 ### What happens on a retry?
@@ -66,6 +66,16 @@ flowchart LR
 | ML and optimization | Build features as of a cutoff from versioned Silver, Gold or MySQL data. Record training partitions, baselines and evaluation. Load only trusted local Joblib artifacts. Combine predictions with licensed prices and validated rules in CP-SAT. |
 | FastAPI and Plotly Dash | Provide filtered read queries, predictions, explanations and squad decisions. Use bounded pagination and read-only warehouse access for reports. Dash is the main interactive application. |
 | Grafana OSS | Read actual score state and operational measurements, including run rate, wickets, throughput, failures, freshness, latency and quality counts. Mark stale and replay data clearly. |
-| Power BI Desktop | Export permitted aggregate CSVs to an approved transfer location before switching from Ubuntu to Windows. Include as-of time, source notices and reconciliation counts. Power Query imports the files and DAX calculates business KPIs. A local MySQL server running under Ubuntu will be offline while Windows is booted. |
+| Power BI Desktop | Import an approved, versioned aggregate snapshot after rebooting into Windows. The Ubuntu database is offline during the Windows session. |
 
 Keep service ports local and credentials out of logs and Git. Use Docker Compose profiles only when they simplify isolated services. No paid cloud, separate storage cluster or additional dashboard framework is required. Implement tests and GitHub Actions as executable components appear.
+
+### Windows Power BI handoff
+
+Planned for Phase 13. Use a file-based refresh on this dual-boot machine. A new reporting period requires another Ubuntu export.
+
+1. On Ubuntu, select a committed release. Allow only licensed summary columns. Reconcile counts, keys and totals against MySQL. Stage UTF-8 CSVs under ignored `exports/<run_id>/` with owner-only access. Exclude raw rows, protected fields, tokens, credentials and connection strings.
+2. Include the [export manifest](data_dictionary.md#aggregate-export-manifest) and [source notices](data_sources.md). Use `sha256sum` to record each file digest. Keep a trusted copy of the manifest digest separate from the transfer. A checksum alone cannot establish the sender.
+3. Use an existing approved, encrypted transfer location accessible from both systems. Keep access limited to the intended user. If no suitable location exists, defer the transfer. Close writes, safely unmount removable storage and shut Ubuntu down. Leave partitions unchanged.
+4. Boot Windows and verify the manifest against the trusted digest and each CSV against the manifest with [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) using SHA-256. Reject incomplete, unexpected or mismatched files. Use [Power Query Text/CSV](https://learn.microsoft.com/en-us/power-query/connectors/text-csv) with explicit column types and text IDs to preserve leading zeros.
+5. Display release time, coverage and attribution. Compare row counts and totals with the saved MySQL control values, using documented rounding. Keep the last verified report if validation fails. Protect the imported PBIX and retire temporary copies according to the approved retention terms. No cloud upload or database password is needed.

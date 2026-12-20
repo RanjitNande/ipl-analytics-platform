@@ -1,12 +1,64 @@
 # Development environment
 
-**Migration update, 20 December 2026.** The target is now native dual-boot Ubuntu 26. Follow the [native setup guide](ubuntu26_migration.md) for the new machine and see the [readiness report](migration_readiness.md) for compatibility results. The following measurements describe the original VM.
+**Native Ubuntu 26.04.1 LTS · 20 December 2026.** The [acceptance report](native_acceptance.md) records the completed rebuild and audit. Keep the VM as a recovery point. Use the [setup and recovery guide](ubuntu26_migration.md) if Conda or the project prefix is missing.
 
-## Phase 2 setup · 20 December 2026
+## Daily development
+
+Run from the existing Linux checkout. The PATH change lasts for this terminal. VS Code can use `.conda/cricintel/bin/python` directly.
+
+```bash
+cd "$HOME/CricIntel"
+export PATH="$HOME/miniconda3/condabin:$PATH"
+./scripts/setup_environment.sh
+.conda/cricintel/bin/python -I -m pytest -q
+CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q
+```
+
+The first command after the export creates or checks the prefix, runs `pip check` and runs the six [environment checks](../tests/test_environment.py) with two network checks disabled by default. Pytest also discovers the three [setup regression tests](../tests/test_setup.py). Expect seven passes plus two skips offline and nine passes online. Conda is required for creation. Verification of an intact prefix works without activation or a network connection.
+
+## Native resource plan
+
+The machine exposes 18 logical CPUs, about 14 GiB usable memory and 6.8 GiB swap. The planning snapshot allowed 6.6 GiB available RAM and 99 GiB free disk. During acceptance the host reported 4.8 GiB available and 97 GiB free before installation. Available RAM later fell below 4 GiB. Plan around the current reading, especially while a desktop and IDE are open.
+
+**Proposed limits for later approved trials.** Run one row at a time. Reserve 2 GiB of currently available memory for variation and cap the entire trial at the smaller of 4.5 GiB and `MemAvailable minus 2 GiB`. At 6.6 GiB available that allows 4.5 GiB. At 4.8 GiB it allows 2.8 GiB. Defer a row that exceeds the allowance, or retest a smaller workload. Count all workers, Python processes, JVM overhead, services and any container runtime. Swap is a warning signal, never extra capacity. None of these targets has been benchmarked.
+
+| Phase and workload | Starting CPU and total incremental memory target | Execution and storage |
+| --- | --- | --- |
+| 3–4 · Retrieve and inspect | One Python process, 0.5 GiB | Stream one approved archive and register snapshot. Check expanded sizes before writing. |
+| 5 · Spark and Delta | `local[2]`, four shuffle partitions, 2 GiB driver heap within 3.5 GiB total | Use one writer and bounded batches. Set Spark local scratch under ignored `tmp/spark/` on ext4. Stop Spark before loading MySQL. Try four threads only after measuring. |
+| 6 · MySQL Community | One or two CPUs, 1.5 GiB server target including a 512 MiB buffer pool plus 0.5 GiB loader | Load compact Gold batches. Use fresh private storage, loopback access and few connections. Stop serving before the next heavy job. |
+| 7 · Historical replay | One combined KRaft broker/controller with 512 MiB heap and Spark `local[1]` with 1.5 GiB heap. Target 4 GiB total including producer and overhead. | Start at one partition and a bounded input rate. Limit retention by time and bytes, checkpoint on disk, then stop both before MySQL publication. |
+| 8 · Airflow | Two CPUs, 4 GiB initial allowance for orchestration and a light task | [Airflow recommends at least 4 GB](https://airflow.apache.org/docs/apache-airflow/stable/installation/prerequisites.html). Profile its metadata store and processes together. Disable sample DAGs, allow one active run and one task slot. Keep heavy jobs directly runnable until combined measurements fit. |
+| 9–11 · Analytics and training | One or two workers, 3 GiB combined | Limit numerical library threads and in-memory columns. Fit one model or solver at a time. Save versioned outputs under `models/`. |
+| 12–13 · Serving and monitoring | MySQL plus **one** of Grafana OSS, FastAPI or Dash, two CPUs and 2.5 GiB combined | One web worker, read-only queries, bounded pages and refresh intervals. Use recorded operational events. Test additional consumers only after measuring the combination. |
+| 13 · Windows reporting | Ubuntu services stopped | Complete the [verified export](architecture.md#windows-power-bi-handoff) first. Measure Windows memory and import size separately. |
+
+**Disk budget.** Reserve 20 GiB free on the shared root filesystem. At 99 GiB free this leaves 79 GiB, and at 95 GiB free it leaves 75 GiB. Recalculate from `df -B1 .` before each stage. As a first trial, cap additional use at 55 GiB total across the following categories. No space has been allocated in advance.
+
+| Additional storage | GiB |
+| --- | ---: |
+| Environments, caches and any later approved images | 10 |
+| Bronze, registers and quarantine | 5 |
+| Silver, Gold and retained Delta versions | 10 |
+| Downloads in progress, extraction, shuffle and temporary copies | 12 |
+| MySQL data, staging and indexes | 5 |
+| Kafka retention and checkpoints | 3 |
+| Airflow metadata, Grafana and logs | 2 |
+| Model artifacts and approved exports | 8 |
+
+Check `free -h`, `vmstat 1`, `df -h . /tmp` and targeted `du -sh` readings before and during a run. The native `/tmp` is tmpfs and consumes memory. Keep large temporary files on project disk. Record peak process memory, swap activity, time, rows and disk high-water marks. Stop if sustained swapping starts or projected writes would break the disk reserve. Reduce the batch, retention or concurrency and measure again. Preserve original data and unrelated storage. No new infrastructure is authorized by this plan.
+
+---
+
+## Historical VM records
+
+The rest of this document preserves the original measurements, troubleshooting and candidate versions. The native plan above supersedes guest sizing and OS proposals. Revalidate candidate software in its approved phase.
+
+### VM Phase 2 setup · 20 December 2026
 
 The tested local environment uses Python 3.12.16, pip 26.3.1 and pytest 9.2.0. It runs on the existing x86-64 guest with Miniconda's Conda 4.10.3. The VM is still Ubuntu 18.04.6 with glibc 2.27. This setup supports local project development while the operating system plan remains open.
 
-### Create or verify
+### Original VM commands
 
 Use a Linux x86-64 shell with Bash, Conda on PATH, a writable checkout and HTTPS access to conda-forge for first installation. The script checks for 7 GiB free before a fresh install to allow 1 GiB for setup above the original 6 GiB reserve. A repeat check can run offline.
 
@@ -57,7 +109,7 @@ The [current Miniconda installer](https://www.anaconda.com/docs/getting-started/
 
 Preserve the guest as a recovery point. Rebuild from the lock on native Ubuntu 26. Confirm the native disk layout, available capacity, exact release and test results there. The Phase 1 replacement guest proposal below was superseded by [decision D11](decision_log.md).
 
-## Phase 1 baseline
+## Historical VM Phase 1 baseline
 
 **Assessment on 19 December 2026, before installation.** No packages, project environments, services, databases, datasets or operating system settings were created or changed. Versions below are either observed or proposed. Runtime compatibility still requires testing.
 
@@ -131,13 +183,13 @@ https://repo.maven.apache.org/maven2/  HTTP 200
 
 A public page response does not establish authenticated feed access, registry pull success or sustained download speed. See [archive header results](data_sources.md).
 
-## Compatibility decision
+## Original compatibility proposal (superseded)
 
 1. **Address the operating system first.** [Canonical's lifecycle](https://ubuntu.com/about/release-cycle) lists the end of standard security maintenance for 18.04 in May 2023 and for 24.04 LTS in May 2029. Pro was unattached. Recommend a supported Ubuntu 24.04 LTS guest on the existing host, after checking host capacity, snapshot space and recovery options. Preserve the checkout and commits. A migration or stepwise upgrade needs a separate plan and approval. No direct distribution jump is proposed.
 2. **Protect the base runtimes.** Current [Miniconda installers](https://www.anaconda.com/docs/getting-started/miniconda/system-requirements) and [VS Code Linux requirements](https://code.visualstudio.com/docs/supporting/requirements) need glibc 2.28 or newer. This guest has 2.27. Both observed Python 3 versions are [end of life](https://devguide.python.org/versions/). Avoid changing system Python, replacing glibc by hand or updating the existing base Conda environment in place.
 3. **Keep services isolated.** Bionic is outside the [current Docker Engine Ubuntu support list](https://docs.docker.com/engine/install/ubuntu/). An accessible Docker daemon does not address host patching. Use a supported Engine and Compose plugin on the approved host. Reuse the Java 17 major line with current security fixes. Keep obsolete Kafka 2.6.1 and all pre-existing storage out of the design.
 
-## Candidate versions by phase
+## Phase 1 candidate versions by phase
 
 These proposed stable versions still need integration testing. The public [PyPI JSON API](https://pypi.org/pypi/requests/json) supplied version and Python requirement metadata. Each proposed Python package below admits Python 3.12 by its declared interpreter range. Recheck security updates, platform wheels, transitive constraints and disk requirements before pinning each environment. No dependency resolution or stack runtime tests were run in Phase 1.
 
@@ -156,7 +208,7 @@ Maven Central returned HTTP 200 for the POMs of [Delta for Spark 4.1](https://re
 
 Defer BeautifulSoup until an allowed page requires parsing, WebSockets until a provider supports them, and RapidFuzz until exact registry matching leaves candidates to review. SQLAlchemy, Workbench, Bruno, notebooks, plotting libraries and Draw.io can be evaluated when their tasks arise. Avoid adding a cluster, message cache, second warehouse engine or paid services. Keep Power BI on Windows.
 
-## Starting resource plan
+## Historical VM resource plan (superseded)
 
 Treat these numbers as initial limits to test. They are engineering estimates. With 5.9 GiB available at inspection, reserve about 1.9 GiB for other work and target at most 4 GiB of incremental memory. Recheck available RAM before each job and reduce the workload if it falls. A JVM heap setting excludes native buffers, Python workers and filesystem cache.
 

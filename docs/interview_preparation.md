@@ -4,7 +4,7 @@ Phase 1 established the design. Phase 2 verified a local Python environment. Des
 
 ## How can another developer reproduce your environment?
 
-The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. Isolation protects the system Python from dependency changes. It leaves the VM's operating system maintenance status unchanged.
+The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. On native Ubuntu 26.04.1, the default channels triggered a terms prompt. I selected conda-forge explicitly, verified all 34 archive checksums against its indexes and ran nine tests including both HTTPS checks. System Python stayed unchanged. The [audit](native_acceptance.md) records the results.
 
 ## What business decision drives the design?
 
@@ -12,7 +12,7 @@ A scout needs to compare players with similar opportunities. The first report co
 
 ## Why use Spark for a small competition?
 
-A small ZIP can be read in Python. It gives us a cheap way to check cricket rules before expanding. Spark becomes useful for applying one schema and repeatable joins across larger historical batches and streaming data. The first benchmark should include startup time and memory to show what Spark costs on this VM.
+A small ZIP can be read in Python. It gives us a cheap way to check cricket rules before expanding. Spark becomes useful for applying one schema and repeatable joins across larger historical batches and streaming data. The first benchmark should include startup time and memory to show what Spark costs on native Ubuntu. Even with 18 logical CPUs, available RAM varied during migration. I plan to start with two Spark threads and measure total memory, including Python and overhead.
 
 ## Why keep Bronze, Silver, Gold and MySQL?
 
@@ -29,6 +29,10 @@ Several attempts can occur before the legal-ball counter advances. A wide still 
 ## What makes a pipeline idempotent?
 
 Reprocessing the same input leaves the same published answer. Check digests and revisions, enforce unique business keys and commit a load marker with the warehouse update. Test by loading twice and simulating an interruption after publication. A streaming checkpoint alone cannot tell whether MySQL already committed.
+
+## How will Power BI work on the same dual-boot computer?
+
+I will export allowed summaries and reconciliation totals on Ubuntu. After booting Windows, I will verify the files, import the snapshot and compare the report with those totals. Ubuntu services will be offline. The report will show its as-of time. This [handoff](architecture.md#windows-power-bi-handoff) still needs a Windows test.
 
 ## Can this project claim live analytics or savings?
 

@@ -13,14 +13,14 @@ The [downloads listing](https://cricsheet.org/downloads/) reviewed showed 23,627
 
 **Proposed pilot.** Use the Women's Premier League JSON archive, listed at 88 matches with coverage starting March 2023. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
 
-The VM returned these headers on 19 December. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
+Native acceptance on 20 December verified a catalogue HEAD response only for Cricsheet. The original VM returned the following archive headers on 19 December. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
 
 | HEAD request | HTTP | Content type | Bytes | Last modified, UTC |
 | --- | --- | --- | ---: | --- |
 | [WPL JSON](https://cricsheet.org/downloads/wpl_json.zip) | 200 | application/zip | 373,336 | 2026-11-03 18:11:40 |
 | [All JSON](https://cricsheet.org/downloads/all_json.zip) | 200 | application/zip | 151,132,973 | 2026-12-17 23:12:00 |
 
-Keep original notices in Bronze and carry a visible attribution into any public report, export or visualization. Review [ODC-By sections 4.2 and 4.3](https://opendatacommons.org/licenses/by/1-0/) for databases and derived outputs. A proposed report credit follows.
+Keep original notices in Bronze and carry a visible attribution into any public report, export or visualization. Review [ODC-By sections 4.2 and 4.3](https://opendatacommons.org/licenses/by/1-0/) for databases and derived outputs. Include the credit and license link in the [Windows export manifest](data_dictionary.md#aggregate-export-manifest) and the refreshed report. Check permissions for each additional source before exporting its fields. A proposed report credit follows.
 
 > Contains information from [Cricsheet match data and registers](https://cricsheet.org/), available under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel calculated the summaries.
 

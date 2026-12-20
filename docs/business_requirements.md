@@ -1,12 +1,12 @@
 # Business requirements
 
-**Owner:** Ranjit Nande · **Budget:** ₹0 incremental · **Review:** 19 December 2026
+**Owner:** Ranjit Nande · **Budget:** ₹0 incremental · **Review:** 20 December 2026
 
 ## Who makes which decision?
 
 A scout needs a shortlist of comparable players. A recruitment lead needs to understand the performance, price and role trade-offs within a fixed budget. A match analyst needs to explain how context changed a result. Each should see the sample size, source coverage and date of the evidence.
 
-The first question is practical. **Which batters scored most for each team and season in one covered competition, and which matches contributed those runs?** The first deliverable is a reproducible SQL report, with the player's stable ID, display name, format, competition, season, team, matches played, innings batted and runs. A user must be able to check a figure against an innings and its deliveries. A total alone is insufficient evidence for a recruitment decision.
+The first question is practical. **Which batters scored most for each team and season in one covered competition, and which matches contributed those runs?** The first deliverable is a reproducible SQL report, with the player's stable ID, display name, format, competition, season, gender, team, matches played, innings batted and runs. A user must be able to check a figure against an innings and its deliveries. A total alone is insufficient evidence for a recruitment decision.
 
 ## Acceptance criteria by capability
 
@@ -20,7 +20,7 @@ The first question is practical. **Which batters scored most for each team and s
 | B6 | A recruitment lead can compare feasible squads | Use documented competition rules, prices, currency, budget, retained players, role bounds, eligibility and overseas limits. Independently recalculate feasibility and cost. Show alternatives, remaining funds, projected contribution and a feasible baseline, or explain infeasibility. |
 | B7 | A spectator can distinguish a replay from a current score | Label mode, source, last update and staleness in the payload, API and screen. A restart or duplicate does not double count. A correction updates the displayed state. |
 | B8 | An operator can detect faults | Show the last successful run, failures, rejection reasons, throughput, freshness and resource use. Verify resumption after an interrupted load. |
-| B9 | A business user on Windows can refresh a report | A permitted aggregate export refreshes in Power BI Desktop and matches MySQL within documented rounding. No warehouse credentials or raw restricted data are embedded. |
+| B9 | A business user on Windows can refresh a report | After a Windows reboot, a [verified aggregate snapshot](architecture.md#windows-power-bi-handoff) refreshes in Power BI Desktop. Its as-of date, attribution, row counts and totals agree with the saved MySQL controls within documented rounding. No warehouse credentials or raw restricted data are embedded. |
 
 ## Delivery boundaries
 
@@ -52,7 +52,7 @@ Report these per source, competition, format and time window where possible. No 
 | Coverage | Distinct accepted match, player and competition IDs and delivery keys, with dates and gaps. Count people in playing roles separately from officials. |
 | Completeness and accuracy | Populated required values / expected required values. For accuracy, independently verified values in agreement / values checked, with the reference, sample size and selection method. Self-consistency alone does not measure accuracy. |
 | Duplicates and quality | Repeated input keys beyond the first / input rows at that grain, plus rejected records by reason and unresolved identities. Report revisions separately. |
-| Reliability and speed | Successful runs / attempted runs, wall time, accepted deliveries per elapsed second, peak resident memory, CPU time and incremental disk use. Record VM profile and workload. |
+| Reliability and speed | Successful runs / attempted runs, wall time, accepted deliveries per elapsed second, peak resident memory, CPU time and incremental disk use. Record native host resources, concurrent processes and workload. |
 | Timeliness | Time since latest source update, provider lag when observable, ingestion-to-publication delay and API response percentiles. Separate replay timing from provider latency. |
 | Recruitment utility | Held-out model error versus baseline, constraint violations, cost, budget remaining, role mix and projected contribution versus a feasible baseline. |
 
