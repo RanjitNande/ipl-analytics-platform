@@ -18,6 +18,7 @@ CricIntel is Ranjit Nande's individual cricket data engineering and recruitment 
 
 ## Engineering principles
 
+- For development on Linux x86-64, use `./scripts/setup_environment.sh` and the project interpreter at `.conda/cricintel/bin/python`. Run `.conda/cricintel/bin/python -I -m pytest` for the suite. Keep [environment.yml](environment.yml) and the [Linux lock](conda-linux-64.lock) in sync when changing dependencies. Do not modify base Conda or system Python.
 - Keep incremental cost at ₹0. Reuse compatible, supported tools. Defer additional infrastructure until justified and approved. Respect the [VM resource plan](docs/environment_setup.md).
 - Build a working historical path first. Use local Spark, local Delta tables and MySQL Community for the cricket warehouse. Introduce one KRaft broker for streaming later. Use a resource-limited Airflow setup and Power BI Desktop on Windows.
 - Check the terms for acquisition, storage, transformation and display. Preserve source IDs, versions, attribution and notices. Never bypass access controls. Label historical replay throughout. No invented data, metrics, forecasts or savings.

@@ -1,6 +1,6 @@
 # Decision log
 
-Recorded 19 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
+Started 19 December 2026, updated 20 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
 
 | ID | Status | Decision and reason | Revisit when |
 | --- | --- | --- | --- |
@@ -13,5 +13,6 @@ Recorded 19 December 2026. Decisions marked **proposed** require the relevant ph
 | D07 | Proposed | Use clearly labeled historical replay for the first streaming demo. Free API evidence is insufficient for sustained delivery-level ingestion, archiving and display. | A provider confirms ₹0 access, permitted uses, coverage and a measured update cadence. |
 | D08 | Proposed | Delay auction predictions and optimized recruitment until licensed prices, roles, eligibility and dated rules exist. Do not infer costs from performance. | Adequate data supports chronological evaluation and constraint checks. |
 | D09 | Proposed | Introduce Airflow, streaming services, ML and dashboards after a reconciled historical report. Use scoped environments and service profiles. | Each phase demonstrates a need and fits the VM. |
+| D10 | Applied, Phase 2 | Use the existing Miniconda executable to provision a local Python 3.12.16 environment from 34 pinned conda-forge builds. Package compatibility was verified on glibc 2.27. This permits local development while the OS decision in D04 remains open. | Rebuild on a supported VM or review when a dependency changes. Never replace the guest's glibc or system Python to resolve an environment issue. |
 
 The [source review](data_sources.md), [VM audit](environment_setup.md) and [verification record](project_progress.md) contain supporting observations.

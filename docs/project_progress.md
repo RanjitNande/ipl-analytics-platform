@@ -1,6 +1,20 @@
 # Project progress
 
-**19 December 2026 · Phase 1 delivered for review.** Phase 2 has not begun. Approval to advance, system changes and any push are distinct decisions.
+**20 December 2026 · Phase 1 approved · Phase 2 ready for review.** Local setup and smoke tests are complete. The supported-guest migration remains a separate decision. Phase 3 has not started.
+
+## Phase 2 results
+
+Ranjit approved Phase 2 on 20 December. The starting checkout was clean on `main`, with local HEAD, `origin/main` and the GitHub default branch all at `a8d1d64`. The objective was to obtain a reproducible local runtime with minimal dependencies while preserving the guest OS, system Python and existing Conda installation.
+
+| Work | Evidence |
+| --- | --- |
+| Recheck the VM | Four logical CPUs, 6.1 GiB available RAM, approximately 14.5 GiB disk free at the start. The guest remains Ubuntu 18.04.6. |
+| Isolate dependencies | [Direct pins](../environment.yml) and [34 exact builds](../conda-linux-64.lock) provide Python 3.12.16, pip 26.3.1 and pytest 9.2.0. SHA-256 checks matched the original index for every downloaded package. |
+| Verify setup | [Setup script](../scripts/setup_environment.sh) passed syntax validation and dependency checks. [Smoke tests](../tests/test_environment.py) passed four local checks and two opt-in HTTPS checks. Both public endpoints returned HTTP 200. |
+| Verify recovery | A fresh build from the full package cache passed. A repeat run preserved Conda history. A temporary lock mismatch and an incomplete prefix were rejected as expected. |
+| Measure resource use | Project environment and cache occupied 334 MiB in total. About 14.2 GiB remained free. No system packages, services or shell startup files were changed. |
+
+The [setup record](environment_setup.md) includes commands, the legacy Conda cache issues and the proposed OS migration checks. The isolated runtime is usable. The guest's maintenance status is unresolved. No match files, databases, service volumes or previous project assets were accessed. No GitHub push was performed in Phase 2.
 
 ## Starting state
 
@@ -54,8 +68,8 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 
 | Phase | Objective | Exit evidence |
 | --- | --- | --- |
-| 1 · Review | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
-| 2 · Pending | Establish a supported VM environment | Approved host plan, isolated runtime, pinned minimal dependencies, smoke tests and free-space baseline |
+| 1 · Approved | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
+| 2 · Review | Establish a supported VM environment | Local runtime, pins, smoke tests and disk baseline complete. Supported OS migration awaiting separate decision |
 | 3 | Acquire licensed historical data | Fresh pilot archive and register snapshot with notices, hashes, inventory, coverage and measured storage |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts |
@@ -70,4 +84,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
 | 15 | Prepare handover | Reproducible walkthrough, updated diagrams and dictionary, interview examples and honest limitations |
 
-**Next decision.** Review Phase 1 and the proposed supported-guest route. A Phase 2 approval permits environment planning and approved setup work. It does not authorize an OS migration, distribution upgrade, disk changes or a GitHub push.
+**Next decision.** Review Phase 2 and decide whether to start Phase 3 with the licensed WPL pilot and Cricsheet registers on the current guest. An OS migration, system changes and any GitHub push require separate approval.

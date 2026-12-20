@@ -1,6 +1,10 @@
 # Interview notes
 
-Phase 1 establishes a design and checks its assumptions. Describe the pilot, models and performance measurements as planned work until their tests have run.
+Phase 1 established the design. Phase 2 verified a local Python environment. Describe the pilot, models and performance measurements as planned work until their tests have run.
+
+## How can another developer reproduce your environment?
+
+The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. Isolation protects the system Python from dependency changes. It leaves the VM's operating system maintenance status unchanged.
 
 ## What business decision drives the design?
 

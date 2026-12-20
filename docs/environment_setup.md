@@ -1,4 +1,61 @@
-# VM feasibility and setup plan
+# Development environment
+
+## Phase 2 setup · 20 December 2026
+
+The tested local environment uses Python 3.12.16, pip 26.3.1 and pytest 9.2.0. It runs on the existing x86-64 guest with Miniconda's Conda 4.10.3. The VM is still Ubuntu 18.04.6 with glibc 2.27. This setup supports local project development while the operating system plan remains open.
+
+### Create or verify
+
+Use a Linux x86-64 shell with Bash, Conda on PATH, a writable checkout and HTTPS access to conda-forge for first installation. Prefer a supported Ubuntu 24.04 LTS guest. The script checks for 7 GiB free before a fresh install to allow 1 GiB for setup above the original 6 GiB reserve. A repeat check can run offline.
+
+```bash
+cd /home/talentum/CricIntel
+./scripts/setup_environment.sh
+.conda/cricintel/bin/python -I -m pytest -q
+```
+
+For a checkout elsewhere, start in its root directory. In VS Code, select the interpreter at `.conda/cricintel/bin/python`. Neither a global shell initialization nor activation is required. In a Conda-enabled interactive terminal, optional activation uses `conda activate "$PWD/.conda/cricintel"`. Use `conda deactivate` to return to your previous environment.
+
+| File | Purpose |
+| --- | --- |
+| [environment.yml](../environment.yml) | Direct dependencies, pinned to the tested versions, from conda-forge only. Python supplies the runtime, pip checks Python package requirements and pytest runs the tests. |
+| [conda-linux-64.lock](../conda-linux-64.lock) | All 34 resolved Linux and noarch builds. Conda's [explicit format](https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-environments.html) lets the installer skip dependency solving. The trailing MD5 values support this legacy Conda client. All 34 downloaded archives were also checked against the SHA-256 values from the original index during setup. |
+| [scripts/setup_environment.sh](../scripts/setup_environment.sh) | Scopes Conda's home, package cache and prefixes to the ignored `.conda/` directory. Uses the absolute project interpreter with Python's isolated mode (`-I`) to avoid importing user-site packages. Existing prefixes are checked without reinstalling. |
+| [tests/test_environment.py](../tests/test_environment.py) | Checks the active interpreter and direct versions, installed Conda records against the lock, compressed file I/O and certificate trust. Two optional tests request public headers. |
+
+To include network checks, run the command below. It reads the response headers of the Cricsheet catalogue and PyPI's pytest index. It requires working DNS and certificate verification. No credentials or match archive are needed.
+
+```bash
+CRICINTEL_TEST_HTTPS=1 ./scripts/setup_environment.sh
+```
+
+### Verification record
+
+| Check | Observed result |
+| --- | --- |
+| Host before setup | Ubuntu 18.04.6, kernel 5.4.0-150-generic, glibc 2.27, four vCPUs, 9.7 GiB total RAM and 6.1 GiB available. OpenJDK 17.0.7 and Docker 24.0.2 remain unused. |
+| `df -B1 .` | 15,607,296,000 bytes available before setup and 15,246,700,544 afterward, about 14.2 GiB remaining. This is a shared disk, so differences can include unrelated activity. |
+| `du -sh .conda/cricintel` and `du -sh .conda` | 205 MiB for the prefix, 334 MiB for the complete local directory including the prefix and package cache. Do not add the two figures. |
+| Python and TLS | Python 3.12.16, OpenSSL 3.6.5. Both HTTPS HEAD requests returned 200 with certificate checks enabled. |
+| `bash -n scripts/setup_environment.sh`, `pip check` | Valid Bash syntax and no broken Python dependencies. |
+| Offline and online test runs | Four passed and two optional tests skipped offline. Six passed with HTTPS enabled. |
+| Clean rebuild and rerun | A temporary prefix built from the project's complete package cache. A second invocation left its Conda history unchanged. A changed lock failed verification as intended. An incomplete prefix was preserved and rejected. |
+| Base interpreters | `python3 --version` still reported 3.6.9, `~/miniconda3/bin/python --version` still reported 3.7.10 and Conda remained 4.10.3. |
+
+### Recovery and future dependency changes
+
+- The initial `conda env create --use-index-cache` attempt could not resolve the three pins. The previous `conda create --dry-run` had already identified compatible packages. Installing those exact builds from the lock succeeded. With the package cache populated, an offline YAML dry run returned the same 34 builds.
+- The old client could not reconstruct a fresh environment offline from compressed archives alone. Keep the extracted project cache for offline rebuilds or use the public channel with networking enabled. A project-scoped index-cache dry run on Conda 4.10.3 removed the temporary index directory. The package cache and installed environment remained intact.
+- If the lock mismatches or setup was interrupted, inspect the prefix and the Git changes first. Preserve any needed work. For a clean rebuild, move only the project prefix aside with adequate space and run the script again. Avoid deleting unrelated environments, using sudo or disabling TLS verification.
+- When adding tools in an approved phase, resolve the proposed versions in a fresh project prefix. Review all changed packages and URLs, test that environment and regenerate the Linux lock with `conda list --prefix PATH_TO_TESTED_PREFIX --explicit --md5`. Retain only public conda-forge URLs. Review the manifest and lock together. A different platform needs its own resolution.
+
+### Operating system plan
+
+The [current Miniconda installer](https://www.anaconda.com/docs/getting-started/miniconda/system-requirements) needs newer glibc than this guest provides. The installed Conda executable can still obtain compatible [conda-forge builds](https://conda-forge.org/docs/maintainer/knowledge_base/). The selected Python build declares glibc 2.17 or newer within the 2.x line. Passing the smoke tests does not extend [Ubuntu's standard maintenance](https://ubuntu.com/about/release-cycle).
+
+Keep this guest for limited local development. Before expanding to long-running services, review a supported Ubuntu 24.04 LTS guest with Ranjit. Check available space on the Windows host and confirm a recoverable VM snapshot and a separate copy of current CricIntel work including local commits. A new guest or a staged upgrade needs explicit approval. Verify the checkout, rebuild from the lock and repeat the tests on the supported guest before retiring the old one. Host capacity, snapshots and rollback have not been verified from this VM.
+
+## Phase 1 baseline
 
 **Assessment on 19 December 2026, before installation.** No packages, project environments, services, databases, datasets or operating system settings were created or changed. Versions below are either observed or proposed. Runtime compatibility still requires testing.
 
