@@ -4,9 +4,9 @@
 
 ## Phase 3C decision
 
-Ready to plan bounded expansion after approval. **Hold combined retrieval** pending an expanded-size assessment. The 25 December Phase 3A HEAD observation of 151,351,872 bytes gives a planning baseline of 144.34 MiB compressed. Applying the measured WPL ratio of 19.83× suggests about 2.79 GiB extracted, above the current 2 GiB ZIP cap. This is an estimate. Different formats, longer matches, revisions and notices can change the ratio. No global archive was retrieved during the pilot.
+**Combined acquisition is blocked for Phase 3C.** Keep the 2 GiB ZIP limit in place. The 25 December Phase 3A HEAD observation of 151,351,872 bytes gives a planning baseline of 144.34 MiB compressed. Applying the measured WPL ratio of 19.83× suggests about 2.79 GiB extracted, above the current 2 GiB ZIP cap. This is an estimate. Different formats, longer matches, revisions and notices can change the ratio. No global archive was retrieved during the pilot.
 
-After approval prefer one combined baseline if safely supportable. Otherwise schedule measured competition or year archives serially. Check size, member count, schemas, ZIP layout, private staging, temporary copies, remaining 55 GiB budget and 20 GiB disk reserve each time. Require 2 GiB available RAM beyond the worker. Keep security limits in force. Avoid simultaneous overlapping bulk requests. Reconcile membership across archives and the pilot before reporting new coverage.
+After separate approval, first verify the availability and permissions of each proposed competition or calendar-year archive. Retrieve bounded archives serially, measure actual expansion and validate each format separately. Retain original season labels across year boundaries and competition changes. Reconsider a combined baseline only with evidence that it fits. Check size, member count, schemas, ZIP layout, private staging, temporary copies, remaining 55 GiB budget and 20 GiB disk reserve each time. Require 2 GiB available RAM beyond the worker. Keep security limits in force. Avoid simultaneous overlapping bulk requests. Reconcile membership across archives and the pilot before reporting new coverage.
 
 Use provider and match ID as the logical identity. Link identical digests to all observations once. Preserve new payloads and superseded versions. Flag changed content at the same revision, revision regressions and possible withdrawals for adjudication. Never infer cross-provider identity solely from names. Resolve the [alias-count discrepancy](phase3b_acceptance.md#identity-and-remaining-gaps) before claiming Register completeness. The WPL-specific checks and source allowlist must be reviewed before accepting other formats.
 
@@ -22,7 +22,7 @@ Use provider and match ID as the logical identity. Link identical digests to all
 
 - [x] **Ranjit approved the Phase 3B pilot.** Limit the first run to WPL JSON, the four Register files, manifests and a measured inventory. Keep the original files intact from the first retrieval. Phase 4 formalises Bronze processing.
 - [x] **Validate the pilot.** Review permissions, costs, filesystem access, ignored paths, tests and the evidence below. Report discrepancies before any expansion.
-- [ ] **Ranjit separately approves expansion.** Use a combined baseline for all then-permitted matches if measured resources fit. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
+- [ ] **Ranjit separately approves expansion.** Use bounded verified sources while combined acquisition is blocked. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
 - [ ] **Ranjit approves further phases individually.** GitHub publication is independent of all of these decisions.
 
 ## Photograph enrichment boundary

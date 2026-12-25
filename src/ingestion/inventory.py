@@ -215,9 +215,11 @@ class Match:
                 text(play["type"])
                 require(all(type(play[k]) in (float, int) for k in ("from", "to"))
                         and 0 <= play["from"] <= play["to"] <= 20, "Invalid powerplay")
+        penalties = 0
         if "penalty_runs" in inn:
-            for value in self.obj("penalty_runs", inn["penalty_runs"]).values():
-                self.metrics["innings_penalty"] += number(value)
+            adjustments = self.obj("penalty_runs", inn["penalty_runs"])
+            penalties = sum(number(adjustments.get(k, 0)) for k in ("pre", "post"))
+            self.metrics["innings_penalty"] += penalties
         start = self.metrics["runs"]
         overs = sequence(inn["overs"])
         require(len(overs) <= (1 if group == "super" else 20), "Invalid WPL overs")
@@ -231,10 +233,12 @@ class Match:
             for di, d in enumerate(sequence(over["deliveries"])):
                 # Source order identifies events even when actual_delivery repeats.
                 self.position = (self.match_id, index, oi, di)
+                require(ball <= 6, "Delivery after completed over requires review")
                 ball += self.delivery(d, f"{oi}.{ball}", group)
             require(ball <= 7 and (oi == len(overs) - 1 or ball == 7),
                     "Over requires legal-ball review")
-        return self.metrics["runs"] - start
+        # Keep delivery metrics separate from the score used to check a chase.
+        return self.metrics["runs"] - start + penalties
 
     def inspect(self, raw: bytes) -> dict:
         doc = self.obj("root", json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields,
@@ -276,13 +280,21 @@ class Match:
                 self.obj(key, info[key])
         if "by" in info.get("outcome", {}):
             self.obj("by", info["outcome"]["by"])
-        scores = []
+        # Regulation and each successive Super Over have separate chase targets.
+        scores: dict[bool, list[int]] = {False: [], True: []}
         for index, item in enumerate(sequence(doc["innings"])):
-            scores.append(self.innings(item, index))
+            score = self.innings(item, index)
+            tiebreak = item.get("super_over", False)
+            group = scores[tiebreak]
             if "target" in item:
                 target = self.obj("target", item["target"])
-                if number(target["runs"], 1) != scores[0] + 1 or target.get("overs") != 20:
+                require(len(group) % 2 == 1, "Target without a preceding innings")
+                limit = 1 if tiebreak else 20
+                overs = target.get("overs", limit)
+                require(type(overs) in (int, float) and 0 < overs <= limit, "Invalid target overs")
+                if number(target["runs"], 1) != group[-1] + 1 or overs != limit:
                     self.metrics["changed_target_candidates"] += 1
+            group.append(score)
         return dict(match_id=self.match_id, version=meta["data_version"],
                     revision=meta["revision"], created=meta["created"], dates=dates,
                     season=season, teams=sorted(self.teams), venue_id=venue,

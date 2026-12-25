@@ -220,3 +220,48 @@ def test_tighter_limits_on_existing_pilot(worker: Downloader, net: Network) -> N
     worker.limits = replace(worker.limits, member_bytes=1)
     with pytest.raises(AcquisitionError, match="expansion"):
         reconcile(worker, records)
+
+
+def chase(target: int, overs: int, *, super_over: bool = False) -> dict:
+    ball = dict(batter="C", non_striker="D", bowler="A", actual_delivery="0.1",
+                runs=dict(batter=1, extras=0, total=1))
+    return dict(team="Two", super_over=super_over, target=dict(runs=target, overs=overs),
+                overs=[dict(over=0, deliveries=[ball])])
+
+
+@pytest.mark.parametrize("target,changed", [(13, 0), (3, 1)])
+def test_penalties_affect_target_comparison_only(target: int, changed: int) -> None:
+    doc = example()
+    doc["info"]["players"]["Two"].append("D")
+    doc["info"]["registry"]["people"]["D"] = "00000004"
+    doc["innings"][0]["penalty_runs"] = {"pre": 5, "post": 5}
+    doc["innings"].append(chase(target, 20))
+    metrics = Match("1").inspect(json.dumps(doc).encode())["metrics"]
+    assert metrics["runs"] == 3 and metrics["innings_penalty"] == 10
+    assert metrics.get("changed_target_candidates", 0) == changed
+
+
+@pytest.mark.parametrize("target,changed", [(5, 0), (3, 1)])
+def test_super_over_target_uses_its_own_pair(target: int, changed: int) -> None:
+    doc = example()
+    doc["info"]["players"]["Two"].append("D")
+    doc["info"]["registry"]["people"]["D"] = "00000004"
+    tied = chase(3, 20)
+    tied["overs"][0]["deliveries"][0]["runs"].update(batter=2, total=2)
+    first = example()["innings"][0]
+    first["super_over"] = True
+    first["overs"][0]["deliveries"][-1]["runs"].update(batter=2, total=2)
+    doc["innings"].extend([tied, first, chase(target, 1, super_over=True)])
+    metrics = Match("1").inspect(json.dumps(doc).encode())["metrics"]
+    assert metrics["regular.runs"] == 4 and metrics["super.runs"] == 5
+    assert metrics.get("changed_target_candidates", 0) == changed
+
+
+def test_wide_after_completed_over_requires_review() -> None:
+    doc = example()
+    over = doc["innings"][0]["overs"][0]
+    wide, _, legal = over["deliveries"]
+    over["deliveries"] = [dict(legal, actual_delivery=f"0.{i}") for i in range(1, 7)]
+    over["deliveries"].append(dict(wide, actual_delivery="0.7"))
+    with pytest.raises(AcquisitionError, match="over"):
+        Match("1").inspect(json.dumps(doc).encode())

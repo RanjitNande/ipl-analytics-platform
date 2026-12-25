@@ -2,6 +2,10 @@
 
 **25 December 2026 · Phase 3B pilot verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
 
+## Phase 3B publication verification
+
+The [independent recount](phase3b_acceptance.md#independent-publication-verification--25-december-2026) matched the five original inputs and all match totals. Corrected the handling of innings penalties, Super Over targets and post-completion deliveries. All 184 tests passed with HTTPS. Combined acquisition remains blocked. Phase 3C requires separate approval.
+
 ## Phase 3B verification
 
 Started on clean published `3407235`. All 140 baseline tests passed. The original ZIP policy rejected the publisher’s root licence. A diagnostic retry identified the exact file, then six new archive tests covered the bounded correction. Five successful observations were verified against immutable originals. Rechecking the inventory reused cached bytes. The final HTTPS suite passed 179 tests with zero skips. Preserve the earlier dated records below as history. See the [acceptance report](phase3b_acceptance.md) for commands, resource use, counts and unresolved alias totals.

@@ -52,6 +52,14 @@ The [Register page](https://cricsheet.org/register/) agrees on both master count
 - The accepted inventory is under ignored `data/acquisition/pilot/b47c79a031d7d1d2dab1e56e544f28d2b27385ae8170172ff9967982e38902a5/`. Inventory SHA-256 is `dfe010c7216b43617a5cd053bc62b3d09833912eed8854926fb99fb82a43f714`. All five input records matched their manifests, object digests, sizes and original-name hard links. Repeated runs preserved the exact inventory and five objects. Changed and failed refreshes were exercised with synthetic data. A regression also checks that reconciliation applies the current ZIP limits to a previously extracted set.
 - `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q` passed 179 tests in 3.28 s, including 39 new cases. No skips. `.conda/cricintel/bin/python -I -m pip --no-cache-dir check` reported no broken requirements. The existing suite checks 34 installed builds, lock integrity and available cached package archives.
 
+## Independent publication verification · 25 December 2026
+
+A separate standard-library read of all ZIP members and Register rows, without the inventory code, matched all eight per-match counts and their aggregate totals above. The 592 wides and 64 no-balls explain 656 nonlegal events. Two wides occurred in the Super Over pair. Wicket entries include 76 run outs, two retired out and one retired hurt. They are not bowler wicket totals. No innings-level penalties were recorded. Delivery runs remain distinct from independently verified scorecards.
+
+The [Register documentation](https://cricsheet.org/register/) describes alternate names and site rebuilds without specifying a formula for variation totals. Adding distinct master `unique_name` differences to exported ID and alias pairs produces 7,944 person and 300 venue pairs, still short of 8,846 and 302. HTTP Last-Modified dates in UTC were 19 December 2026 for both people files, 12 December for venues and 2 December for venue aliases. These dates cannot establish a common catalogue snapshot or explain either gap. Preserve the discrepancy. No dataset was downloaded again.
+
+Four of five new synthetic cases failed before correction. The validator now checks each chase against its own pair, includes pre/post penalties only in the comparison score and flags attempts after six legal balls for review. With HTTP blocked, all five local objects, seven manifest outcomes, 90 members and the entire existing inventory reconciled unchanged. The complete HTTPS suite passed 184 tests in 3.31 s with zero skips. Dependency checks passed.
+
 ## Resource measurements
 
 | Workload | Elapsed | CPU | Peak RSS |
