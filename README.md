@@ -12,6 +12,12 @@ See the [native acceptance and audit report](docs/native_acceptance.md) for the 
 
 This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. Real retrieval, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
+## Planned Ubuntu interview demonstration
+
+The completed project will run locally on native Ubuntu at ₹0. Plotly Dash will provide the main interface, Apache Superset will query MySQL for historical BI, and Grafana OSS will show live or replay scores and system health. FastAPI will serve application requests. The [proposed routes](docs/architecture.md#unified-local-website) use NGINX and Docker Compose.
+
+Historical analytics and clearly labelled replay must work offline once inputs, models, dependencies and web assets are local. Genuine live feeds and external updates may need connectivity. Local delivery is sufficient. Windows and cloud hosting are unnecessary. These services are planned for later phases.
+
 ## Set up and check the environment
 
 From the repository root on native Linux x86-64, use the single-user Conda installation for this terminal. Adjust the first line if Conda is already on PATH.
@@ -54,7 +60,7 @@ Player and venue dashboards will use [verified, reusable photographs](docs/archi
 | What decisions will the platform support? | [Business requirements and acceptance criteria](docs/business_requirements.md) |
 | What does a record mean? | [Data dictionary and scoring rules](docs/data_dictionary.md) |
 | How will the data move? | [Architecture and recovery](docs/architecture.md) |
-| What fits on native Ubuntu? | [Resource plan](docs/environment_setup.md#native-resource-plan) · [Windows Power BI handoff](docs/architecture.md#windows-power-bi-handoff) |
+| What fits on native Ubuntu? | [Resource plan](docs/environment_setup.md#native-resource-plan) · [Interview profiles](docs/environment_setup.md#interview-profiles) |
 | What is complete and what needs approval? | [Phase results and roadmap](docs/project_progress.md) · [Decision log](docs/decision_log.md) |
 | How do I explain the design or contribute? | [Interview notes](docs/interview_preparation.md) · [Working instructions](AGENTS.md) |
 

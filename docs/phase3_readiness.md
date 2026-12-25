@@ -40,4 +40,4 @@ Before running the pilot, add the bounded pilot runner, CSV header and JSON sche
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The principal open decision is pilot authorisation. Gaps in live-feed rights, tracking, auction prices, league rules and Windows integration constrain later deliverables. They do not prevent the historical pilot.
+The principal open decision is pilot authorisation. Gaps in live-feed rights, tracking, auction prices and league rules constrain later deliverables. They do not prevent the historical pilot.

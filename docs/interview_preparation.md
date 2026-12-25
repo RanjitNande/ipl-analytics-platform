@@ -42,9 +42,11 @@ Several attempts can occur before the legal-ball counter advances. A wide still 
 
 Reprocessing the same input leaves the same published answer. Check digests and revisions, enforce unique business keys and commit a load marker with the warehouse update. Test by loading twice and simulating an interruption after publication. A streaming checkpoint alone cannot tell whether MySQL already committed.
 
-## How will Power BI work on the same dual-boot computer?
+## How will you demonstrate the project without internet access?
 
-I will export allowed summaries and reconciliation totals on Ubuntu. After booting Windows, I will verify the files, import the snapshot and compare the report with those totals. Ubuntu services will be offline. The report will show its as-of time. This [handoff](architecture.md#windows-power-bi-handoff) still needs a Windows test.
+I plan to start on Ubuntu with local dependencies, authorised data, thumbnails and model artifacts. I will use Dash to explain scouting and squad choices, then check a historical Superset chart against its MySQL totals. I will switch to labelled replay and show score changes and processing lag in Grafana. FastAPI provides the application data. NGINX is the proposed entry point.
+
+I will report the [measured profile limits](environment_setup.md#interview-profiles), including startup time and any service switches. Live feeds are separate. The offline demo still needs integration and security tests.
 
 ## Can this project claim live analytics or savings?
 

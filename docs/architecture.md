@@ -91,11 +91,11 @@ flowchart LR
 | ML and optimization | Build features as of a cutoff from versioned Silver, Gold or MySQL data. Record training partitions, baselines and evaluation. Load only trusted local Joblib artifacts. Combine predictions with licensed prices and validated rules in CP-SAT. |
 | FastAPI and Plotly Dash | Provide filtered read queries, predictions, explanations and squad decisions. Use bounded pagination and read-only warehouse access for reports. Dash is the main interactive application. |
 | Grafana OSS | Read actual score state and operational measurements, including run rate, wickets, throughput, failures, freshness, latency and quality counts. Mark stale and replay data clearly. |
-| Power BI Desktop | Import an approved, versioned aggregate snapshot after rebooting into Windows. The Ubuntu database is offline during the Windows session. |
+| Apache Superset | Query read-only MySQL reporting views for historical BI, interactive charts and SQL exploration across competitions, seasons, teams, players and venues. Restrict SQL access to authorised analysts. |
 
-Keep service ports local and credentials out of logs and Git. Use Docker Compose profiles only when they simplify isolated services. No paid cloud, separate storage cluster or additional dashboard framework is required. Implement tests and GitHub Actions as executable components appear.
+Keep credentials out of logs and Git. Use Docker Compose profiles for reproducible local deployment. Run automated checks through GitHub Actions and retain local test commands.
 
-Use Dash for player comparisons, team composition, scouting, replacement and squad scenarios. Show eligible auction prices, assumptions and solver status. Use Grafana for pipeline health, exceptions, lag, resources and clearly labelled score or replay progress with target, rates, wickets and recent events. Display probabilities only after validation. Use Power BI for global and historical coverage, participation, season trends and management summaries. Share metric definitions across views.
+Use Dash for player comparisons, team composition, scouting, replacement and squad scenarios. Show eligible auction prices, assumptions and solver status. Use Grafana for pipeline health, exceptions, lag, resources and clearly labelled score or replay progress with target, rates, wickets and recent events. Display probabilities only after validation. Link to Superset for historical trends instead of recreating its dashboards. Share metric definitions, release IDs, as-of times and attribution across views.
 
 ### Photograph enrichment
 
@@ -105,14 +105,33 @@ Design one reusable Python workflow for both subjects. Run it independently of s
 2. **Retrieve and record (Phases 3–4).** Request the smallest authorised size sufficient for display. Use approved HTTPS hosts, bounded timeouts and byte limits, per-source rate limits, caching and bounded backoff for transient errors. Honour retry instructions. Record a [download manifest](data_dictionary.md#photograph-metadata) even for misses. Skip unchanged source revisions after checking rights. Revisit missing files and retry eligible failures on later runs.
 3. **Validate and store (Phases 4–5).** Stage privately. Check detected MIME type, full decoding, dimensions and pixel limits. Reject corrupt or oversized files with a reason. Hash the downloaded bytes with SHA-256 and reuse an existing file for an exact duplicate, preserving separate credits. Publish validated files atomically under `data/assets/players/` or `data/assets/venues/`. Use generated paths. Consider Pillow only after dependency approval for validation and aspect-preserving thumbnails in `data/assets/thumbnails/`.
 4. **Publish metadata (Phase 6).** Reconcile the verified ID links, file paths, source revisions and credits in MySQL. Use the existing 55 GiB project budget and retain at least 20 GiB free. Count temporary files and thumbnails in projections. Defer downloads that would exceed either limit.
-5. **Display (Phases 12–13).** Serve approved thumbnails by ID with attribution and alt text. Start with a 160 px longest edge for cards and 480 px for profiles. Show a neutral placeholder on failure. On corrections, missing files or lost permission, suppress affected links and invalidate cached views until reverified. Follow retention obligations. Keep the Windows aggregate handoff unchanged unless a separate permitted media transfer is approved.
+5. **Display (Phases 12–13).** Serve approved thumbnails by ID with attribution and alt text. Start with a 160 px longest edge for cards and 480 px for profiles. Show a neutral placeholder on failure. On corrections, missing files or lost permission, suppress affected links and invalidate cached views until reverified. Follow retention obligations. Serve approved images locally during offline demonstrations.
 
-### Windows Power BI handoff
+## Unified local website
 
-Planned for Phase 13. Use a file-based refresh on this dual-boot machine. A new reporting period requires another Ubuntu export.
+These routes are proposals for Phases 13–14. Plotly Dash owns navigation. NGINX is the reverse proxy candidate. Verify every prefix with the selected versions before adopting it.
 
-1. On Ubuntu, select a committed release. Allow only licensed summary columns. Reconcile counts, keys and totals against MySQL. Stage UTF-8 CSVs under ignored `exports/<run_id>/` with owner-only access. Exclude raw rows, protected fields, tokens, credentials and connection strings.
-2. Include the [export manifest](data_dictionary.md#aggregate-export-manifest) and [source notices](data_sources.md). Use `sha256sum` to record each file digest. Keep a trusted copy of the manifest digest separate from the transfer. A checksum alone cannot establish the sender.
-3. Use an existing approved, encrypted transfer location accessible from both systems. Keep access limited to the intended user. If no suitable location exists, defer the transfer. Close writes, safely unmount removable storage and shut Ubuntu down. Leave partitions unchanged.
-4. Boot Windows and verify the manifest against the trusted digest and each CSV against the manifest with [Get-FileHash](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash) using SHA-256. Reject incomplete, unexpected or mismatched files. Use [Power Query Text/CSV](https://learn.microsoft.com/en-us/power-query/connectors/text-csv) with explicit column types and text IDs to preserve leading zeros.
-5. Display release time, coverage and attribution. Compare row counts and totals with the saved MySQL control values, using documented rounding. Keep the last verified report if validation fails. Protect the imported PBIX and retire temporary copies according to the approved retention terms. No cloud upload or database password is needed.
+| Proposed path | Owner and purpose |
+| --- | --- |
+| `/` | Dash home, release status and links to available tools |
+| `/players` | Dash player profiles, photographs and scouting |
+| `/stadiums` | Dash venue profiles, photographs and ground intelligence |
+| `/leagues` | Dash global competition overview with links to deeper BI |
+| `/live` | Dash match view with source, freshness and explicit live or historical replay mode |
+| `/analytics/` | Superset historical dashboards and authorised SQL analysis |
+| `/predictions` | Dash predictions, evaluation context and limitations |
+| `/optimizer` | Dash squad constraints, alternatives and solver results |
+| `/monitoring/` | Protected Grafana score streams and engineering telemetry |
+| `/api/docs` | Protected FastAPI documentation with local browser assets |
+
+### Routing and access tests
+
+- Expose only the proxy on loopback. Keep backends and databases on private networks. Route specific prefixes before the Dash fallback. Test deep links, trailing slashes, static assets, API schema URLs, callbacks, redirects and streaming connections. Accept forwarded identity and host information only from the trusted proxy.
+- Start with authenticated navigation links. Retain service authentication, role checks and least-privilege database accounts. Test denied direct URLs, viewer versus analyst permissions, session expiry and logout across services. Use separate cookie names and appropriate paths, HttpOnly, SameSite and Secure over HTTPS. Test CSRF protection and session isolation.
+- Embed only after verifying supported access controls, permitted frame origins and session behaviour. Keep CSP, framing restrictions and authentication in force. Never put secrets in URLs or browser code. If embedding or a prefix fails, retain protected links and report the compatibility gap.
+
+### Offline demonstration and deployment
+
+Prepare approved snapshots, local thumbnails, model artifacts, dependencies, container images and browser assets including fonts, map resources and API documentation. Start from a cold browser cache with external access disconnected. Open a player profile, compare historical totals with MySQL, inspect predictions and run a feasible squad scenario. Switch to labelled replay and reconcile final scores with the stored match. If a service is paused, show its availability and how to switch [profiles](environment_setup.md#interview-profiles). Never substitute replay for a failed live feed without an explicit mode change.
+
+Phase 14 must test clean startup, restart, recovery, permissions, offline behaviour and resource use through this whole sequence. Keep paths, ports and origins configurable and secrets local. Local Ubuntu delivery completes deployment. Future cloud work requires a separate request and approval. No public endpoints are planned.

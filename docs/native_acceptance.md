@@ -114,7 +114,7 @@ An auxiliary Conda platform probe launched from standard input logged a multipro
 
 ## Technical audit
 
-**Phase 1.** Reviewed the working agreement, ignore rules, requirements, 15-stage roadmap, source review, logical keys, scoring and correction rules, architecture, decision record and interview notes. The first report now consistently retains gender in its player-season grouping. Approved summaries can cross the dual-boot boundary using the [planned export controls](architecture.md#windows-power-bi-handoff). Historical VM figures remain labeled for recovery. Git ignore probes covered 45 excluded and 12 trackable paths, including the environment, credentials, data layers, service state and code. Added protection for `.condarc` and `.pypirc`. No operational pipeline exists to validate scoring, corrections, live rights or performance yet.
+**Phase 1.** Reviewed the working agreement, ignore rules, requirements, 15-stage roadmap, source review, logical keys, scoring and correction rules, architecture, decision record and interview notes. The first report now consistently retains gender in its player-season grouping. The export proposal reviewed then was superseded by the [local website design](architecture.md#unified-local-website) on 25 December. Historical VM figures remain labeled for recovery. Git ignore probes covered 45 excluded and 12 trackable paths, including the environment, credentials, data layers, service state and code. Added protection for `.condarc` and `.pypirc`. No operational pipeline exists to validate scoring, corrections, live rights or performance yet.
 
 **Phase 2.** Reviewed every executable and configuration file in the handoff. The following changes are local to the project.
 

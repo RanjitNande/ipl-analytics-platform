@@ -33,10 +33,12 @@ The stack below identifies design choices for their respective phases. Check com
 | Batch | Python Requests, Pydantic and standard JSON, CSV and ZIP handling → immutable Bronze → local PySpark with compatible OpenJDK → validated Silver Delta Lake on Parquet → compact Gold marts → MySQL Community. Use BeautifulSoup only for permitted page parsing. |
 | Storage and processing | Keep original fields and provenance in Bronze, typed versioned facts and quarantine references in Silver, reconciled aggregates and as-of features in Gold. Serve selected dimensions and facts with Connector/Python, SQLAlchemy when useful, Connector/J only for justified Spark JDBC. See [grain and quality](docs/data_dictionary.md). |
 | Streaming and scheduling | Python producer → one Kafka KRaft broker → Spark Structured Streaming → Delta → MySQL → Grafana OSS and Dash. Validate order, late events, corrections, checkpoints and idempotent restarts. Airflow coordinates bounded jobs with its own compatible metadata store. |
-| Analytics and delivery | pandas, NumPy, SciPy, scikit-learn, Joblib, OR-Tools CP-SAT, Matplotlib, Seaborn and Plotly. FastAPI with Uvicorn and Bruno for API checks. Dash with Bootstrap and CSS for scouting, Grafana for operational and score monitoring, Windows Power BI Desktop with Power Query and DAX for verified aggregate snapshots. |
-| Deployment | Local Docker Engine and Compose profiles where justified, GitHub Actions for approved CI. Keep batch jobs independently runnable. No paid services or additional infrastructure without explicit agreement. |
+| Analytics and delivery | pandas, NumPy, SciPy, scikit-learn, Joblib, OR-Tools CP-SAT, Matplotlib, Seaborn and Plotly. FastAPI with Uvicorn and Bruno for API checks. Plotly Dash with Bootstrap and CSS for the main site and scouting, Apache Superset for SQL analytics and interactive MySQL reports, Grafana OSS for real-time scores and engineering monitoring. |
+| Deployment | Native Ubuntu, Docker Engine and Docker Compose profiles. NGINX is the proposed single local entry point. GitHub Actions runs CI and automated tests separately from the demonstration. Keep batch jobs independently runnable. |
 
-The [architecture](docs/architecture.md) describes publication, failure recovery and the dual-boot handoff. Windows and Ubuntu run at different times. Transfer only permitted, verified aggregate files with a reconciliation manifest through approved secure storage.
+Completion requires a reproducible end-to-end interview demonstration entirely on native Ubuntu. After staging permitted data, images, models, dependencies and web assets locally, historical analytics and labelled historical replay must work offline. Genuine live feeds and external updates may need internet access. The [unified website](docs/architecture.md#unified-local-website) must work without Windows, file transfers, hosted services or paid infrastructure.
+
+Keep deployment settings portable. Cloud deployment is an optional future enhancement requiring an explicit request and separate approval. Do not provision accounts, public domains, servers or internet exposure. Power BI Desktop is an optional independent portfolio exercise outside CricIntel.
 
 ## Decision support
 
@@ -53,13 +55,13 @@ Use dated evidence, chronological validation, reproducible baselines and only in
 
 ## Delivery map
 
-Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#development-roadmap). The sequence is requirements (1), environment (2), acquisition (3), Bronze (4), Silver (5), Gold and MySQL (6), streaming (7), Airflow (8), analytics (9), models (10), optimisation (11), API (12), dashboards (13), integration and deployment (14), handover and interviews (15).
+Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#development-roadmap). The sequence is requirements (1), environment (2), acquisition (3), Bronze (4), Silver (5), Gold and MySQL (6), streaming (7), Airflow (8), analytics (9), models (10), optimisation (11), API (12), unified dashboards (13), local Linux integration and deployment (14), handover and interviews (15).
 
 | Location | Responsibility, created only when needed |
 | --- | --- |
 | Root, `scripts/`, `tests/`, `docs/` | Working rules, brief, setup pins, Linux lock, commands, tests and evidence. Add scoped requirements, example configuration and Compose files only with their consumers. |
 | `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe configuration, ingestion, streaming, ETL, data quality, analytics, ML, optimisation, utilities, warehouse SQL and workflows. |
-| `api/`, `dashboard/`, `grafana/`, `powerbi/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
+| `api/`, `dashboard/`, `grafana/`, `superset/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
 | Ignored local storage | `data/{bronze,silver,gold,quarantine}/`, models, exports, logs, checkpoints, scratch, environments, credentials, databases and recovery artifacts. Never commit raw data or generated private outputs. |
 
 ## Operating boundaries and risks

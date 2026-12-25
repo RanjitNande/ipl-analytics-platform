@@ -26,7 +26,7 @@ Use the [competition matrix](global_coverage.md) to prioritise gaps and the [fie
 | B6 | A recruitment lead can compare feasible squads | Use documented competition rules, prices, currency, budget, retained players, role bounds, eligibility and overseas limits. Independently recalculate feasibility and cost. Show alternatives, remaining funds, projected contribution and a feasible baseline, or explain infeasibility. |
 | B7 | A spectator can distinguish a replay from a current score | Label mode, source, last update and staleness in the payload, API and screen. A restart or duplicate does not double count. A correction updates the displayed state. |
 | B8 | An operator can detect faults | Show the last successful run, failures, rejection reasons, throughput, freshness and resource use. Verify resumption after an interrupted load. |
-| B9 | A business user on Windows can refresh a report | After a Windows reboot, a [verified aggregate snapshot](architecture.md#windows-power-bi-handoff) refreshes in Power BI Desktop. Its as-of date, attribution, row counts and totals agree with the saved MySQL controls within documented rounding. No warehouse credentials or raw restricted data are embedded. |
+| B9 | An analyst can explore historical cricket offline on Ubuntu | Open Apache Superset through the [local site](architecture.md#unified-local-website), filter competition, season, player, team and venue, and reconcile MySQL row counts and totals within documented rounding. Show release time and attribution. Deny unauthorised queries. |
 | B10 | A scout can identify players across views | Use the verified primary photo on profiles, comparisons, scouting, squad selection, auction intelligence, similar-player and replacement recommendations. Test namesakes and missing photos. |
 | B11 | An analyst can recognise the correct ground | Support profiles, match dashboards, comparisons, stadium intelligence, historical statistics and maps. Test renamed venues, multiple views, credits and missing images. |
 
@@ -39,6 +39,8 @@ For each release report players and venues separately. Count distinct stable IDs
 - Keep all views functional with a neutral placeholder and accessible text. Missing rights, broken paths or uncertain identities must never cause a fallback to another entity's photograph.
 
 ## Delivery boundaries
+
+- **Interview acceptance.** Demonstrate the full historical workflow and clearly labelled replay on native Ubuntu with external connectivity off after local preparation. Test unified navigation, protected routes, offline assets, restart and resource limits. Genuine live data and external updates may require internet access. Windows, CSV handoff and cloud hosting are outside the acceptance criteria. Local deployment suffices.
 
 - **Phase 3A.** Demonstrate offline planning, controlled HTTPS transfer, safe ZIP handling, verifiable provenance, repeatability and recovery using synthetic tests. Real downloads and coverage claims require a separately approved [Phase 3B pilot](phase3_readiness.md).
 - **First release path, phases 3–6.** Use the proposed WPL pilot, immutable raw files, validated matches and deliveries, then player and team totals in MySQL. Expand to men's and women's international, domestic and franchise cricket by source availability. Measure Tests, ODI, T20, other formats and coverage gaps separately. T10 coverage is unverified.

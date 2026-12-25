@@ -36,7 +36,7 @@ For approved updates, match each exact subdirectory, filename, name, version, bu
 | Processing and streaming | Check supported OpenJDK, PySpark, Scala, Delta, Parquet and Kafka connector versions together. Test local batch and KRaft restart with real checkpoints. |
 | Warehouse and scheduling | Verify MySQL Community, Connector/Python, optional Connector/J or SQLAlchemy and transactions. Use separate Airflow constraints and a supported isolated metadata database. Check scheduler memory. |
 | Analysis and optimisation | Resolve NumPy, pandas, SciPy, scikit-learn, Joblib and OR-Tools together. Test CPU wheels and reload. Confirm plotting libraries and Jupyter only when needed. |
-| Presentation and deployment | Verify FastAPI, Uvicorn, Dash, Plotly, Bootstrap, Grafana OSS, Docker Engine and Compose before use. Exercise CI separately. Test Power BI Desktop on Windows against verified files. |
+| Presentation and deployment | Verify FastAPI, Uvicorn, Dash, Plotly, Bootstrap, Grafana OSS, Docker Engine and Compose before use. Exercise CI separately. Evaluate Superset and NGINX in the [interview profiles](#interview-profiles). |
 
 Except for observed runtime evidence, these are future compatibility checks. The historical candidate versions below are not approved pins.
 
@@ -55,7 +55,7 @@ The machine exposes 18 logical CPUs, about 14 GiB usable memory and 6.8 GiB swap
 | 8 · Airflow | Two CPUs, 4 GiB initial allowance for orchestration and a light task | [Airflow recommends at least 4 GB](https://airflow.apache.org/docs/apache-airflow/stable/installation/prerequisites.html). Profile its metadata store and processes together. Disable sample DAGs, allow one active run and one task slot. Keep heavy jobs directly runnable until combined measurements fit. |
 | 9–11 · Analytics and training | One or two workers, 3 GiB combined | Limit numerical library threads and in-memory columns. Fit one model or solver at a time. Save versioned outputs under `models/`. |
 | 12–13 · Serving and monitoring | MySQL plus **one** of Grafana OSS, FastAPI or Dash, two CPUs and 2.5 GiB combined | One web worker, read-only queries, bounded pages and refresh intervals. Use recorded operational events. Test additional consumers only after measuring the combination. |
-| 13 · Windows reporting | Ubuntu services stopped | Complete the [verified export](architecture.md#windows-power-bi-handoff) first. Measure Windows memory and import size separately. |
+| 13–14 · BI and integration | Measure each service alone before combining profiles | Include Superset metadata, proxy, browser and container costs in the same memory ceiling. |
 
 **Disk budget.** Keep at least 20 GiB free on the shared root filesystem. At 99 GiB free this leaves 79 GiB, and at 95 GiB free it leaves 75 GiB. Recalculate from `df -B1 .` before each stage. As a first trial, cap additional use at 55 GiB total across the following categories. No space has been allocated in advance.
 
@@ -67,16 +67,26 @@ The machine exposes 18 logical CPUs, about 14 GiB usable memory and 6.8 GiB swap
 | Downloads in progress, extraction, shuffle and temporary copies | 12 |
 | MySQL data, staging and indexes | 5 |
 | Kafka retention and checkpoints | 3 |
-| Airflow metadata, Grafana and logs | 2 |
+| Airflow and Superset metadata, Grafana and logs | 2 |
 | Model artifacts and approved exports | 8 |
 
 Check `free -h`, `vmstat 1`, `df -h . /tmp` and targeted `du -sh` readings before and during a run. The native `/tmp` is tmpfs and consumes memory. Keep large temporary files on project disk. Record peak process memory, swap activity, time, rows and disk high-water marks. Stop if sustained swapping starts or projected writes would break the disk reserve. Reduce the batch, retention or concurrency and measure again. Preserve original data and unrelated storage. No new infrastructure is authorized by this plan.
+
+### Interview profiles
+
+With 14.55 GiB usable RAM, size each profile from current available memory using the ceiling above. Keep at least 2 GiB available and 20 GiB disk free. Include local dependencies, images, metadata and logs inside the existing 55 GiB additional budget at ₹0. Stop training, batch Spark and Airflow during presentation.
+
+1. **Application.** Start MySQL, FastAPI, Dash and the proposed NGINX entry point with bounded queries and one web worker per application. Load models on demand. Measure browser and model costs.
+2. **Historical BI.** Trial Superset separately against read-only MySQL views. In Phase 13 check the selected release, isolated runtime, SQL driver, authentication and URL prefix. Evaluate a supported persistent metadata database for users, charts and settings with distinct credentials, migrations, backup and restore. Estimate worker, query and database memory before starting. Measure idle and peak use with representative filters before combining it with Dash.
+3. **Replay.** Pause BI. Test the bounded Kafka and Spark streaming path with Grafana, adding the match view only within measured headroom. Reduce replay speed and batch size when needed. Document any required service switches.
+
+In Phase 14 benchmark the [whole offline demo](architecture.md#offline-demonstration-and-deployment), including cold start, profile transitions, page and query latency, replay lag, restart and shutdown. Record peak CPU, resident memory, minimum available RAM, swap and disk growth. If the flow cannot fit, report the blocker and retest a smaller combination. No simultaneous-service capacity or Superset footprint has been verified.
 
 ---
 
 ## Historical VM records
 
-The rest of this document preserves the original measurements, troubleshooting and candidate versions. The native plan above supersedes guest sizing and OS proposals. Revalidate candidate software in its approved phase.
+The rest of this document preserves the original measurements, troubleshooting and candidate versions. The native plan above supersedes guest sizing, OS proposals and historical Windows reporting suggestions. Revalidate candidate software in its approved phase.
 
 ### VM Phase 2 setup · 20 December 2026
 
@@ -226,11 +236,11 @@ These proposed stable versions still need integration testing. The public [PyPI 
 | 7 | [Kafka 4.3.2](https://kafka.apache.org/43/getting-started/quickstart/), confluent-kafka 2.16.2, [Spark Kafka integration](https://spark.apache.org/docs/4.1.0/streaming/structured-streaming-kafka-integration.html) 4.1.4 | Java 17+, [combined KRaft mode](https://kafka.apache.org/43/operations/kraft/) for local development. Check message order, checkpoints, redelivery and recovery. |
 | 8 | [Airflow 3.4.1](https://airflow.apache.org/docs/apache-airflow/stable/installation/prerequisites.html) | Isolated Python 3.12 environment with matching official constraints. One task slot and one active run. Verify the scheduler footprint before running ETL alongside it. |
 | 9–11 | NumPy 2.5.5, pandas 3.1.2, SciPy 1.18.1, scikit-learn 1.10.0, Joblib 1.6.0, OR-Tools 9.15.6755 | Separate analytical environment. Test binary wheels, deterministic fitting, saved-model reload and constraint verification. |
-| 12–13 | FastAPI 0.168.3, Uvicorn 0.58.0, Dash 4.5.2, Plotly 7.2.0, Dash Bootstrap Components 2.0.4 | Validate API contracts and UI compatibility separately. Select supported Grafana OSS and Windows Power BI Desktop builds when those environments are available. |
+| 12–13 | FastAPI 0.168.3, Uvicorn 0.58.0, Dash 4.5.2, Plotly 7.2.0, Dash Bootstrap Components 2.0.4 | Validate API contracts and UI compatibility separately. See the current [Ubuntu reporting plan](#interview-profiles) for dashboard selection. |
 
 Maven Central returned HTTP 200 for the POMs of [Delta for Spark 4.1](https://repo.maven.apache.org/maven2/io/delta/delta-spark_4.1_2.13/4.5.0/delta-spark_4.1_2.13-4.5.0.pom), [Spark Kafka](https://repo.maven.apache.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.13/4.1.4/spark-sql-kafka-0-10_2.13-4.1.4.pom) and [Connector/J](https://repo.maven.apache.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.pom). For Delta 4.5.0 use `io.delta:delta-spark_4.1_2.13:4.5.0`. The unsuffixed Spark variant defaults to Spark 4.3. A POM check confirms publication only.
 
-Defer BeautifulSoup until an allowed page requires parsing, WebSockets until a provider supports them, and RapidFuzz until exact registry matching leaves candidates to review. SQLAlchemy, Workbench, Bruno, notebooks, plotting libraries and Draw.io can be evaluated when their tasks arise. Avoid adding a cluster, message cache, second warehouse engine or paid services. Keep Power BI on Windows.
+Defer BeautifulSoup until an allowed page requires parsing, WebSockets until a provider supports them, and RapidFuzz until exact registry matching leaves candidates to review. SQLAlchemy, Workbench, Bruno, notebooks, plotting libraries and Draw.io can be evaluated when their tasks arise. Avoid adding a cluster, message cache, second warehouse engine or paid services.
 
 ## Historical VM resource plan (superseded)
 
@@ -243,7 +253,7 @@ Treat these numbers as initial limits to test. They are engineering estimates. W
 | Publish and query | MySQL container target 1.5 GiB and one CPU, initial 512 MiB buffer pool. Allow up to 1 GiB for a small loader or reader. | Read compact Gold outputs in batches. Use a fresh named volume, limited connections and loopback access. |
 | Replay trial | One KRaft process with a 512 MiB heap and one Spark `local[1]` stream with a 1.5 GiB heap. Monitor total process memory. | Limit Kafka retention and event rate. Checkpoint locally. First sink to Delta and publish to MySQL after stopping the replay. Test simultaneous serving only if measurements allow it. |
 | Orchestrate | Airflow recommends at least 4 GB. Profile it separately first, with one task slot, one active DAG run and sample DAGs disabled. | No full demo Compose stack. Start with a light task. If scheduler and ETL cannot fit together, keep batch jobs directly runnable and report automation as constrained. |
-| Train or present | At most two CPU workers for offline training. Run dashboards separately from training and heavy ETL. | Read selected columns and date windows. Keep versioned artifacts local. Export aggregates to the Windows host. |
+| Train or present | At most two CPU workers for offline training. Run dashboards separately from training and heavy ETL. | Read selected columns and date windows. Keep versioned artifacts local. The original export proposal was retired in D19. |
 
 **Disk guard.** Reserve 6 GiB free as an initial safety margin. The precise sample leaves about 7.1 GiB above that floor for all environments, caches, container images, raw data, derived tables and scratch space combined. This is too little to assume a full installation fits. Check `df -h . /tmp` and project-specific `du -sh` before each addition. Pause expansion if projected peak use would breach the reserve. Plan extra host-backed space with approval if needed. Never prune unrelated images, environments, volumes or files.
 

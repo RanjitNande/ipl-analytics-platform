@@ -170,6 +170,6 @@ conda deactivate
 - **Permission or storage error.** Check the filesystem mount, available space, owner and executable bit. Move the proposed destination to a suitable native Linux location. Avoid recursive permission changes or running project setup with sudo.
 - **Only the network checks fail.** Confirm system time, DNS, certificate trust, proxy policy and outbound HTTPS. Re-run the full suite after resolving the error. Record the problem separately from local runtime results.
 - **Handoff incomplete.** Leave the native checkout untouched for investigation. Resume from the unchanged VM and recorded commit. Keep one active writer to avoid divergent changes. Preserve both copies if new work exists. Never reset or force-push to reconcile them.
-- **Dual boot.** Windows and Ubuntu run at different times on this machine. Use the [Windows Power BI handoff](architecture.md#windows-power-bi-handoff) to verify each authorized aggregate export in Windows. A direct connection to a stopped local Ubuntu database cannot work.
+- **Dual boot.** Preserve the host boot configuration. The [local Ubuntu demonstration](architecture.md#unified-local-website) requires no reboot or reporting handoff.
 
 Record the native OS version, architecture, filesystem, free disk, memory, installed Conda version, full Git tip and test summary. Retain the VM and recovery copy after verification. Stop for review before acquiring data or starting Phase 3.

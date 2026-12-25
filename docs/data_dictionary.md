@@ -113,7 +113,7 @@ Keep an ignored download manifest under `data/assets/` with one outcome per run,
 
 ## Aggregate export manifest
 
-Proposed for the [Windows handoff](architecture.md#windows-power-bi-handoff). One manifest describes one committed release with a unique entry per `run_id` and relative filename. Record the schema version, grain, column types, UTC as-of time, source versions, coverage, display notices, row count, control totals with rounding rules, byte count and SHA-256 of each file. Keep IDs as text. Issue a new complete snapshot for a correction and retain the previous verified release until reconciliation succeeds. A refresh replaces the previous snapshot to avoid double counting.
+Optional for separately approved aggregate exports. Local Superset reporting reads MySQL directly. One manifest describes one committed release with a unique entry per `run_id` and relative filename. Record the schema version, grain, column types, UTC as-of time, source versions, coverage, display notices, row count, control totals with rounding rules, byte count and SHA-256 of each file. Keep IDs as text. Issue a new complete snapshot for a correction and retain the previous verified release until reconciliation succeeds. A refresh replaces the previous snapshot to avoid double counting.
 
 ## Scoring and rejection policy
 

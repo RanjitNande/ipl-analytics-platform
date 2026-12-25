@@ -4,6 +4,12 @@
 
 The [photograph workflow](architecture.md#photograph-enrichment) and [metadata tables](data_dictionary.md#photograph-metadata) are designs only. No image coverage has been measured. Implement the following steps only within approved scope. Missing photos must not delay the historical pilot.
 
+## Local deployment decision
+
+**25 December 2026.** Phase 3A was published at `b311d90`. [D19](decision_log.md) updates the design only. [Native Ubuntu delivery](architecture.md#unified-local-website) is sufficient for completion. Superset compatibility, NGINX routing, offline operation and the complete [interview benchmark](environment_setup.md#interview-profiles) remain unverified. No deployment, installation or Phase 3B work occurred.
+
+`CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q` passed all 94 existing tests in 2.22 s including both HTTPS checks. These cover the current framework. Dashboard and deployment tests belong to later phases.
+
 ## Phase 3A verification
 
 The [acquisition framework](architecture.md#historical-acquisition) provides a planning CLI and reusable library. [Nine reviewed sources](data_sources.md#phase-3a-source-configuration) cover five JSON archive views and four Register files. Only HTML and HTTP headers were checked against the provider. All simulated payloads stayed in temporary test directories. Additional spend was ₹0.
@@ -109,8 +115,8 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 10 | Evaluate models | Chronological baselines, held-out metrics, reproducible artifacts and documented unavailable targets |
 | 11 | Support squad selection | Licensed costs and rules, feasibility checks, alternatives and baseline comparison, or explicit evidence of missing inputs |
 | 12 | Serve FastAPI | Documented player, match, analytical, prediction, recommendation and optimisation endpoints with validation, pagination, mode labels and timing tests. Serve approved thumbnails and credits |
-| 13 | Deliver dashboards | Responsive Dash views, Grafana backed by measured events, Windows Power BI refresh and cross-checks. Verify player and ground views, attribution and placeholders |
-| 14 | Verify and deploy | End-to-end tests, CI, measured resource and latency results, recovery drill and local deployment guide |
+| 13 | Deliver unified dashboards | Plotly Dash navigation and player and stadium photographs with credits and placeholders, Apache Superset historical BI reconciled to MySQL, Grafana OSS live or replay views and monitoring |
+| 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
 **Next decision.** Ranjit may approve Phase 3B for WPL and the four Register files. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.
