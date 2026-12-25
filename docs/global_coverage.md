@@ -1,8 +1,21 @@
 # Global coverage targets and catalogue evidence
 
+**25 December 2026 · [Measured WPL pilot](phase3b_acceptance.md).** The [catalogue](https://cricsheet.org/downloads/) listed 23,661 released matches, up 15 from the earlier listing. Only the 88 WPL records were acquired. All four observed seasons had 22 matches. No inference about completeness outside this archive follows. The historical matrix below preserves its observation date.
+
 **Public catalogue snapshot · 20 December 2026.** These are Cricsheet listings, not acquired records or verified season totals. No match or register file was downloaded. [Downloads](https://cricsheet.org/downloads/) lists **23,646** matches, including **4,813 women’s** and **18,833 men’s**. It separately identifies **388 withheld** involving Afghanistan or the Afghanistan Premier League. Respect the exclusion. The [coverage periods](https://cricsheet.org/coverage/) describe the provider's scope. [Missing fixtures](https://cricsheet.org/missing/) cover only selected types and periods.
 
 Contains catalogue information from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel grouped the entries for planning. Use the [source review](data_sources.md) for rights and retrieval evidence.
+
+## WPL season reconciliation
+
+The following direct recount includes Super Overs. Legal balls are derived and wicket entries include retirements. See the [inventory definitions](data_dictionary.md#pilot-inventory).
+
+| Season | Matches | Innings | Over records | Deliveries | Legal | Runs | Wicket entries |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2022/23 | 22 | 44 | 817 | 4,999 | 4,856 | 6,541 | 259 |
+| 2023/24 | 22 | 44 | 843 | 5,177 | 5,024 | 6,581 | 267 |
+| 2024/25 | 22 | 46 | 851 | 5,230 | 5,049 | 7,042 | 288 |
+| 2025/26 | 22 | 44 | 851 | 5,250 | 5,071 | 7,214 | 265 |
 
 ## International and format views
 
@@ -29,7 +42,7 @@ The names below are planning labels for catalogue entries. Month denotes earlies
 
 | Competition | Category | Listed matches | Earliest provided |
 | --- | --- | ---: | --- |
-| WPL · proposed pilot | Women | 88 | Mar 2023 |
+| WPL · pilot | Women | 88 | Mar 2023 |
 | WBBL | Women | 562 | Dec 2015 |
 | WCPL | Women | 33 | Aug 2022 |
 | The Hundred | Women | 188 | Jul 2021 |

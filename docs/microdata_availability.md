@@ -1,6 +1,23 @@
-# Preliminary microdata availability
+# Microdata availability
 
-**20 December 2026 · Documentation evidence only.** The [JSON 1.3.0 specification](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/) and [source review](data_sources.md) inform this plan. No population rates or match statistics have been measured. Keep every authorised original field, even one omitted below. Version the mapping by provider and schema.
+## WPL observations
+
+**25 December 2026.** Derived from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). The [pilot](phase3b_acceptance.md) measured these occurrences in JSON 1.3.0. Missing optional keys indicate no recorded value. Absence does not establish a universal zero.
+
+| Grain | Direct observations |
+| --- | --- |
+| Match | All 88 have version, creation date, revision, dates, season, event, teams, venue, rosters, registry, toss, officials and outcome. Event match number appears 80 times and stage eight times |
+| Innings | All 178 have team and overs. Powerplays in 176. Two Super Over flags. All 88 targets specify 20 overs and first-innings runs plus one. No changed-target candidate, recorded adjustment method or innings penalty key |
+| Delivery | All 20,656 have actual label, batter, non-striker, bowler and runs breakdown. One non-boundary flag. 914 have extras. Categories can coincide |
+| Extras | Wide events 592 for 787 runs, no-balls 64 for 64, byes 75 for 165, leg-byes 185 for 281. No penalty category observed |
+| Wicket | 1,079 events with kind and player out. Caught 589, bowled 219, lbw 88, run out 76, stumped 68, caught and bowled 36, retired out 2, retired hurt 1. Fielders on 733 events, 796 name entries and five substitute flags |
+| Review and replacement | 204 review records with team, umpire, batter and decision. 141 struck down, 63 upheld. Type present 155 times and umpire’s call flag 31 times. One match replacement with incoming and outgoing people, reason and team |
+
+Derived delivery runs reconcile to 26,081 batter runs plus 1,297 extras. Count [legal balls and events](data_dictionary.md#pilot-inventory) separately from scorecard wickets and bowler credit. Review records do not establish access to tracking coordinates or DRS footage.
+
+## Earlier field matrix
+
+**20 December 2026 · Documentation evidence only.** The [JSON 1.3.0 specification](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/) and [source review](data_sources.md) inform this plan. At that date no population rates or match statistics had been measured. Keep every authorised original field, even one omitted below. Version the mapping by provider and schema.
 
 | Code | Meaning |
 | --- | --- |

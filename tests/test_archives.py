@@ -188,3 +188,20 @@ def test_overlapping_entries(tmp_path: Path) -> None:
     path.write_bytes(data)
     with pytest.raises(AcquisitionError, match="Overlapping"):
         validate_zip(path)
+
+
+@pytest.mark.parametrize("name,body", [
+    ("LICENSE.txt", b"synthetic notice"), ("sub/LICENSE.txt", b"text"),
+    ("LICENSE.txt", b"\x00binary"), ("LICENSE.txt", b"x" * 65537),
+    ("LICENSE.txt", b"\xff"), ("LICENSE.exe", b"text"),
+])
+def test_bounded_root_license(tmp_path: Path, name: str, body: bytes) -> None:
+    path = tmp_path / "test"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("123.json", RAW)
+        archive.writestr(name, body)
+    if body == b"synthetic notice":
+        assert validate_zip(path)[name] == hashlib.sha256(body).hexdigest()
+    else:
+        with pytest.raises(AcquisitionError):
+            validate_zip(path)

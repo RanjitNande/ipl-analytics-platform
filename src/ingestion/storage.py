@@ -62,7 +62,7 @@ def preflight(workspace: Path, required: int) -> int:
 
 def private_folder(workspace: Path, name: str) -> Path:
     """Only called with fixed internal folder names, never a provider filename."""
-    if name not in {"objects", "manifests", "extracted"}:
+    if name not in {"objects", "manifests", "extracted", "pilot"}:
         raise AcquisitionError("Invalid storage directory")
     path = workspace.resolve(strict=True)
     device = path.stat().st_dev

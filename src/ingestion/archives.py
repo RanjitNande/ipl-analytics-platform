@@ -90,7 +90,11 @@ def _inspect(archive: zipfile.ZipFile, limits: ZipLimits) -> int:
             if item.file_size:
                 raise AcquisitionError("Non-empty ZIP directory")
             continue
-        if key != "readme.txt" and not key.endswith(".json"):
+        # Cricsheet ships a root licence alongside README. No general text glob.
+        if name == "LICENSE.txt":
+            if not 0 < item.file_size <= CHUNK:
+                raise AcquisitionError("Invalid ZIP licence size")
+        elif key != "readme.txt" and not key.endswith(".json"):
             raise AcquisitionError("Unexpected ZIP file type")
         files.add(key)
         total += item.file_size
@@ -137,6 +141,7 @@ def _consume(raw: BinaryIO, item: zipfile.ZipInfo, stage: Path | None) -> str:
     # ZipExtFile can return the entire claimed output before the DEFLATE end marker.
     decoder = zlib.decompressobj(-15) if item.compress_type == zipfile.ZIP_DEFLATED else None
     remaining = item.compress_size
+    notice = bytearray() if item.filename == "LICENSE.txt" else None
     digest = hashlib.sha256()
     count = crc = 0
     target = None
@@ -163,6 +168,8 @@ def _consume(raw: BinaryIO, item: zipfile.ZipInfo, stage: Path | None) -> str:
                     raise AcquisitionError("ZIP member exceeds declared size")
                 crc = zlib.crc32(data, crc)
                 digest.update(data)
+                if notice is not None:
+                    notice.extend(data)
                 if output is not None and stage is not None:
                     check_disk(stage, len(data))
                     output.write(data)
@@ -170,6 +177,10 @@ def _consume(raw: BinaryIO, item: zipfile.ZipInfo, stage: Path | None) -> str:
             raise AcquisitionError("Truncated DEFLATE stream")
         if count != item.file_size or crc != item.CRC:
             raise AcquisitionError("Corrupt ZIP member size or CRC")
+        if notice is not None:
+            text = notice.decode("utf-8-sig")
+            if not text.strip() or any(ord(c) < 32 and c not in "\t\n\r\f" for c in text):
+                raise AcquisitionError("Invalid ZIP licence text")
     return digest.hexdigest()
 
 

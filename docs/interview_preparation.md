@@ -1,6 +1,6 @@
 # Interview notes
 
-Phase 1 established the design. Phase 2 verified a local Python environment. Describe the pilot, models and performance measurements as planned work until their tests have run.
+Phase 1 established the design. Phase 2 verified a local Python environment. Phase 3B verified the [historical acquisition pilot](phase3b_acceptance.md). Models and dashboards remain planned.
 
 ## How can another developer reproduce your environment?
 
@@ -16,7 +16,7 @@ I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfe
 
 ## Does the pilot prove global coverage?
 
-No. Catalogue counts tell us what a provider lists. The pilot will test one common process with WPL. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.
+No. Catalogue counts tell us what a provider lists. The pilot reconciled 88 WPL files and five input manifests. It also exposed a licence file absent from the synthetic fixtures and a difference between alias counts on the website and in the CSVs. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.
 
 ## What business decision drives the design?
 

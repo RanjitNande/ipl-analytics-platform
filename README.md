@@ -6,11 +6,11 @@ An individual CDAC Big Data Analytics portfolio project by Ranjit Nande. Start w
 
 CricIntel aims to help a scout compare players under similar conditions and help a recruitment lead build a squad within budget. Every recommendation should be traceable to the matches, rules and prices that supported it.
 
-**Global scouting and squad optimisation** are the long-term goals. The [catalogue review](docs/global_coverage.md) and [microdata matrix](docs/microdata_availability.md) describe potential coverage. No cricket records have been ingested.
+**Global scouting and squad optimisation** are the long-term goals. The [catalogue review](docs/global_coverage.md) and [microdata matrix](docs/microdata_availability.md) describe potential coverage. The [Phase 3B pilot](docs/phase3b_acceptance.md) verified 88 WPL matches and four Register CSVs locally.
 
 See the [native acceptance and audit report](docs/native_acceptance.md) for the host measurements, fixes and test results. Use the [migration guide](docs/ubuntu26_migration.md) for recovery. Retain the original Ubuntu VM.
 
-This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. Real retrieval, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
+This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. The bounded WPL runner is implemented. Global retrieval, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
 ## Planned Ubuntu interview demonstration
 
@@ -41,13 +41,31 @@ The [planner](scripts/plan_acquisition.py) prints one JSON object per selected s
 .conda/cricintel/bin/python -I -m pytest -q tests/test_download.py tests/test_archives.py
 ```
 
-These tests use synthetic data and simulated HTTP. See the [acquisition design](docs/architecture.md#historical-acquisition), [manifest fields](docs/data_dictionary.md#acquisition-manifest) and [Phase 3B approval checklist](docs/phase3_readiness.md) before considering a pilot.
+These tests use synthetic data and simulated HTTP. See the [acquisition design](docs/architecture.md#historical-acquisition) and [manifest fields](docs/data_dictionary.md#acquisition-manifest).
+
+## WPL pilot
+
+The [pilot CLI](scripts/acquire_pilot.py) allows WPL and the four Register files only. Use `--source pilot` for all five or repeat `--source` with individual IDs shown by `--help`. Partial selections only acquire inputs. Default mode prints a plan.
+
+```bash
+.conda/cricintel/bin/python -I scripts/acquire_pilot.py --source pilot --dry-run
+.conda/cricintel/bin/python -I -m pytest -q tests/test_pilot.py
+```
+
+For an authorised run, use the first command below. It verifies existing observations locally and **downloads missing inputs**. The second command deliberately contacts the provider again. Use it only for an approved new snapshot after rechecking terms.
+
+```bash
+.conda/cricintel/bin/python -I scripts/acquire_pilot.py --source pilot --execute
+.conda/cricintel/bin/python -I scripts/acquire_pilot.py --source pilot --execute --refresh
+```
+
+A full run prints the ignored inventory path. Inspect rejection and unresolved-ID counts before use. A cache hit makes no claim about provider freshness. See [recovery](docs/architecture.md#limits-and-recovery) and the [Phase 3C gate](docs/phase3_readiness.md#phase-3c-decision).
 
 ## First milestone
 
 Use one small, licensed Cricsheet competition to demonstrate a repeatable path from original match files through local Spark and Delta Lake into a MySQL player-performance report. Verify scores, reconcile counts and run the same input twice without duplicating results. After the pilot passes, obtain separate approval to expand to all authorised seasons and competitions.
 
-The [proposed pilot](docs/phase3_readiness.md) is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
+The [acquisition pilot](docs/phase3_readiness.md) is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
 
 ## Planned photographs
 

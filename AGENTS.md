@@ -2,7 +2,7 @@
 
 CricIntel is Ranjit Nande's individual cricket data engineering and recruitment analytics project. At the start of every new Codex session, read this file, [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [README.md](README.md), [project progress](docs/project_progress.md), [decisions](docs/decision_log.md) and the technical documentation for the active phase. Use the context for permanent requirements and progress for implementation status. Resolve material conflicts with Ranjit before changing approved requirements.
 
-Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3A covers the [offline plan and framework](README.md#plan-historical-acquisition-offline). Real retrieval requires separate [Phase 3B approval](docs/phase3_readiness.md).
+Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3A covers the [offline plan and framework](README.md#plan-historical-acquisition-offline). [Phase 3B](docs/phase3b_acceptance.md) covers only WPL JSON and four Register CSVs. Require separate approval for Phase 3C, other competitions, photographs, later phases and publication.
 
 ## Repository boundaries
 

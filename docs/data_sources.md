@@ -1,6 +1,10 @@
 # Source and rights review
 
-Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The public sources below were assessed on 20 December for the final review. Retain original observation dates where noted. The evidence comes from provider documentation, release listings and HTTP metadata. No match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
+Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The public sources below were assessed on 20 December for the final review. Retain original observation dates where noted. The evidence comes from provider documentation, release listings and HTTP metadata. During that initial review no match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
+
+## Phase 3B retrieval
+
+On 25 December 2026 the [downloads catalogue](https://cricsheet.org/downloads/) and [Register](https://cricsheet.org/register/) contained all five configured URLs. Direct HEAD and successful GET responses returned 200 for [WPL JSON](https://cricsheet.org/downloads/wpl_json.zip), [people](https://cricsheet.org/register/people.csv), [names](https://cricsheet.org/register/names.csv), [venues](https://cricsheet.org/register/venues.csv) and [venue names](https://cricsheet.org/register/venue_names.csv). No trusted provider SHA-256 was supplied. The [licensing page](https://cricsheet.org/licensing/), [ODC-By 1.0 terms](https://opendatacommons.org/licenses/by/1-0/) and enclosed README and licence support this use with the notices below. See [measured sizes, mapping gaps and hashes](phase3b_acceptance.md). No other competition or global archive was retrieved.
 
 ## Historical inputs selected for the pilot
 
@@ -11,7 +15,7 @@ Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The
 
 The [global matrix](global_coverage.md) holds the current dated catalogue counts and coverage gaps. The [field matrix](microdata_availability.md) describes optional and unsupported data. [Cricsheet](https://cricsheet.org/about/) is maintained by Stephen Rushe. The [Register](https://cricsheet.org/register/) lists 19,066 people including officials and 598 venues. Counts of mappings, aliases and players are different measures.
 
-**Proposed pilot.** Use the Women's Premier League JSON archive, selected for a small, multi-season trial. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
+**Original pilot proposal.** Use the Women's Premier League JSON archive, selected for a small, multi-season trial. It exercises multiple seasons and player identities with a small input. For acquisition, record the actual archive digest, member count, schema versions, date range, corrections and omissions. Expand by competition after measuring resource use. Include different formats and men's competitions to exercise additional rules.
 
 After native acceptance, the final audit checked these public HEAD responses on 20 December. The bodies were never requested. Compressed size cannot predict the space for extracted files, Spark shuffle, Delta versions or MySQL indexes.
 

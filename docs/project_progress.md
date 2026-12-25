@@ -1,6 +1,10 @@
 # Project progress
 
-**20 December 2026 · Phase 3A implemented and tested.** Phases 1 and 2 are complete. Work began on clean `main` at published commit `955eb17`, matching `origin/main`. The [Phase 3B pilot](phase3_readiness.md) awaits separate approval. No cricket datasets or photographs have been acquired.
+**25 December 2026 · Phase 3B pilot verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+
+## Phase 3B verification
+
+Started on clean published `3407235`. All 140 baseline tests passed. The original ZIP policy rejected the publisher’s root licence. A diagnostic retry identified the exact file, then six new archive tests covered the bounded correction. Five successful observations were verified against immutable originals. Rechecking the inventory reused cached bytes. The final HTTPS suite passed 179 tests with zero skips. Preserve the earlier dated records below as history. See the [acceptance report](phase3b_acceptance.md) for commands, resource use, counts and unresolved alias totals.
 
 The [photograph workflow](architecture.md#photograph-enrichment) and [metadata tables](data_dictionary.md#photograph-metadata) are designs only. No image coverage has been measured. Implement the following steps only within approved scope. Missing photos must not delay the historical pilot.
 
@@ -123,4 +127,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3B for WPL and the four Register files. A GitHub push also needs explicit approval. Preserve the VM, local commits and main-only tracking.
+**Next decision.** Ranjit may approve Phase 3C separately. GitHub publication also requires explicit approval.
