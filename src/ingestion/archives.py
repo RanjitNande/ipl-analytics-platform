@@ -9,12 +9,12 @@ import tempfile
 import zipfile
 import zlib
 from contextlib import nullcontext
-from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from .sources import ROOT, AcquisitionError
-from .storage import CHUNK, GIB, check_disk, preflight, private_folder
+from .storage import CHUNK, GIB, check_disk, preflight, private_folder, worker_lock
 
 
 @dataclass(frozen=True)
@@ -30,33 +30,33 @@ class ZipLimits:
             raise ValueError("ZIP limits must be positive integers")
 
 
-def _bound_directory(path: Path, limits: ZipLimits) -> None:
+def _bound_directory(raw: BinaryIO, limits: ZipLimits) -> int:
     # ZipFile allocates its index up front. Bound metadata before constructing it,
     # including a forged low entry count. Only simple single-disk ZIPs are needed.
-    with path.open("rb") as raw:
-        size = raw.seek(0, os.SEEK_END)
-        if size < 22:
-            raise AcquisitionError("Truncated ZIP")
-        raw.seek(-22, os.SEEK_END)
-        magic, disk, start, count, total, length, offset, comment = struct.unpack(
-            "<4s4H2IH", raw.read(22)
-        )
-        if (magic != b"PK\x05\x06" or disk or start or count != total or comment
-                or offset + length != size - 22 or not 0 < total <= limits.members
-                or length > limits.directory_bytes):
-            raise AcquisitionError("Unsupported ZIP layout or directory limit exceeded")
-        if size >= 42:
-            raw.seek(-42, os.SEEK_END)
-            if raw.read(4) == b"PK\x06\x07":
-                raise AcquisitionError("ZIP64 is unsupported")
-        raw.seek(offset)
-        for _ in range(total):
-            header = raw.read(46)
-            if len(header) != 46 or header[:4] != b"PK\x01\x02":
-                raise AcquisitionError("Invalid ZIP directory")
-            raw.seek(sum(struct.unpack_from("<3H", header, 28)), os.SEEK_CUR)
-        if raw.tell() != size - 22:
-            raise AcquisitionError("Inconsistent ZIP entry count")
+    size = raw.seek(0, os.SEEK_END)
+    if size < 22:
+        raise AcquisitionError("Truncated ZIP")
+    raw.seek(-22, os.SEEK_END)
+    magic, disk, start, count, total, length, offset, comment = struct.unpack(
+        "<4s4H2IH", raw.read(22)
+    )
+    if (magic != b"PK\x05\x06" or disk or start or count != total or comment
+            or offset + length != size - 22 or not 0 < total <= limits.members
+            or length > limits.directory_bytes):
+        raise AcquisitionError("Unsupported ZIP layout or directory limit exceeded")
+    if size >= 42:
+        raw.seek(-42, os.SEEK_END)
+        if raw.read(4) == b"PK\x06\x07":
+            raise AcquisitionError("ZIP64 is unsupported")
+    raw.seek(offset)
+    for _ in range(total):
+        header = raw.read(46)
+        if len(header) != 46 or header[:4] != b"PK\x01\x02":
+            raise AcquisitionError("Invalid ZIP directory")
+        raw.seek(sum(struct.unpack_from("<3H", header, 28)), os.SEEK_CUR)
+    if raw.tell() != size - 22:
+        raise AcquisitionError("Inconsistent ZIP entry count")
+    return offset
 
 
 def _inspect(archive: zipfile.ZipFile, limits: ZipLimits) -> int:
@@ -82,7 +82,8 @@ def _inspect(archive: zipfile.ZipFile, limits: ZipLimits) -> int:
         folders.update(parents)
         kind = stat.S_IFMT(item.external_attr >> 16)
         expected = stat.S_IFDIR if item.is_dir() else stat.S_IFREG
-        if (kind not in (0, expected) or item.flag_bits & 1
+        if (kind not in (0, expected) or item.flag_bits & ~0x80E or item.volume
+                or item.extract_version > 20
                 or item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)):
             raise AcquisitionError("Unsupported ZIP entry")
         if item.is_dir():
@@ -101,44 +102,96 @@ def _inspect(archive: zipfile.ZipFile, limits: ZipLimits) -> int:
     return total
 
 
+def _local_header(raw: BinaryIO, item: zipfile.ZipInfo, boundary: int) -> None:
+    """Check the physical range, including an optional 32-bit data descriptor."""
+    if raw.tell() != item.header_offset:
+        raise AcquisitionError("Overlapping or non-contiguous ZIP entries")
+    magic, version, flags, method, clock, date, crc, packed, size, names, extra = (
+        struct.unpack("<4s5H3I2H", raw.read(30))
+    )
+    year, month, day, hour, minute, second = item.date_time
+    expected = (item.CRC, item.compress_size, item.file_size)
+    if (magic != b"PK\x03\x04" or flags != item.flag_bits or method != item.compress_type
+            or version != item.extract_version or raw.read(names) != item.filename.encode("ascii")
+            or date != ((year - 1980) << 9 | month << 5 | day)
+            or clock != (hour << 11 | minute << 5 | second // 2)):
+        raise AcquisitionError("Inconsistent local ZIP header")
+    start = raw.seek(extra, os.SEEK_CUR)
+    end = start + item.compress_size
+    if end > boundary:
+        raise AcquisitionError("Overlapping ZIP member")
+    if flags & 8:
+        if (crc, packed, size) not in ((0, 0, 0), expected):
+            raise AcquisitionError("Inconsistent ZIP descriptor header")
+        raw.seek(end)
+        if boundary - end == 16 and raw.read(4) != b"PK\x07\x08":
+            raise AcquisitionError("Invalid ZIP descriptor signature")
+        if boundary - raw.tell() != 12 or struct.unpack("<III", raw.read(12)) != expected:
+            raise AcquisitionError("Inconsistent ZIP descriptor")
+        raw.seek(start)
+    elif end != boundary or (crc, packed, size) != expected:
+        raise AcquisitionError("Inconsistent ZIP size or CRC")
+
+
+def _consume(raw: BinaryIO, item: zipfile.ZipInfo, stage: Path | None) -> str:
+    # ZipExtFile can return the entire claimed output before the DEFLATE end marker.
+    decoder = zlib.decompressobj(-15) if item.compress_type == zipfile.ZIP_DEFLATED else None
+    remaining = item.compress_size
+    digest = hashlib.sha256()
+    count = crc = 0
+    target = None
+    if stage is not None and not item.is_dir():
+        target = stage / item.filename
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with target.open("xb") if target else nullcontext() as output:
+        while remaining:
+            block = raw.read(min(CHUNK, remaining))
+            if not block:
+                raise AcquisitionError("Truncated ZIP member")
+            remaining -= len(block)
+            while block:
+                if decoder:
+                    limit = min(CHUNK, item.file_size - count + 1)
+                    data = decoder.decompress(block, limit)
+                    block = decoder.unconsumed_tail
+                    if decoder.unused_data or (decoder.eof and (remaining or block)):
+                        raise AcquisitionError("Trailing compressed ZIP data")
+                else:
+                    data, block = block, b""
+                count += len(data)
+                if count > item.file_size:
+                    raise AcquisitionError("ZIP member exceeds declared size")
+                crc = zlib.crc32(data, crc)
+                digest.update(data)
+                if output is not None and stage is not None:
+                    check_disk(stage, len(data))
+                    output.write(data)
+        if decoder and not decoder.eof:
+            raise AcquisitionError("Truncated DEFLATE stream")
+        if count != item.file_size or crc != item.CRC:
+            raise AcquisitionError("Corrupt ZIP member size or CRC")
+    return digest.hexdigest()
+
+
 def _process(path: Path, limits: ZipLimits, stage: Path | None = None,
              workspace: Path = ROOT) -> dict[str, str]:
     digests: dict[str, str] = {}
     try:
-        _bound_directory(path, limits)
-        with zipfile.ZipFile(path) as archive:
-            total = _inspect(archive, limits)
+        with path.open("rb") as raw:
+            directory = _bound_directory(raw, limits)
+            with zipfile.ZipFile(raw) as archive:
+                total = _inspect(archive, limits)
+                items = sorted(archive.infolist(), key=lambda item: item.header_offset)
             if stage is not None:
-                # Include filesystem blocks and implicit parent directories.
-                preflight(workspace, total + len(archive.filelist) * 10 * 4096)
-            for item in archive.infolist():
-                # ZipExtFile clips output to the declared length before CRC checks.
-                # Probe one byte further so a valid prefix cannot hide extra data.
-                probe = copy(item)
-                probe.file_size += 1
-                with archive.open(probe) as member:
-                    if item.is_dir():
-                        if member.read(1):
-                            raise AcquisitionError("Non-empty ZIP directory")
-                        continue
-                    digest = hashlib.sha256()
-                    count = 0
-                    target = None
-                    if stage is not None:
-                        target = stage / item.filename
-                        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                    with target.open("xb") if target else nullcontext() as output:
-                        while block := member.read(CHUNK):
-                            count += len(block)
-                            if count > item.file_size:
-                                raise AcquisitionError("ZIP member exceeds declared size")
-                            digest.update(block)
-                            if output is not None and stage is not None:
-                                check_disk(stage, len(block))
-                                output.write(block)
-                    if count != item.file_size:
-                        raise AcquisitionError("Truncated ZIP member")
-                    digests[item.filename] = digest.hexdigest()
+                preflight(workspace, total + len(items) * 10 * 4096)
+            raw.seek(0)
+            for i, item in enumerate(items):
+                boundary = items[i + 1].header_offset if i + 1 < len(items) else directory
+                _local_header(raw, item, boundary)
+                digest = _consume(raw, item, stage)
+                if not item.is_dir():
+                    digests[item.filename] = digest
+                raw.seek(boundary)
     except (zipfile.BadZipFile, NotImplementedError, EOFError, ValueError,
             struct.error, zlib.error) as error:
         raise AcquisitionError("Corrupt or unsupported ZIP") from error
@@ -155,14 +208,15 @@ def extract_zip(path: Path, name: str, *, workspace: Path = ROOT,
     """Publish a new directory under ignored storage. One local writer only."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", name):
         raise AcquisitionError("Unsafe extraction destination")
-    preflight(workspace, CHUNK)
-    parent = private_folder(workspace, "extracted")
-    destination = parent / name
-    if os.path.lexists(destination):
-        raise AcquisitionError("Extraction destination already exists")
-    with tempfile.TemporaryDirectory(dir=parent) as tmp:
-        stage = Path(tmp) / "members"
-        stage.mkdir(mode=0o700)
-        _process(path, limits, stage, workspace)
-        stage.rename(destination)
-    return destination
+    with worker_lock(workspace):
+        preflight(workspace, CHUNK)
+        parent = private_folder(workspace, "extracted")
+        destination = parent / name
+        if os.path.lexists(destination):
+            raise AcquisitionError("Extraction destination already exists")
+        with tempfile.TemporaryDirectory(dir=parent, prefix=".extract-") as tmp:
+            stage = Path(tmp) / "members"
+            stage.mkdir(mode=0o700)
+            _process(path, limits, stage, workspace)
+            stage.rename(destination)
+        return destination

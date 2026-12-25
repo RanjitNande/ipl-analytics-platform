@@ -323,3 +323,236 @@ def test_disk_pressure_during_transfer(worker: Downloader, net: Network,
         worker.acquire(KEY)
     assert not list((worker.workspace / "data/acquisition/objects").iterdir())
     assert records(worker.workspace)[0]["status"] == "failed"
+
+
+@pytest.mark.parametrize("wire", [
+    b"1\r\nx!!0\r\n\r\n", b"1\r\nx\r\n0\r\n", b"1\r\nx\r\n0\r\nX: y\r\n",
+    b"+1\r\nx\r\n0\r\n\r\n", b"1\r\nx\r\n", b"1\r\nx\r\n0\r\n\n",
+    b"Z\r\nx\r\n0\r\n\r\n",
+], ids=["separator", "no-end", "trailer", "signed", "no-zero", "bare-lf", "invalid"])
+def test_bad_chunks(worker: Downloader, net: Network, wire: bytes) -> None:
+    worker.policy = replace(worker.policy, retries=0)
+    net.queue.append(response(wire, length="", headers="Transfer-Encoding: chunked\r\n"))
+    with pytest.raises(AcquisitionError):
+        worker.acquire(KEY)
+    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+
+
+@pytest.mark.parametrize("header", [
+    "Content-Length: 12", "Content-Length: 13", "Transfer-Encoding: chunked",
+    "Transfer-Encoding: gzip", "Content-Encoding: br",
+])
+def test_bad_framing(worker: Downloader, net: Network, header: str) -> None:
+    net.queue.append(response(headers=header + "\r\n"))
+    with pytest.raises(AcquisitionError):
+        worker.acquire(KEY)
+
+
+def test_failure_time(worker: Downloader, net: Network) -> None:
+    net.queue.append(response(status=404))
+    with pytest.raises(AcquisitionError):
+        worker.acquire(KEY)
+    failure, = records(worker.workspace)
+    assert failure["acquired_at_utc"] is None
+    assert failure["completed_at_utc"] >= failure["started_at_utc"]
+
+
+@pytest.mark.parametrize(("key", "bad"), [
+    ("acquired_at_utc", "invalid"), ("attempts", -1), ("file_size", float(len(BODY))),
+    ("etag", 42), ("http_status", 200.0), ("checksum_verified", True),
+    ("completed_at_utc", "2000-01-01T00:00:00.000000+00:00"),
+    ("reused_at_utc", "2000-01-01T00:00:00.000000+00:00"),
+    ("status", "reused"), ("status", "failed"), ("attempts", True),
+])
+def test_invalid_provenance(worker: Downloader, net: Network, key: str, bad: object) -> None:
+    net.queue.append(response())
+    record = worker.acquire(KEY)
+    path, = worker.workspace.glob("data/acquisition/manifests/*.json")
+    path.write_text(json.dumps({**record, key: bad}))
+    with pytest.raises(AcquisitionError):
+        worker.acquire(KEY)
+
+
+@pytest.mark.parametrize("stage", ["connect", "headers", "body", "redirect", "retry", "rate"])
+def test_total_deadline(worker: Downloader, net: Network, stage: str,
+                        monkeypatch: pytest.MonkeyPatch) -> None:
+    worker.policy = replace(worker.policy, total_timeout=1)
+    original = net.connection
+
+    def connection(*args, **kwargs):
+        conn = original(*args, **kwargs)
+        if stage == "connect":
+            conn.connect = lambda: net.sleep(2)
+        if stage == "headers":
+            get = conn.getresponse
+
+            def late_headers():
+                net.sleep(2)
+                return get()
+
+            conn.getresponse = late_headers
+        return conn
+
+    monkeypatch.setattr(http.client, "HTTPSConnection", connection)
+    if stage == "body":
+        read = http.client.HTTPResponse.read
+
+        def slow_read(self, amount):
+            net.sleep(0.6)
+            return read(self, amount)
+
+        monkeypatch.setattr(http.client.HTTPResponse, "read", slow_read)
+    if stage == "redirect":
+        location = worker.sources["cricsheet-names"].source_url
+        worker.sources[KEY] = replace(worker.sources[KEY], redirects=(location,))
+        net.queue.append(response(status=302, headers=f"Location: {location}\r\n"))
+    elif stage == "retry":
+        net.queue.append(response(status=503))
+    elif stage == "rate":
+        worker._next_request = 2
+    else:
+        net.queue.append(response())
+    with pytest.raises(AcquisitionError, match="deadline"):
+        worker.acquire(KEY)
+    assert len(net.requests) <= 1
+    assert records(worker.workspace)[0]["status"] == "failed"
+    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+
+
+def test_duplicate_manifest_field(worker: Downloader, net: Network) -> None:
+    net.queue.append(response())
+    worker.acquire(KEY)
+    path, = worker.workspace.glob("data/acquisition/manifests/*.json")
+    path.write_text('{"status":"failed",' + path.read_text()[1:])
+    with pytest.raises(AcquisitionError, match="Duplicate manifest field"):
+        worker.acquire(KEY)
+
+
+def test_deadline_inside_blocking_read(worker: Downloader, net: Network,
+                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    import signal
+    import time
+
+    before = signal.getsignal(signal.SIGALRM)
+    worker.policy = replace(worker.policy, total_timeout=0.3)
+    progress = []
+
+    def trickle(self, amount):
+        for _ in range(100):
+            progress.append(1)
+            time.sleep(0.02)
+        pytest.fail("one blocking read defeated total deadline")
+
+    monkeypatch.setattr(http.client.HTTPResponse, "read", trickle)
+    net.queue.append(response())
+    with pytest.raises(AcquisitionError, match="deadline"):
+        worker.acquire(KEY)
+    assert 0 < len(progress) < 100
+    assert signal.getsignal(signal.SIGALRM) == before
+    assert signal.getitimer(signal.ITIMER_REAL) == (0, 0)
+    assert not list(worker.workspace.rglob("*.part"))
+
+
+def test_revision_history_and_local_reuse(worker: Downloader, net: Network,
+                                          caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    net.queue.extend([response(), response(b"later"), response(status=403)])
+    worker.sources[KEY] = replace(worker.sources[KEY], source_revision="v1")
+    first = worker.acquire(KEY)
+    worker.sources[KEY] = replace(worker.sources[KEY], source_revision="v2")
+    second = worker.acquire(KEY)
+    with pytest.raises(AcquisitionError):
+        worker.acquire(KEY, refresh=True)
+    assert worker.acquire(KEY) == second
+    event = json.loads(caplog.records[-1].message)
+    assert event["event"] == "cache_hit" and event["reused_at_utc"] >= second["completed_at_utc"]
+    assert (worker.workspace / first["local_path"]).read_bytes() == BODY
+    assert first["started_at_utc"] <= first["acquired_at_utc"] <= first["completed_at_utc"]
+    other = "cricsheet-names"
+    worker.sources[other] = replace(worker.sources[other], expected_sha256=SHA)
+    reused = worker.acquire(other)
+    assert reused["acquired_at_utc"] is None and reused["reused_at_utc"]
+    assert all(reused[k] is None for k in ("final_url", "http_status", "etag", "last_modified"))
+    assert len(net.requests) == 3
+
+
+@pytest.mark.parametrize("directory", [
+    "data", "data/acquisition", "data/acquisition/objects", "data/acquisition/manifests",
+    "data/acquisition/extracted",
+])
+def test_storage_symlinks(worker: Downloader, directory: str) -> None:
+    outside = worker.workspace / "unrelated"
+    outside.mkdir()
+    link = worker.workspace / directory
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(outside)
+    with pytest.raises(AcquisitionError, match="directory"):
+        if directory.endswith("extracted"):
+            download_path = worker.workspace / "unused"
+            from ingestion.archives import extract_zip
+            extract_zip(download_path, "test", workspace=worker.workspace)
+        else:
+            worker.acquire(KEY)
+    assert not list(outside.iterdir())
+
+
+@pytest.mark.parametrize("operation", ["download", "extract"])
+def test_process_lock_and_forced_stop(worker: Downloader, net: Network, operation: str) -> None:
+    """Terminate a real child while it holds the lock and has private staging files."""
+    from select import select
+    from ingestion.archives import extract_zip
+
+    root = worker.workspace
+    archive = root / "fixture"
+    with zipfile.ZipFile(archive, "w") as output:
+        output.writestr("test.json", BODY)
+    program = """
+import sys, signal
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from ingestion import archives, download, storage
+storage.RESERVE = 0
+storage.available_memory = lambda: 3 * storage.GIB
+root = Path(sys.argv[2])
+
+def stop():
+    print('ready', flush=True)
+    signal.pause()
+
+def partial(source, temp, *args):
+    temp.write(b'incomplete')
+    temp.flush()
+    stop()
+
+def interrupted(raw, item, stage):
+    (stage / 'partial').write_bytes(b'incomplete')
+    stop()
+
+if sys.argv[3] == 'download':
+    job = download.Downloader(workspace=root)
+    job._request = partial
+    job.acquire('cricsheet-people')
+else:
+    archives._consume = interrupted
+    archives.extract_zip(root / 'fixture', 'run', workspace=root)
+"""
+    cmd = [sys.executable, "-I", "-c", program, str(ROOT / "src"), str(root), operation]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE) as child:
+        try:
+            assert select([child.stdout], [], [], 10)[0]
+            assert child.stdout.readline() == b"ready\n"
+            with pytest.raises(AcquisitionError, match="busy"):
+                worker.acquire(KEY)
+            with pytest.raises(AcquisitionError, match="busy"):
+                extract_zip(archive, "run", workspace=root)
+        finally:
+            child.kill()
+            child.wait(timeout=5)
+    assert not records(root) and not (root / "data/acquisition/extracted/run").exists()
+    orphans = list(root.rglob("*.part" if operation == "download" else "partial"))
+    assert len(orphans) == 1
+    net.queue.append(response())
+    assert worker.acquire(KEY)["sha256"] == SHA
+    target = extract_zip(archive, "run", workspace=root)
+    assert (target / "test.json").read_bytes() == BODY
+    assert orphans[0].read_bytes() == b"incomplete"

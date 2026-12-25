@@ -13,7 +13,7 @@ from typing import Literal, TypedDict
 from .sources import AcquisitionError, Source
 from .storage import check_disk
 
-VERSION = "3A.1"
+VERSION = "3A.2"
 
 
 class Record(TypedDict):
@@ -21,6 +21,8 @@ class Record(TypedDict):
     acquisition_id: str
     started_at_utc: str
     acquired_at_utc: str | None
+    completed_at_utc: str | None
+    reused_at_utc: str | None
     source_id: str
     provider: str
     dataset_name: str
@@ -47,13 +49,14 @@ class Record(TypedDict):
 
 
 def now() -> str:
-    return datetime.now(UTC).isoformat()
+    return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
 def begin(source: Source) -> Record:
     return {
         "pipeline_version": VERSION, "acquisition_id": uuid.uuid4().hex,
         "started_at_utc": now(), "acquired_at_utc": None,
+        "completed_at_utc": None, "reused_at_utc": None,
         "source_id": source.source_id, "provider": source.provider,
         "dataset_name": source.dataset_name, "source_url": source.source_url,
         "final_url": None, "competition_id": source.competition_id,
@@ -66,9 +69,80 @@ def begin(source: Source) -> Record:
     }
 
 
+def _timestamp(value: object) -> datetime:
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value)
+            if parsed.tzinfo == UTC and parsed.isoformat(timespec="microseconds") == value:
+                return parsed
+        except ValueError:
+            pass
+    raise AcquisitionError("Invalid manifest UTC timestamp")
+
+
+def _validate(record: Record) -> None:
+    if set(record) != Record.__required_keys__ or record["pipeline_version"] != VERSION:
+        raise AcquisitionError("Unsupported manifest schema")
+    numeric = {"attempts", "http_status", "file_size", "checksum_verified"}
+    nullable = {"competition_id", "source_revision", "entity_id", "content_type", "etag",
+                "last_modified", "final_url", "sha256", "expected_sha256", "local_path",
+                "error", "acquired_at_utc", "reused_at_utc"}
+    for key, value in record.items():
+        if key in numeric or (value is None and key in nullable):
+            continue
+        if not isinstance(value, str) or not value.strip() or not value.isprintable():
+            raise AcquisitionError("Invalid manifest text field")
+    if not re.fullmatch(r"[0-9a-f]{32}", record["acquisition_id"]):
+        raise AcquisitionError("Invalid manifest identity")
+    start = _timestamp(record["started_at_utc"])
+    finish = _timestamp(record["completed_at_utc"])
+    if finish < start:
+        raise AcquisitionError("Invalid manifest chronology")
+    status = record["status"]
+    for field, outcome in (("acquired_at_utc", "success"), ("reused_at_utc", "reused")):
+        if status == outcome:
+            if not start <= _timestamp(record[field]) <= finish:
+                raise AcquisitionError("Invalid manifest event time")
+        elif record[field] is not None:
+            raise AcquisitionError("Unexpected manifest event time")
+
+    attempts, code = record["attempts"], record["http_status"]
+    if (type(attempts) is not int or not 0 <= attempts <= 7
+            or (code is not None and (type(code) is not int or not 100 <= code <= 599))
+            or (code is None) != (record["final_url"] is None)
+            or (not attempts and code is not None)
+            or (code is None and record["content_type"] is not None)
+            or (code != 200 and (record["etag"] or record["last_modified"]))):
+        raise AcquisitionError("Invalid manifest HTTP metadata")
+    digest, expected, size = record["sha256"], record["expected_sha256"], record["file_size"]
+    for value in (digest, expected):
+        if value is not None and not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise AcquisitionError("Invalid manifest digest")
+    if ((digest is None) != (size is None)
+            or (size is not None and (type(size) is not int or size <= 0))
+            or record["checksum_verified"] is not (expected is not None and expected == digest)):
+        raise AcquisitionError("Invalid manifest integrity claim")
+    if status == "failed":
+        if not record["error"] or record["local_path"] is not None:
+            raise AcquisitionError("Invalid failure record")
+        return
+    if (not digest or expected not in (None, digest) or record["error"] is not None
+            or record["local_path"] != f"data/acquisition/objects/{digest}"):
+        raise AcquisitionError("Invalid manifest object")
+    if status == "reused":
+        if attempts or not expected:
+            raise AcquisitionError("Invalid reuse record")
+    elif status != "success" or code != 200 or not record["content_type"]:
+        raise AcquisitionError("Invalid retrieval record")
+
+
 def save(folder: Path, record: Record) -> None:
-    record["acquired_at_utc"] = now()
+    """Internal publication step under the caller's workspace lock."""
+    record["completed_at_utc"] = now()
+    _validate(record)
     payload = json.dumps(record, sort_keys=True, indent=2).encode() + b"\n"
+    if len(payload) > 65536:
+        raise AcquisitionError("Oversized manifest")
     check_disk(folder, len(payload) + 4096)
     with tempfile.NamedTemporaryFile(dir=folder, suffix=".part") as temp:
         temp.write(payload)
@@ -86,18 +160,26 @@ def verify_object(path: Path, source: Source) -> None:
             raise AcquisitionError("Cached object failed SHA-256 verification")
 
 
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise AcquisitionError("Duplicate manifest field")
+    return fields
+
+
 def cached(folder: Path, objects: Path, source: Source) -> Record | None:
     """Find the most recent successful retrieval of this exact source definition."""
     latest: Record | None = None
     for path in folder.glob("*.json"):
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
             raise AcquisitionError("Unsafe manifest")
-        record: Record = json.loads(path.read_bytes())
+        record: Record = json.loads(path.read_bytes(), object_pairs_hook=_unique_fields)
         if not isinstance(record, dict) or record.get("acquisition_id") != path.stem:
             raise AcquisitionError("Invalid manifest identity")
+        _validate(record)
         if record["source_id"] != source.source_id or record["status"] == "failed":
             continue
-        if latest is None or record["acquired_at_utc"] > latest["acquired_at_utc"]:
+        if latest is None or record["completed_at_utc"] > latest["completed_at_utc"]:
             latest = record
     if latest is None:
         return None
@@ -109,23 +191,14 @@ def cached(folder: Path, objects: Path, source: Source) -> Record | None:
     )):
         return None
     digest = latest["sha256"]
-    if not re.fullmatch(r"[0-9a-f]{64}", digest):
-        raise AcquisitionError("Invalid cached digest")
+    if not digest:
+        raise AcquisitionError("Missing cached digest")
     obj = objects / digest
-    if latest["status"] == "reused":
-        if (source.expected_sha256 != digest or latest["attempts"] != 0
-                or any(latest[k] is not None for k in ("http_status", "content_type", "final_url"))):
-            raise AcquisitionError("Invalid local reuse record")
-    elif (latest["status"] != "success" or latest["http_status"] != 200
-          or latest["final_url"] not in (source.source_url, *source.redirects)
-          or latest["content_type"] != source.content_type):
+    if latest["status"] == "success" and (
+        latest["final_url"] not in (source.source_url, *source.redirects)
+        or latest["content_type"] != source.content_type
+    ):
         raise AcquisitionError("Invalid retrieval record")
-    if (latest["local_path"] != f"data/acquisition/objects/{digest}"
-            or source.expected_sha256 not in (None, digest) or latest["error"] is not None
-            or latest["checksum_verified"] is not (source.expected_sha256 is not None)
-            or not re.fullmatch(r"[0-9a-f]{32}", latest["acquisition_id"])
-            or type(latest["attempts"]) is not int):
-        raise AcquisitionError("Inconsistent cached manifest")
     verify_object(obj, source)
     if obj.stat().st_size != latest["file_size"]:
         raise AcquisitionError("Inconsistent cached size")

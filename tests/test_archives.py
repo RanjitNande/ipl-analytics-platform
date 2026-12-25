@@ -117,3 +117,74 @@ def test_underreported_size_with_matching_prefix_crc(tmp_path: Path) -> None:
     path.write_bytes(payload)
     with pytest.raises(AcquisitionError):
         validate_zip(path)
+
+
+@pytest.mark.parametrize("change", ["truncated", "trailing", "local_crc", "method"])
+def test_stream_integrity(tmp_path: Path, change: str) -> None:
+    path = build(tmp_path / "sample", "a.json", compress=8)
+    data = bytearray(path.read_bytes())
+    start = 30 + len("a.json")
+    end = data.index(b"PK\x01\x02")
+    if change in ("truncated", "trailing"):
+        payload = data[start:end]
+        if change == "truncated":
+            encoder = zlib.compressobj(wbits=-15)
+            payload = encoder.compress(RAW) + encoder.flush(zlib.Z_SYNC_FLUSH)
+            payload += encoder.flush()[:-1]
+            decoder = zlib.decompressobj(-15)
+            decoded = decoder.decompress(payload, len(RAW) + 1)
+            assert decoded == RAW and not decoder.eof
+            assert zlib.crc32(decoded) == struct.unpack_from("<I", data, 14)[0]
+        else:
+            payload += b"x"
+        data[start:end] = payload
+        end = start + len(payload)
+        struct.pack_into("<I", data, 18, len(payload))
+        struct.pack_into("<I", data, end + 20, len(payload))
+        struct.pack_into("<I", data, len(data) - 6, end)
+    elif change == "local_crc":
+        data[14] ^= 1
+    else:
+        data[8] = 0
+    path.write_bytes(data)
+    reason = {"truncated": "Truncated DEFLATE", "trailing": "Trailing compressed"}
+    with pytest.raises(AcquisitionError, match=reason.get(change, "Inconsistent")):
+        validate_zip(path)
+
+
+def test_descriptor_and_large_stream(workspace: Path) -> None:
+    import io
+
+    class Pipe(io.BytesIO):
+        def seekable(self) -> bool:
+            return False
+
+        def seek(self, *args: int) -> int:
+            raise io.UnsupportedOperation
+
+    buf = Pipe()
+    data = bytes(range(256)) * 600
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("stored.json", data)
+        archive.writestr("compressed.json", data, compress_type=8)
+    path = workspace / "stream"
+    path.write_bytes(buf.getvalue())
+    target = extract_zip(path, "ok", workspace=workspace, limits=ZipLimits(ratio=500))
+    assert (target / "stored.json").read_bytes() == data
+    assert (target / "compressed.json").read_bytes() == data
+    corrupt = bytearray(buf.getvalue())
+    corrupt[corrupt.index(b"PK\x07\x08") + 4] ^= 1
+    path.write_bytes(corrupt)
+    with pytest.raises(AcquisitionError, match="descriptor"):
+        validate_zip(path, ZipLimits(ratio=500))
+
+
+def test_overlapping_entries(tmp_path: Path) -> None:
+    path = build(tmp_path / "sample", "a.json", "b.json")
+    data = bytearray(path.read_bytes())
+    index = data.index(b"PK\x01\x02")
+    for offset in (18, 22, index + 20, index + 24):
+        struct.pack_into("<I", data, offset, len(RAW) + 1)
+    path.write_bytes(data)
+    with pytest.raises(AcquisitionError, match="Overlapping"):
+        validate_zip(path)

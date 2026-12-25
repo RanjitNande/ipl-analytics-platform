@@ -4,6 +4,10 @@
 
 The [photograph workflow](architecture.md#photograph-enrichment) and [metadata tables](data_dictionary.md#photograph-metadata) are designs only. No image coverage has been measured. Implement the following steps only within approved scope. Missing photos must not delay the historical pilot.
 
+## Phase 3A security correction
+
+**25 December 2026.** The [targeted correction](phase3a_security.md) on published base `5628ec6` passed 140 tests including all 94 existing cases and both HTTPS checks. Only synthetic transfers and header checks ran. The framework is ready for a Phase 3B decision. The pilot and GitHub publication each require separate approval.
+
 ## Local deployment decision
 
 **25 December 2026.** Phase 3A was published at `b311d90`. [D19](decision_log.md) updates the design only. [Native Ubuntu delivery](architecture.md#unified-local-website) is sufficient for completion. Superset compatibility, NGINX routing, offline operation and the complete [interview benchmark](environment_setup.md#interview-profiles) remain unverified. No deployment, installation or Phase 3B work occurred.

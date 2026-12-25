@@ -1,7 +1,10 @@
 """Single-worker storage checks for a private, local Linux checkout."""
 
+import fcntl
 import os
 import shutil
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from .sources import AcquisitionError
@@ -10,6 +13,20 @@ GIB = 1024**3
 CHUNK = 64 * 1024
 RESERVE = 20 * GIB
 BUDGET = 55 * GIB
+
+
+@contextmanager
+def worker_lock(workspace: Path) -> Iterator[None]:
+    """One nonblocking Linux lock on the checkout inode, including preflight."""
+    fd = os.open(workspace, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise AcquisitionError("Acquisition workspace busy") from None
+        yield
+    finally:
+        os.close(fd)
 
 
 def check_disk(path: Path, required: int) -> None:
@@ -45,11 +62,14 @@ def preflight(workspace: Path, required: int) -> int:
 
 def private_folder(workspace: Path, name: str) -> Path:
     """Only called with fixed internal folder names, never a provider filename."""
+    if name not in {"objects", "manifests", "extracted"}:
+        raise AcquisitionError("Invalid storage directory")
     path = workspace.resolve(strict=True)
     device = path.stat().st_dev
     for part in ("data", "acquisition", name):
         path = path / part
-        path.mkdir(mode=0o700, exist_ok=True)
-        if path.is_symlink() or path.stat().st_dev != device:
+        if not os.path.lexists(path):
+            path.mkdir(mode=0o700)
+        if path.is_symlink() or not path.is_dir() or path.stat().st_dev != device:
             raise AcquisitionError("Unsafe acquisition directory")
     return path

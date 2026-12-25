@@ -4,21 +4,22 @@ The acquisition manifest is implemented. Downstream relations are proposed. No t
 
 ## Acquisition manifest
 
-[One JSON file](../src/ingestion/manifest.py) per new acquisition outcome at `data/acquisition/manifests/<acquisition_id>.json`. A cached rerun returns the original record. A refresh creates a new ID. Null means unknown or inapplicable. No payload or credentials belong here.
+[One JSON file](../src/ingestion/manifest.py) per new acquisition outcome at `data/acquisition/manifests/<acquisition_id>.json`. Schema 3A.2 checks exact fields, types, status and UTC order before publication and reuse. Hold older schemas for review. A cached rerun returns the original record and logs a separate `cache_hit` with reuse time, zero attempts and null HTTP status. A refresh creates a new ID. Null means unknown or inapplicable. No payload or credentials belong here.
 
 | Keys | Meaning |
 | --- | --- |
 | `pipeline_version`, `acquisition_id` | Implementation version and unique UUID hex string |
 | `provider`, `source_id`, `dataset_name`, `competition_id`, `entity_id` | Catalogue strings. Optional project competition key and future entity key. Combined or format archives have no single competition |
 | `source_url`, `final_url` | Approved HTTPS origin and last approved responding URL. Never store a rejected redirect target |
-| `started_at_utc`, `acquired_at_utc` | ISO 8601 UTC start and outcome time, including failure or local reuse |
+| `started_at_utc`, `completed_at_utc` | UTC start and outcome time for every record, including failures. Use ISO 8601 with microseconds and +00:00 offset |
+| `acquired_at_utc`, `reused_at_utc` | Successful retrieval only and verified local reuse only, respectively. Both null on failure. Event time lies within the acquisition interval |
 | `license_id`, `license_url`, `attribution` | Reviewed terms and notice obligations. Retain original notices with the source |
 | `attempts`, `http_status`, `content_type` | Integer transfer attempts including retries, last HTTP status and normalized response MIME type when observed |
 | `source_revision`, `etag`, `last_modified` | Optional reviewed source version and response validators. Match revisions are separate member facts |
 | `file_size`, `sha256`, `expected_sha256`, `checksum_verified` | Complete byte count and local lowercase hex digest when available. Boolean true only for agreement with a separately trusted expected digest |
 | `local_path`, `status`, `error` | Project-relative object path on success or reuse. `success` records transfer, `reused` records verified local bytes with zero attempts and null HTTP fields, `failed` records a safe reason without a published path |
 
-Only successful or verified reuse records can feed later inspection. Map provider, acquisition ID and completion time to the proposed source, run and retrieval fields below. Link each member to its archive and contemporaneous Register acquisitions during the pilot.
+Only successful or verified reuse records can feed later inspection. Map provider, acquisition ID and successful retrieval time to source, run and retrieval fields below. Retain original retrieval provenance on reuse. Link each member to its archive and contemporaneous Register acquisitions during the pilot.
 
 ## Source and normalized fields
 

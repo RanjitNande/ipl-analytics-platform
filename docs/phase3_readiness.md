@@ -27,6 +27,8 @@ The current WPL and Register pilot excludes photographs. Its transfer estimates 
 
 ## Phase 3B pilot design and exit evidence
 
+After approval, use explicit `refresh=True` for each new WPL and Register observation. A local cache hit cannot establish upstream freshness. Identical bytes share an object. Changed bytes create a distinct object. Record all five IDs together and keep the preceding complete snapshot if any refresh fails. On restart verify the intended observation IDs before reusing work. Follow [recovery instructions](architecture.md#limits-and-recovery).
+
 Before running the pilot, add the bounded pilot runner, CSV header and JSON schema tests, member inventory, revision handling and rejection reporting. The Phase 3A CLI only prints plans. Verify publication of all five linked inputs before using a snapshot.
 
 1. **Preflight.** Use one Python worker with a proposed 0.5 GiB total target. Check `free -h`, `df -h . /tmp`, swap activity and ignore rules. Retain at least 2 GiB available memory and 20 GiB disk, with a proposed 55 GiB additional storage cap. Stage on the project filesystem. Keep credentials and logs private.

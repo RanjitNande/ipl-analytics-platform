@@ -7,10 +7,13 @@ import logging
 import math
 import os
 import re
+import signal
 import ssl
+import threading
 import tempfile
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -21,10 +24,10 @@ from . import manifest
 from .archives import ZipLimits, validate_zip
 from .manifest import Record
 from .sources import CATALOGUE, ROOT, AcquisitionError, Source, load_sources
-from .storage import CHUNK, check_disk, preflight, private_folder
+from .storage import CHUNK, check_disk, preflight, private_folder, worker_lock
 
 LOG = logging.getLogger(__name__)
-USER_AGENT = "CricIntel/3A.1 (+https://github.com/RanjitNande/ipl-analytics-platform)"
+USER_AGENT = "CricIntel/3A.2 (+https://github.com/RanjitNande/ipl-analytics-platform)"
 TRANSIENT = {408, 429, 500, 502, 503, 504}
 
 
@@ -35,13 +38,44 @@ class Policy:
     retries: int = 2
     backoff: float = 2
     interval: float = 1
+    total_timeout: float = 600
 
     def __post_init__(self) -> None:
+        if not math.isfinite(self.total_timeout) or not 0 < self.total_timeout <= 86400:
+            raise ValueError("Invalid overall deadline")
         times = (self.connect_timeout, self.read_timeout, self.backoff, self.interval)
         if not all(math.isfinite(t) and 0 < t <= 300 for t in times):
             raise ValueError("Invalid timeout or delay")
         if type(self.retries) is not int or not 0 <= self.retries <= 6:
             raise ValueError("Invalid retry limit")
+
+
+def _check_time(end: float) -> None:
+    if time.monotonic() >= end:
+        raise AcquisitionError("Acquisition deadline exceeded")
+
+
+@contextmanager
+def _deadline(seconds: float) -> Iterator[float]:
+    # A socket timeout resets on progress. Interrupt even a single slow header
+    # or buffered read. Only the dedicated Linux main thread may own this timer.
+    end = time.monotonic() + seconds
+    if (threading.current_thread() is not threading.main_thread()
+            or signal.getitimer(signal.ITIMER_REAL) != (0, 0)
+            or signal.SIGALRM in signal.pthread_sigmask(signal.SIG_BLOCK, [])):
+        raise AcquisitionError("Acquisition requires an available main-thread timer")
+
+    def expired(signum: int, frame: object) -> None:
+        raise AcquisitionError("Acquisition deadline exceeded")
+
+    prior = signal.signal(signal.SIGALRM, expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        yield end
+        _check_time(end)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, prior)
 
 
 class _Retry(AcquisitionError):
@@ -68,18 +102,53 @@ def _retry_after(value: str | None) -> float:
 
 def _log(event: str, record: Record) -> None:
     keys = ("source_id", "acquisition_id", "attempts", "http_status", "error")
-    LOG.info(json.dumps({"event": event, **{key: record[key] for key in keys}}))
+    details = {key: record[key] for key in keys}
+    if event == "cache_hit":
+        details.update(reused_at_utc=manifest.now(), attempts=0, http_status=None)
+    LOG.info(json.dumps({"event": event, **details}))
+
+
+def _blocks(response: http.client.HTTPResponse, chunked: bool) -> Iterator[bytes]:
+    if not chunked:
+        while block := response.read(CHUNK):
+            yield block
+        return
+
+    # HTTPResponse.read discards chunk separators without checking them.
+    # Accept only plain hex sizes, exact CRLF and an empty trailer section.
+    raw = response.fp
+    while True:
+        line = raw.readline(19)
+        if not re.fullmatch(rb"[0-9a-fA-F]{1,16}\r\n", line):
+            raise AcquisitionError("Invalid HTTP chunk size or missing final chunk")
+        left = int(line, 16)
+        if not left:
+            if raw.read(2) != b"\r\n":
+                raise AcquisitionError("Invalid HTTP trailer termination")
+            return
+        while left:
+            size = min(CHUNK, left)
+            block = raw.read(size)
+            if len(block) != size:
+                raise http.client.IncompleteRead(b"")
+            yield block
+            left -= size
+        if raw.read(2) != b"\r\n":
+            raise AcquisitionError("Invalid HTTP chunk separator")
 
 
 def _stream(response: http.client.HTTPResponse, source: Source, folder: Path,
-            temp: BinaryIO, record: Record) -> None:
+            temp: BinaryIO, record: Record, end: float) -> None:
     if record["content_type"] != source.content_type:
         raise AcquisitionError("Unexpected content type")
     if response.getheader("Content-Encoding", "identity").lower() != "identity":
         raise AcquisitionError("Unexpected content encoding")
+    if response.headers.defects or any(len(response.headers.get_all(key, [])) > 1
+                                       for key in ("Content-Length", "Transfer-Encoding")):
+        raise AcquisitionError("Invalid or duplicate HTTP framing headers")
     length = response.getheader("Content-Length")
     encoding = response.getheader("Transfer-Encoding", "").lower()
-    if encoding and (encoding != "chunked" or length is not None):
+    if "Transfer-Encoding" in response.headers and (encoding != "chunked" or length is not None):
         raise AcquisitionError("Ambiguous HTTP framing")
     if length is not None and not re.fullmatch(r"[0-9]{1,19}", length):
         raise AcquisitionError("Invalid Content-Length")
@@ -88,7 +157,8 @@ def _stream(response: http.client.HTTPResponse, source: Source, folder: Path,
         raise AcquisitionError("Declared size exceeds download limit")
     digest = hashlib.sha256()
     count = 0
-    while block := response.read(CHUNK):
+    for block in _blocks(response, bool(encoding)):
+        _check_time(end)
         count += len(block)
         if count > source.max_bytes or (expected is not None and count > expected):
             raise AcquisitionError("Stream exceeds download limit")
@@ -119,7 +189,7 @@ class Downloader:
         self.limits = limits
         self._next_request = 0.0
 
-    def _request(self, source: Source, temp: BinaryIO, folder: Path, record: Record) -> None:
+    def _request(self, source: Source, temp: BinaryIO, folder: Path, record: Record, end: float) -> None:
         url = source.source_url
         seen: set[str] = set()
         while True:
@@ -127,22 +197,29 @@ class Downloader:
                 raise AcquisitionError("Redirect loop or limit exceeded")
             seen.add(url)
             endpoint = urlsplit(url)
+            if self._next_request >= end:
+                raise AcquisitionError("Acquisition deadline exceeded by request delay")
             wait = self._next_request - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
+            _check_time(end)
             self._next_request = time.monotonic() + self.policy.interval
             with closing(http.client.HTTPSConnection(
                 endpoint.hostname, timeout=self.policy.connect_timeout,
                 context=ssl.create_default_context(),
             )) as conn:
                 conn.connect()
+                _check_time(end)
                 conn.sock.settimeout(self.policy.read_timeout)
                 conn.request("GET", endpoint.path, headers={
                     "User-Agent": USER_AGENT, "Accept": source.content_type,
                     "Accept-Encoding": "identity",
                 })
                 with conn.getresponse() as response:
+                    _check_time(end)
                     status = response.status
+                    if not 100 <= status <= 599:
+                        raise AcquisitionError("Invalid HTTP status")
                     mime = response.getheader("Content-Type", "").partition(";")[0].strip().lower()
                     record.update(final_url=url, http_status=status, content_type=None)
                     if re.fullmatch(r"[a-z0-9.+-]{1,127}/[a-z0-9.+-]{1,127}", mime):
@@ -166,17 +243,18 @@ class Downloader:
                     if any(value and (len(value) > 1024 or not value.isprintable())
                            for value in validators):
                         raise AcquisitionError("Unsafe HTTP validator")
-                    record.update(etag=validators[0], last_modified=validators[1])
-                    _stream(response, source, folder, temp, record)
+                    record.update(etag=validators[0] or None, last_modified=validators[1] or None)
+                    _stream(response, source, folder, temp, record, end)
+                    _check_time(end)
                     return
 
-    def _transfer(self, source: Source, objects: Path, record: Record) -> None:
+    def _transfer(self, source: Source, objects: Path, record: Record, end: float) -> None:
         for attempt in range(self.policy.retries + 1):
             record.update(attempts=attempt + 1, final_url=None, http_status=None,
                           content_type=None, etag=None, last_modified=None, error=None)
             with tempfile.NamedTemporaryFile(dir=objects, suffix=".part") as temp:
                 try:
-                    self._request(source, temp, objects, record)
+                    self._request(source, temp, objects, record, end)
                 except (_Retry, TimeoutError, ConnectionError, http.client.IncompleteRead) as exc:
                     record["error"] = str(exc) if isinstance(exc, _Retry) else type(exc).__name__
                     if attempt == self.policy.retries:
@@ -192,12 +270,14 @@ class Downloader:
                 digest = record["sha256"]
                 if digest is None:
                     raise AcquisitionError("Missing transfer checksum")
+                _check_time(end)
                 target = objects / digest
                 try:
                     os.link(temp.name, target)
                 except FileExistsError:
                     manifest.verify_object(target, source)
-                record.update(status="success", local_path=str(target.relative_to(self.workspace)))
+                record.update(status="success", acquired_at_utc=manifest.now(),
+                              local_path=str(target.relative_to(self.workspace)))
                 return
 
     def acquire(self, source_id: str, *, refresh: bool = False) -> Record:
@@ -205,38 +285,57 @@ class Downloader:
         if source_id not in self.sources:
             raise AcquisitionError("Unknown source ID")
         source = self.sources[source_id]
+        with worker_lock(self.workspace):
+            return self._acquire(source, refresh)
+
+    def _acquire(self, source: Source, refresh: bool) -> Record:
         record = manifest.begin(source)
         manifests = None
+        publishing = False
         try:
-            remaining = preflight(self.workspace, CHUNK * 2)
-            manifests = private_folder(self.workspace, "manifests")
-            objects = private_folder(self.workspace, "objects")
-            if not refresh:
-                previous = manifest.cached(manifests, objects, source)
-                if previous is not None:
-                    if source.content_type == "application/zip" and previous["sha256"]:
-                        validate_zip(objects / previous["sha256"], self.limits)
-                    _log("cache_hit", previous)
-                    return previous
-            # A reviewed upstream digest can identify bytes already obtained
-            # from a different source. Do not invent an HTTP observation.
-            known = source.expected_sha256
-            if not refresh and known and os.path.lexists(objects / known):
-                target = objects / known
-                manifest.verify_object(target, source)
-                if source.content_type == "application/zip":
-                    validate_zip(target, self.limits)
-                record.update(status="reused", sha256=known, checksum_verified=True,
-                              file_size=target.stat().st_size,
-                              local_path=str(target.relative_to(self.workspace)))
-            else:
-                if source.max_bytes > remaining:
-                    raise AcquisitionError("Project storage budget exceeded")
-                check_disk(self.workspace, source.max_bytes + CHUNK * 2)
-                self._transfer(source, objects, record)
+            with _deadline(self.policy.total_timeout) as end:
+                remaining = preflight(self.workspace, CHUNK * 2)
+                manifests = private_folder(self.workspace, "manifests")
+                objects = private_folder(self.workspace, "objects")
+                if not refresh:
+                    previous = manifest.cached(manifests, objects, source)
+                    if previous is not None:
+                        if source.content_type == "application/zip" and previous["sha256"]:
+                            validate_zip(objects / previous["sha256"], self.limits)
+                        _check_time(end)
+                        _log("cache_hit", previous)
+                        return previous
+                # A reviewed upstream digest can identify bytes already obtained
+                # from a different source. Do not invent an HTTP observation.
+                known = source.expected_sha256
+                if not refresh and known and os.path.lexists(objects / known):
+                    target = objects / known
+                    manifest.verify_object(target, source)
+                    if source.content_type == "application/zip":
+                        validate_zip(target, self.limits)
+                    record.update(status="reused", sha256=known, checksum_verified=True,
+                                  reused_at_utc=manifest.now(),
+                                  file_size=target.stat().st_size,
+                                  local_path=str(target.relative_to(self.workspace)))
+                else:
+                    if source.max_bytes > remaining:
+                        raise AcquisitionError("Project storage budget exceeded")
+                    check_disk(self.workspace, source.max_bytes + CHUNK * 2)
+                    self._transfer(source, objects, record, end)
+                _check_time(end)
+                publishing = True
+                manifest.save(manifests, record)
         except (AcquisitionError, OSError, http.client.HTTPException, ValueError,
                 KeyError, TypeError, KeyboardInterrupt) as exc:
-            record.update(status="failed", local_path=None)
+            if publishing:
+                # An interrupted link may already be visible. Never write a
+                # second outcome under the same ID or remove the object.
+                _log("manifest_publication_uncertain", record)
+                if isinstance(exc, (KeyboardInterrupt, AcquisitionError)):
+                    raise
+                raise AcquisitionError("Object stored but manifest publication failed") from None
+            record.update(status="failed", local_path=None, acquired_at_utc=None,
+                          reused_at_utc=None)
             record["error"] = str(exc) if isinstance(exc, AcquisitionError) else type(exc).__name__
             _log("failed", record)
             if manifests is not None:
@@ -247,10 +346,5 @@ class Downloader:
             if isinstance(exc, KeyboardInterrupt):
                 raise
             raise AcquisitionError(record["error"]) from None
-        try:
-            manifest.save(manifests, record)
-        except (OSError, AcquisitionError):
-            _log("manifest_unavailable", record)
-            raise AcquisitionError("Object stored but manifest publication failed") from None
         _log(record["status"], record)
         return record
