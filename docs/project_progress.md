@@ -1,6 +1,17 @@
 # Project progress
 
-**25 December 2026 · Phase 3B pilot verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+**26 December 2026 · Phase 3B published at `f815067`. Bronze catalogue verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+
+## Bronze naming and storage review
+
+Started on clean `main` matching GitHub at `f815067`. [D22](decision_log.md) adds the [offline catalogue](../README.md#browse-bronze-offline) without changing existing module names, acquisition paths or licences. Shared pilot checks verify a snapshot without downloading, extracting or publishing source data. Only metadata was added to ignored storage. No Silver or Gold processing, new infrastructure or cost.
+
+- **Recount.** Independent Python ZIP, JSON and CSV reads before and after matched [Phase 3B](phase3b_acceptance.md). The 88 matches had 178 innings, 3,362 over records, 20,656 deliveries, 20,000 legal deliveries and 27,378 delivery runs. All 136 roster players, 137 participants and six venues resolved against 19,066 people and 598 venues. Alias files still contain 7,578 and 299 rows.
+- **Integrity.** Compared SHA-256, paths, inodes, modes and link counts for all 108 existing files. Unchanged. Verified five original objects, seven manifest outcomes, all 90 ZIP members and the saved inventory. Repeated cached acquisition and reconciliation with HTTP disabled. Checked all 92 catalogue references against original bytes and sampled the CLI with one match and all four CSVs.
+- **Resources.** GNU time measured two `scripts/bronze.py build` runs using the project interpreter, each 0.55 s, 98–100% CPU, peak 29,372 KiB RSS. Same catalogue digest and inode. `du -sB1 data` increased from 9,584,640 to 9,629,696 bytes. The 36,739-byte catalogue and directories accounted for 44 KiB allocated. Afterward `df -B1 .` and `free -b` reported 92.45 GiB disk free and 4.11 GiB RAM available.
+- **Tests.** An initial synthetic refresh test expected a missing inventory, but validation correctly rejected the absent extraction earlier. Corrected the assertion. All 27 [new tests](../tests/test_bronze.py) passed, including interrupted publication, restart, duplicate IDs, revisions, redirects through filesystem links and damaged evidence. `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q` passed all 211 tests in 3.11 s with zero skips. The 34-build lock checks and `pip check` passed.
+- **Review.** Checked the naming changes, shared verification code and negative cases. All 278 local links across 19 Markdown files resolved. Checked the syntax of external links only. All 15 roadmap phases remain. `git check-ignore` covers the existing acquisition files, catalogue and future layers.
+- **Limits.** This is a logical view of the current local snapshot. Each command revalidates the pilot. [Phase 3C.1](phase3_readiness.md#phase-3c-decision) remains unstarted. Future acquisition and GitHub publication need separate approvals.
 
 ## Phase 3B publication verification
 
@@ -131,4 +142,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3C separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve a bounded Phase 3C.1 separately. GitHub publication also requires explicit approval.

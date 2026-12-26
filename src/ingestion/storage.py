@@ -60,7 +60,7 @@ def preflight(workspace: Path, required: int) -> int:
     return BUDGET - used - required
 
 
-def private_folder(workspace: Path, name: str) -> Path:
+def private_folder(workspace: Path, name: str, *, create: bool = True) -> Path:
     """Only called with fixed internal folder names, never a provider filename."""
     if name not in {"objects", "manifests", "extracted", "pilot"}:
         raise AcquisitionError("Invalid storage directory")
@@ -68,7 +68,7 @@ def private_folder(workspace: Path, name: str) -> Path:
     device = path.stat().st_dev
     for part in ("data", "acquisition", name):
         path = path / part
-        if not os.path.lexists(path):
+        if create and not os.path.lexists(path):
             path.mkdir(mode=0o700)
         if path.is_symlink() or not path.is_dir() or path.stat().st_dev != device:
             raise AcquisitionError("Unsafe acquisition directory")

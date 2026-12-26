@@ -1,6 +1,8 @@
 # Phase 3 readiness and approval checklist
 
-**25 December 2026 · Phase 3B pilot verified.** [Acceptance evidence](phase3b_acceptance.md) covers WPL and four Register files. Phase 3C has not started. Further acquisition and publication require separate approvals.
+**26 December 2026 · Phase 3B published and Bronze catalogue verified locally.** [Acceptance evidence](phase3b_acceptance.md) covers WPL and four Register files. Phase 3C has not started. Further acquisition and publication require separate approvals.
+
+The [offline catalogue](../README.md#browse-bronze-offline) covers 92 logical paths. Phase 3C.1 is ready for a separate scope decision only. Before any new retrieval, verify a bounded source, rights, format, schedule, competition and gender keys, overlapping IDs, revisions and resource headroom. The current WPL validator and per-command snapshot verification have only been measured on this pilot.
 
 ## Phase 3C decision
 

@@ -12,7 +12,7 @@ The lock says which builds I expect. A separately reviewed SHA-256 list lets me 
 
 ## How did you test acquisition before fetching data?
 
-I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfers, changed a cached file, tightened ZIP limits and simulated loss of a manifest after publishing the object. The framework checks bytes before reuse. A local hash supports comparison. Only agreement with an independent trusted digest sets the verification flag. The [pilot](phase3_readiness.md) still has to test actual provider data.
+I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfers, changed a cached file, tightened ZIP limits and simulated loss of a manifest after publishing the object. The framework checks bytes before reuse. A local hash supports comparison. Only agreement with an independent trusted digest sets the verification flag. The [pilot](phase3b_acceptance.md) also verified actual provider data.
 
 ## Does the pilot prove global coverage?
 
@@ -25,6 +25,10 @@ A scout needs to compare players with similar opportunities. The first report co
 ## Why use Spark for a small competition?
 
 A small ZIP can be read in Python. It gives us a cheap way to check cricket rules before expanding. Spark becomes useful for applying one schema and repeatable joins across larger historical batches and streaming data. The first benchmark should include startup time and memory to show what Spark costs on native Ubuntu. Even with 18 logical CPUs, available RAM varied during migration. I plan to start with two Spark threads and measure total memory, including Python and overhead.
+
+## How do readable names preserve evidence?
+
+I can [open a match by teams, date and ID](../README.md#browse-bronze-offline). A small catalogue maps that name to the verified JSON member and its revision. I can trace the original ZIP and rights through the inventory. Rebuilding the catalogue leaves the same bytes and checksums in place.
 
 ## Why keep Bronze, Silver, Gold and MySQL?
 

@@ -61,6 +61,25 @@ For an authorised run, use the first command below. It verifies existing observa
 
 A full run prints the ignored inventory path. Inspect rejection and unresolved-ID counts before use. A cache hit makes no claim about provider freshness. See [recovery](docs/architecture.md#limits-and-recovery) and the [Phase 3C gate](docs/phase3_readiness.md#phase-3c-decision).
 
+## Browse Bronze offline
+
+With the reconciled pilot already on disk, run the [Bronze command](scripts/bronze.py) from the checkout. It never downloads missing files.
+
+```bash
+.conda/cricintel/bin/python -I scripts/bronze.py build
+.conda/cricintel/bin/python -I scripts/bronze.py list
+.conda/cricintel/bin/python -I scripts/bronze.py read data/bronze/matches/leagues/wpl/2023/delhi_capitals_vs_gujarat_giants_2023-03-11_1358937.json
+.conda/cricintel/bin/python -I scripts/bronze.py read data/bronze/players/players.csv
+```
+
+Use an exact path from `list` with `read` to stream the original bytes to standard output. These are **logical paths** in one ignored catalogue under `data/bronze/manifests/`. Use the command to open them. No second dataset tree is created.
+
+- `data/bronze/matches/leagues/wpl/` contains 22 entries in each playing year from 2023 through 2026. Split-season labels remain in the inventory.
+- `data/bronze/players/players.csv` and `data/bronze/players/player_names.csv` expose the full People Register and its aliases. The master includes officials.
+- `data/bronze/stadiums/stadiums.csv` and `data/bronze/stadiums/stadium_names.csv` expose venues and their aliases.
+
+See the [storage layout and recovery steps](docs/architecture.md#medallion-storage) and [naming conventions](PROJECT_CONTEXT.md#naming-conventions). Silver, Gold and warehouse processing are planned.
+
 ## First milestone
 
 Use one small, licensed Cricsheet competition to demonstrate a repeatable path from original match files through local Spark and Delta Lake into a MySQL player-performance report. Verify scores, reconcile counts and run the same input twice without duplicating results. After the pilot passes, obtain separate approval to expand to all authorised seasons and competitions.

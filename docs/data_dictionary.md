@@ -29,6 +29,12 @@ Identify each event within a member version by match ID and zero-based innings, 
 
 The [validator](../src/ingestion/inventory.py) pins observed CSV column order. Masters start with `identifier`, `name`, `unique_name`. People has 19 external key columns and venues two. Empty external keys are allowed. Alias files use identifier plus name as a pair. IDs are eight lowercase hexadecimal characters, retaining leading zeros. Map rosters and venues through the match registry to Register master IDs. Divide distinct matched IDs by distinct referenced IDs separately for roster players, broader participants and venues. Preserve unresolved IDs separately. Count fields at their containing object grain and retain unknown keys in the original.
 
+## Bronze catalogue
+
+One read-only JSON catalogue per observation set under `data/bronze/manifests/`. The filename stem matches the inventory's parent key. `inventory` is its project-relative path. `files` maps each unique logical name to `source_id`, `original` (member name or Register filename), `path` (internal verified file), `sha256` (that file's bytes) and `revision` (member revision or nullable Register source revision). Join `source_id` to inventory inputs for URL, timestamps, acquisition ID, licence, attribution and archive checksum. A new observation set gets a separate catalogue even when a display name repeats.
+
+Use `matches/leagues/<competition>/<year>/<team1>_vs_<team2>_<YYYY-MM-DD>_<match_id>.json` below `data/bronze/`. Preserve inventory team ordering by source label. Both reviewed WPL Royal Challengers labels display as `rcb`. Lowercase and separate words with underscores. Reject unsafe, empty, ambiguous or overlong names. Use the first playing date for multi-day matches and preserve all dates and the source season. Same-day matches retain distinct provider IDs. A name implies neither batting order nor identity. Reject repeated IDs within the pilot. Keep revisions separate by observation set.
+
 ## Source and normalized fields
 
 | Field or source path | Type and meaning | Validation or transformation |
@@ -118,7 +124,7 @@ Proposed MySQL design for Phase 6. Store only metadata and relative paths in MyS
 
 Use evidence-based confidence labels (verified, uncertain, rejected). Leave unknown fields null. Only current, verified links to available, permitted files with complete required credits may be shown. Allow many links but at most one primary per entity. Enforce this with a unique nullable generated key equal to the entity ID for primary rows and null otherwise. Change primary links transactionally. Index source lookups and status for rechecks. Never join all photos directly to scoring facts.
 
-Keep an ignored download manifest under `data/assets/` with one outcome per run, subject and candidate. Include UTC time, source revision, requested rendition, attempt count, result, failure reason and checksum or reused image ID when available. Distinguish missing, pending review, restricted, failed, duplicate and available outcomes. Record a missing search without inventing a source or image. Update links idempotently and retire superseded revisions.
+Keep an ignored image download manifest under `data/bronze/manifests/` with one outcome per run, subject and candidate. Include UTC time, source revision, requested rendition, attempt count, result, failure reason and checksum or reused image ID when available. Distinguish missing, pending review, restricted, failed, duplicate and available outcomes. Record a missing search without inventing a source or image. Update links idempotently and retire superseded revisions.
 
 ## Aggregate export manifest
 

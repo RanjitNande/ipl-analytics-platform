@@ -43,9 +43,15 @@ Complete each check before closing a phase. Record evidence or explain why a che
 19. Report remaining blockers and the next proposed scope.
 20. Stop for Ranjit's explicit approval. A phase approval never authorises publishing or global expansion after a pilot.
 
+## Naming and storage rules for every session
+
+- Follow the [naming conventions](PROJECT_CONTEXT.md#naming-conventions) and [Medallion layout](docs/architecture.md#medallion-storage). Create only what the approved work uses. Preserve existing meaningful names, provider identifiers and generated filenames.
+- Keep `data/bronze/` for original evidence, `data/silver/` for validated standardised data and `data/gold/` for business summaries, followed by MySQL and analytics. Never rename Spark parts or Delta logs.
+- Use the [offline catalogue](README.md#browse-bronze-offline) for readable pilot access. Preserve `data/acquisition/` and every manifest path. Never substitute display names for identities or create writable aliases to original bytes. Verify hashes, counts, repeatability, recovery, ignores and resource limits before and after changes.
+
 ## Engineering principles
 
-- Implement [photograph enrichment](docs/architecture.md#photograph-enrichment) only when in approved scope. Verify the subject by stable ID and [rights per file](docs/data_sources.md#photograph-sources) before download or display. Preserve credits, keep assets under ignored `data/assets/` and use neutral placeholders for uncertain or missing matches. Never guess an identity or fabricate attribution.
+- Implement [photograph enrichment](docs/architecture.md#photograph-enrichment) only when in approved scope. Verify the subject by stable ID and [rights per file](docs/data_sources.md#photograph-sources) before download or display. Preserve credits. Keep originals under ignored `data/bronze/images/` and validated metadata and thumbnails under `data/silver/images/`. Use neutral placeholders for uncertain or missing matches. Never guess an identity or fabricate attribution.
 - For development on Linux x86-64, use `./scripts/setup_environment.sh` and the project interpreter at `.conda/cricintel/bin/python`. Run `.conda/cricintel/bin/python -I -m pytest` for the suite. Review [environment.yml](environment.yml), the [Linux lock](conda-linux-64.lock) and [SHA-256 manifest](conda-linux-64.sha256) together. Verify each new build against official channel metadata before changing pins. Do not modify base Conda or system Python.
 - Keep incremental cost at ₹0. Reuse compatible, supported tools. Defer additional infrastructure until justified and approved. Use the [native resource plan](docs/environment_setup.md#native-resource-plan). Check available memory and disk before each workload. Keep Spark spill off the memory-backed `/tmp`.
 - Build a working historical path first. Use local Spark, local Delta tables and MySQL Community for the cricket warehouse. Introduce one KRaft broker for streaming later. Use a resource-limited Airflow setup.

@@ -1,6 +1,6 @@
 # Decision log
 
-Started 19 December 2026, updated 25 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
+Started 19 December 2026, updated 26 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
 
 | ID | Status | Decision and reason | Revisit when |
 | --- | --- | --- | --- |
@@ -25,5 +25,6 @@ Started 19 December 2026, updated 25 December 2026. Decisions marked **proposed*
 | D19 | Approved design · 25 December 2026 | Complete deployment on Ubuntu at ₹0. Plotly Dash owns navigation, Apache Superset queries MySQL for historical BI and Grafana OSS monitors streams. Replace the Windows transfer with local reporting. Use FastAPI, Docker Compose and GitHub Actions. | Validate the [NGINX routing proposal](architecture.md#unified-local-website), metadata persistence, access controls and full offline interview performance in Phases 13–14. Cloud deployment is optional and requires separate approval. |
 | D20 | Applied in Phase 3A correction | Require complete bounded ZIP and HTTP streams, a single deadline and an exclusive Linux workspace lock. Schema 3A.2 distinguishes retrieval, reuse and failure. | Recheck [compatibility limits](phase3a_security.md) on Python or provider changes. Reconcile uncertain publications before restart. |
 | D21 | Applied in Phase 3B | Restrict execution to five reviewed sources. Preserve the publisher’s bounded root licence alongside the README. Publish a read-only local [inventory](data_dictionary.md#pilot-inventory) with original-name hard links, independently verified member bytes and separately counted Super Overs. | Recheck rights, pilot-specific assumptions, alias gaps and [expanded size](phase3_readiness.md#phase-3c-decision) before any expansion. Preserve prior complete sets after failure. |
+| D22 | Applied · 26 December 2026 | Use [readable Bronze keys](architecture.md#medallion-storage) over immutable acquisition files. One read-only catalogue per observation set avoids a second dataset and writable aliases. Browse by first playing year, keep original seasons and revisions. Retain descriptive module names. | Rebuild missing metadata offline after verifying originals. Check overlap, category keys and batch performance before expansion. Never replace conflicting evidence. |
 
 The [source review](data_sources.md), [environment record](environment_setup.md) and [verification record](project_progress.md) contain supporting observations.

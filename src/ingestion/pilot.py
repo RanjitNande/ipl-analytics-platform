@@ -26,11 +26,7 @@ PILOT = {
 }
 
 
-def collect(job: Downloader, selection: Iterable[str], *, execute: bool = False,
-            refresh: bool = False) -> dict[str, Record]:
-    keys = list(dict.fromkeys(selection))
-    if not keys or (refresh and not execute):
-        raise AcquisitionError("Select sources and use --execute for refresh")
+def _check_sources(job: Downloader, keys: Iterable[str]) -> None:
     # Check the entire selection before the first request, including catalogue drift.
     for key in keys:
         source = job.sources.get(key)
@@ -39,6 +35,14 @@ def collect(job: Downloader, selection: Iterable[str], *, execute: bool = False,
                 or source.provider != "cricsheet" or source.license_id != "ODC-By-1.0"
                 or source.license_url != "https://opendatacommons.org/licenses/by/1-0/"):
             raise AcquisitionError("Source outside approved pilot or catalogue changed")
+
+
+def collect(job: Downloader, selection: Iterable[str], *, execute: bool = False,
+            refresh: bool = False) -> dict[str, Record]:
+    keys = list(dict.fromkeys(selection))
+    if not keys or (refresh and not execute):
+        raise AcquisitionError("Select sources and use --execute for refresh")
+    _check_sources(job, keys)
     records = {}
     for i, key in enumerate(keys, 1):
         print(f"[{i}/{len(keys)}] {key} {job.sources[key].source_url}", flush=True)
@@ -75,7 +79,7 @@ def _verify_members(directory: Path, archive: Path, limits: ZipLimits) -> tuple[
     return members, {k: p for k, p in actual.items() if k.lower().endswith(".json")}
 
 
-def _publish(parent: Path, inputs: dict[str, Path], report: dict) -> Path:
+def _snapshot(parent: Path, inputs: dict[str, Path], report: dict, *, publish: bool) -> Path:
     # Group by observation IDs, allowing identical refreshed bytes to share inodes.
     key = hashlib.sha256(json.dumps(report["observations"], sort_keys=True).encode()).hexdigest()
     target = parent / key
@@ -89,6 +93,7 @@ def _publish(parent: Path, inputs: dict[str, Path], report: dict) -> Path:
             link = target / path_name(name)
             require(not link.is_symlink() and link.samefile(path), "Snapshot object mismatch")
     else:
+        require(publish, "Missing reconciled pilot snapshot")
         check_disk(parent, len(payload) + 65536)
         with tempfile.TemporaryDirectory(dir=parent, prefix=".pilot-") as tmp:
             stage = Path(tmp) / "snapshot"
@@ -109,19 +114,47 @@ def path_name(key: str) -> str:
     return Path(PILOT["cricsheet-" + key]).name
 
 
-def _verified_inputs(job: Downloader, records: dict[str, Record]) -> dict[str, Path]:
+def _cached_inputs(job: Downloader) -> tuple[dict[str, Record], dict[str, Path]]:
     """Reconcile IDs and content under the workspace lock before using any path."""
     root = job.workspace
     preflight(root, 65536)
-    objects = private_folder(root, "objects")
-    manifests = private_folder(root, "manifests")
+    _check_sources(job, PILOT)
+    objects = private_folder(root, "objects", create=False)
+    manifests = private_folder(root, "manifests", create=False)
+    records = {}
     inputs = {}
-    for key, record in records.items():
+    for key in PILOT:
         verified = manifest.cached(manifests, objects, job.sources[key])
-        if not verified or verified != record or not verified["local_path"]:
+        if not verified or not verified["local_path"]:
             raise AcquisitionError("Observation changed or missing")
+        records[key] = verified
         inputs[key.removeprefix("cricsheet-")] = root / verified["local_path"]
-    return inputs
+    return records, inputs
+
+
+def inspect_snapshot(job: Downloader, *, publish: dict[str, Record] | None = None) -> tuple[Path, dict]:
+    """Under worker_lock, reproduce the complete pilot. Default to verification only."""
+    root = job.workspace
+    records, inputs = _cached_inputs(job)
+    writing = publish is not None
+    require(not writing or records == publish, "Observation changed or missing")
+    archive = inputs["wpl"]
+    directory = private_folder(root, "extracted", create=False) / archive.name
+    members, files = _verify_members(directory, archive, job.limits)
+    masters, csvs = registers(inputs)
+    result = inventory(files, masters)
+    observations = {key: r["acquisition_id"] for key, r in records.items()}
+    report = dict(observations=observations, inputs=records, members=members,
+                  registers=csvs, coverage=result)
+    if writing:
+        preflight(root, len(json.dumps(report, indent=2).encode()) + 65536)
+    for path in [*inputs.values(), *(directory / member for member in members)]:
+        if writing:
+            path.chmod(0o400)
+        else:
+            require(path.stat().st_mode & 0o777 == 0o400, "Expected read-only pilot data")
+    parent = private_folder(root, "pilot", create=writing)
+    return _snapshot(parent, inputs, report, publish=writing), report
 
 
 def reconcile(job: Downloader, records: dict[str, Record]) -> Path:
@@ -129,7 +162,9 @@ def reconcile(job: Downloader, records: dict[str, Record]) -> Path:
     root = job.workspace
     require(records.keys() == PILOT.keys(), "Incomplete pilot selection")
     with worker_lock(root):
-        archive = _verified_inputs(job, records)["wpl"]
+        cached, inputs = _cached_inputs(job)
+        require(cached == records, "Observation changed or missing")
+        archive = inputs["wpl"]
         name = archive.name
         directory = private_folder(root, "extracted") / name
     # The extraction API owns its lock. Check the observations again after the gap.
@@ -138,18 +173,8 @@ def reconcile(job: Downloader, records: dict[str, Record]) -> Path:
         extract_zip(archive, name, workspace=root, limits=job.limits)
         print(f"Extraction completed in {time.monotonic() - started:.4f} s", flush=True)
     with worker_lock(root):
-        inputs = _verified_inputs(job, records)
-        private_folder(root, "extracted")
-        members, files = _verify_members(directory, archive, job.limits)
-        masters, csvs = registers(inputs)
-        result = inventory(files, masters)
-        observations = {key: r["acquisition_id"] for key, r in records.items()}
-        report = dict(observations=observations, inputs=records, members=members,
-                      registers=csvs, coverage=result)
-        preflight(root, len(json.dumps(report, indent=2).encode()) + 65536)
-        for path in [*inputs.values(), *(directory / member for member in members)]:
-            path.chmod(0o400)
-        output = _publish(private_folder(root, "pilot"), inputs, report)
+        output, report = inspect_snapshot(job, publish=records)
+        result = report["coverage"]
         print(f"Inventory {output.relative_to(root)}")
         print(f"Valid {result['valid']}/{result['json_files']}, "
               f"deliveries {result['metrics']['deliveries']}")

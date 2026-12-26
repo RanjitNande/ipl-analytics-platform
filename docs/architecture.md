@@ -38,6 +38,46 @@ The [pilot](../src/ingestion/pilot.py) checks every requested ID, URL, redirect 
 
 A directory keyed by the five observation IDs holds read-only hard links under original names and a deterministic inventory. Extraction is keyed by archive SHA-256. A new observation never overwrites a snapshot. Inspections can produce a rejection report and a failing exit status. Treat only fully reconciled sets without rejected members as accepted. Inspect abandoned `.pilot-*` directories as incomplete. Retain the last verified set after any failed refresh. Individual cached observations may have different ages, so review all five timestamps and IDs before claiming a new snapshot.
 
+## Medallion storage
+
+**Implemented locally.** The physical tree contains only the acquisition store and one metadata folder. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
+
+```text
+data/
+  acquisition/
+    objects/<sha256>
+    extracted/<archive_sha256>/
+    manifests/<acquisition_id>.json
+    pilot/<observation_set>/inventory.json
+  bronze/
+    manifests/<observation_set>.json
+```
+
+The [offline reader](../src/ingestion/bronze.py) checks the five current observations under the acquisition lock, repeats ZIP, Register and match validation and compares the exact saved inventory. Rejected matches, unresolved pilot IDs or writable source files stop the build. A [catalogue](data_dictionary.md#bronze-catalogue) maps logical match and Register names to verified original bytes. Each invocation reconstructs the mapping before trusting a stored catalogue. User input is an exact lookup key and never becomes a filesystem path.
+
+**Recovery.** Run [build](../README.md#browse-bronze-offline) again after interruption. The writer stages metadata privately, syncs it and links the complete file into place without replacing anything. Identical reruns leave the existing file untouched. Ignore abandoned `.part` files. Preserve a conflicting catalogue for investigation outside the active location under the workspace lock. Rebuild only after verifying the original snapshot. Missing or inconsistent acquisition evidence requires [acquisition recovery](#limits-and-recovery). No automatic refresh or fallback to older observations occurs. Keep earlier catalogues and inventories. The CLI serves the current reconciled set only.
+
+**Approved logical layout.** Create a destination only when needed. Today only the WPL league paths, four Register views and Bronze catalogue are exposed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records. Gold will hold business-ready datasets for MySQL, analytics and dashboards.
+
+```text
+data/
+  bronze/
+    matches/{leagues,international,domestic}/
+    players/ teams/ stadiums/ auctions/ rankings/ weather/ live/
+    images/ archives/ manifests/
+  silver/
+    matches/ innings/ overs/ deliveries/ players/ teams/ stadiums/
+    competitions/ seasons/ auctions/ weather/ images/
+  gold/
+    batting/ bowling/ fielding/ player_stats/ team_stats/ stadium_stats/
+    league_stats/ player_matchups/ scouting/ predictions/
+    auction_analysis/ squad_optimization/
+  quarantine/
+  reports/
+```
+
+Future league keys can include `ipl`, `bbl`, `psl` and `the_hundred`. Use reviewed distinct competition keys for men's and women's events, adding `_men` and `_women` for shared names. Plan international groupings by format such as `test`, `odi` and `t20i`, with category and year disambiguation. Keep archive views as references to the internal objects. Before expansion, reconcile overlaps by provider, match ID, revision and digest, retain all source references and verify once per bounded batch. The pilot rechecks all inputs per command and does not resolve cross-archive conflicts.
+
 ## First end-to-end path
 
 ```mermaid
@@ -53,7 +93,7 @@ flowchart LR
     H --> I[Reconciled SQL report]
 ```
 
-1. **Acquire and preserve.** Use verified acquisition objects and manifests for the approved Register snapshot and matches. Phase 4 will link Bronze records to these originals and their member inventory.
+1. **Acquire and preserve.** Use verified acquisition objects and manifests for the approved Register snapshot and matches. Phase 4 will formalise processing beyond the pilot catalogue.
 2. **Validate and standardize.** PySpark in local mode reads a bounded set of members. Check the JSON version before parsing, resolve IDs with the corresponding register, and preserve delivery order. Store invalid material or a pointer to its immutable source with a reason under `data/quarantine/`. Hold a match out of published totals when a scoring record is invalid.
 3. **Store clean history.** Write typed rows to local Delta tables under `data/silver/`. Delta adds a transaction log to Parquet files, allowing a reader to select a committed table version. One writer per table keeps the local setup simple. Persist the input revision and run ID. See [grain and invariants](data_dictionary.md).
 4. **Summarize.** Spark SQL groups accepted results by player, team, competition, format, season and gender as defined in the dictionary. Write only the required summaries under `data/gold/`. For the pilot, use compact run-specific CSV files with a typed schema and manifest so the loader can run after Spark exits. Reconcile keys, counts and sums with Silver before marking the run ready. Avoid a second full copy of deliveries in MySQL unless a measured query needs it.
@@ -114,7 +154,7 @@ Design one reusable Python workflow for both subjects. Run it independently of s
 
 1. **Resolve and discover (Phase 3, once approved).** Start from stable player or venue IDs. Cross-check external identifiers against the Register and the file's depicted subject. Review namesakes using team and era, or ground aliases using city, coordinates and dates. Hold ambiguous cases. Check [file permissions](data_sources.md#photograph-sources) before retrieving bytes.
 2. **Retrieve and record (Phases 3–4).** Request the smallest authorised size sufficient for display. Use approved HTTPS hosts, bounded timeouts and byte limits, per-source rate limits, caching and bounded backoff for transient errors. Honour retry instructions. Record a [download manifest](data_dictionary.md#photograph-metadata) even for misses. Skip unchanged source revisions after checking rights. Revisit missing files and retry eligible failures on later runs.
-3. **Validate and store (Phases 4–5).** Stage privately. Check detected MIME type, full decoding, dimensions and pixel limits. Reject corrupt or oversized files with a reason. Hash the downloaded bytes with SHA-256 and reuse an existing file for an exact duplicate, preserving separate credits. Publish validated files atomically under `data/assets/players/` or `data/assets/venues/`. Use generated paths. Consider Pillow only after dependency approval for validation and aspect-preserving thumbnails in `data/assets/thumbnails/`.
+3. **Validate and store (Phases 4–5).** Stage privately. Check detected MIME type, full decoding, dimensions and pixel limits. Reject corrupt or oversized files with a reason. Hash the downloaded bytes with SHA-256 and reuse an existing file for an exact duplicate, preserving separate credits. Publish originals atomically under `data/bronze/images/`. Name player files `players/<name>_<player_id>_<image_id>_r<revision>.<ext>` and stadium views `stadiums/<name>_<venue_id>/<view>_<image_id>_r<revision>.<ext>`. Use verified IDs, safe names, detected formats and a digest when no revision is supplied. Support exterior, interior, ground and aerial views. Reserve `teams/`, `leagues/`, `flags/` and `trophies/` for separately authorised assets. Put validated metadata and optimised thumbnails in `data/silver/images/`. Consider Pillow only after approval.
 4. **Publish metadata (Phase 6).** Reconcile the verified ID links, file paths, source revisions and credits in MySQL. Use the existing 55 GiB project budget and retain at least 20 GiB free. Count temporary files and thumbnails in projections. Defer downloads that would exceed either limit.
 5. **Display (Phases 12–13).** Serve approved thumbnails by ID with attribution and alt text. Start with a 160 px longest edge for cards and 480 px for profiles. Show a neutral placeholder on failure. On corrections, missing files or lost permission, suppress affected links and invalidate cached views until reverified. Follow retention obligations. Serve approved images locally during offline demonstrations.
 

@@ -6,6 +6,8 @@ Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The
 
 On 25 December 2026 the [downloads catalogue](https://cricsheet.org/downloads/) and [Register](https://cricsheet.org/register/) contained all five configured URLs. Direct HEAD and successful GET responses returned 200 for [WPL JSON](https://cricsheet.org/downloads/wpl_json.zip), [people](https://cricsheet.org/register/people.csv), [names](https://cricsheet.org/register/names.csv), [venues](https://cricsheet.org/register/venues.csv) and [venue names](https://cricsheet.org/register/venue_names.csv). No trusted provider SHA-256 was supplied. The [licensing page](https://cricsheet.org/licensing/), [ODC-By 1.0 terms](https://opendatacommons.org/licenses/by/1-0/) and enclosed README and licence support this use with the notices below. See [measured sizes, mapping gaps and hashes](phase3b_acceptance.md). No other competition or global archive was retrieved.
 
+The [Bronze catalogue](../README.md#browse-bronze-offline) presents `people.csv` as `players/players.csv`, `names.csv` as `players/player_names.csv`, `venues.csv` as `stadiums/stadiums.csv` and `venue_names.csv` as `stadiums/stadium_names.csv`. All rows remain unchanged, including non-playing people and grounds of every type. Match names point to members of `wpl_json.zip`. Use the linked inventory and acquisition manifests for the original names, exact URLs, source observations and rights. Keep README.txt and LICENSE.txt with the evidence.
+
 ## Historical inputs selected for the pilot
 
 | Source | Coverage and reliability | Format, extraction and cadence | Cost and permission |

@@ -17,6 +17,8 @@ The flagship deliverable is a scouting and squad selection system backed by glob
 - Prefer Cricsheet JSON and the Register. Consult the [source review](docs/data_sources.md) before acquiring, retaining, transforming, exporting or publishing anything. Preserve owner, notices, licence, attribution, retrieval time, version and checksum. A public page or external ID grants no automatic reuse rights. Omit unnecessary personal details. Keep unknowns distinct from zeros. Never infer tracking signals from scores.
 - Support a common event contract for authorised live updates and separate historical replay. Include scorecards, match and innings state, deliveries, wickets, targets, corrections and results when supplied. Label mode, source, observation time, freshness and gaps through every layer. Only claim live service with measured latency and explicit rights. Never turn snapshots into invented deliveries.
 
+Future authorised enrichment includes player biographies, nationality, playing styles and team history, ground locations, coordinates, capacity and history, teams, squads, rankings, auctions, contracts, weather, geography and advanced tracking where available. Include authorised team and league visuals. Verify each source and get implementation approval before acquisition.
+
 ## Worldwide photographs
 
 Seek maximum verified photographic coverage at ₹0 for every player and cricket venue represented in the acquired data. Include international, domestic, franchise and associate cricket worldwide, women and men, active, retired and historical players, and current, renamed and historical grounds. Support multiple authorised photos per subject, including exterior, interior, playing surface and aerial venue views. Track gaps without promising complete coverage.
@@ -53,6 +55,12 @@ Rank emerging talent separately using transparent statistics, sample size, impro
 
 Use dated evidence, chronological validation, reproducible baselines and only information available at decision time. Record model versions, missing-data policy, evaluation windows and explanations. Keep predictions separate from observed and calculated statistics.
 
+## Naming conventions
+
+Use short lowercase folder names and descriptive `snake_case` modules, functions, variables, configuration filenames and documentation. Use `PascalCase` classes, `UPPER_CASE` constants and `test_<module>.py`. Prefer `validate_match`, `total_matches` and `MatchDownloader` over unexplained abbreviations. Name SQL tables for what one row represents, as in `dim_player` and `fact_delivery`. Use clear columns like `player_id` and `match_date`. Give dashboard components descriptive IDs such as `player_comparison` and plain visible titles such as “Player comparison”. Keep established tooling, library conventions, provider IDs, abbreviations and system-generated names intact.
+
+Keep **Bronze → Silver → Gold → MySQL → analytics and dashboards**. Use the exact [layer names and logical layout](docs/architecture.md#medallion-storage). Keep internal storage immutable and expose short paths through verified mappings. Use the first playing date and provider match ID for display, stable IDs and revisions for identity, and the [image naming rules](docs/architecture.md#photograph-enrichment) for future assets.
+
 ## Delivery map
 
 Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#development-roadmap). The sequence is requirements (1), environment (2), acquisition (3), Bronze (4), Silver (5), Gold and MySQL (6), streaming (7), Airflow (8), analytics (9), models (10), optimisation (11), API (12), unified dashboards (13), local Linux integration and deployment (14), handover and interviews (15).
@@ -61,8 +69,10 @@ Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#develop
 | --- | --- |
 | Root, `scripts/`, `tests/`, `docs/` | Working rules, brief, setup pins, Linux lock, commands, tests and evidence. Add scoped requirements, example configuration and Compose files only with their consumers. |
 | `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe configuration, ingestion, streaming, ETL, data quality, analytics, ML, optimisation, utilities, warehouse SQL and workflows. |
-| `api/`, `dashboard/`, `grafana/`, `superset/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
-| Ignored local storage | `data/{bronze,silver,gold,quarantine}/`, models, exports, logs, checkpoints, scratch, environments, credentials, databases and recovery artifacts. Never commit raw data or generated private outputs. |
+| `api/`, `dashboard/`, `grafana/`, `superset/`, `nginx/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
+| Ignored local storage | `data/{acquisition,bronze,silver,gold,quarantine,reports}/`, `models/`, `logs/`, `artifacts/`, exports, checkpoints, scratch, environments, credentials and databases. Never commit raw data or generated private outputs. |
+
+Only `src/ingestion/` is implemented under `src/`. Add `streaming/`, `cleaning/`, `validation/`, `analytics/`, `ml/`, `optimization/` and `utils/` as needed. Retain the root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Defer `docker-compose.yml`, `.env.example`, CI, service and other unused folders until their approved phase.
 
 ## Operating boundaries and risks
 
