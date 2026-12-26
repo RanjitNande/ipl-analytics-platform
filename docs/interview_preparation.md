@@ -28,7 +28,7 @@ A small ZIP can be read in Python. It gives us a cheap way to check cricket rule
 
 ## How do readable names preserve evidence?
 
-I can [open a match by teams, date and ID](../README.md#browse-bronze-offline). A small catalogue maps that name to the verified JSON member and its revision. I can trace the original ZIP and rights through the inventory. Rebuilding the catalogue leaves the same bytes and checksums in place.
+I can [open a match by teams, date and ID](../README.md#browse-bronze-offline) directly in VS Code. The file is a read-only pilot copy. A small catalogue maps that name to the verified JSON member and its revision. I can trace the original ZIP and rights through the inventory. Rebuilding the catalogue leaves the same bytes and checksums in place.
 
 ## Why keep Bronze, Silver, Gold and MySQL?
 

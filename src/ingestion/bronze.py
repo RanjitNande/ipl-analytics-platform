@@ -1,9 +1,10 @@
-"""Offline logical paths over the verified pilot. Never open a user-supplied path."""
+"""Offline catalogue and independent, read-only copies of the verified pilot."""
 
 import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
 import unicodedata
 from pathlib import Path
@@ -11,7 +12,7 @@ from pathlib import Path
 from .download import Downloader
 from .inventory import require
 from .pilot import inspect_snapshot, path_name
-from .storage import check_disk, preflight, worker_lock
+from .storage import CHUNK, check_disk, preflight, worker_lock
 
 REGISTERS = {
     "people": "players/players.csv",
@@ -125,3 +126,85 @@ def read_dataset(job: Downloader, name: str) -> bytes:
         content = (job.workspace / entry["path"]).read_bytes()
         require(hashlib.sha256(content).hexdigest() == entry["sha256"], "Bronze source changed")
         return content
+
+
+def _check_folder(folder: Path, device: int) -> None:
+    info = folder.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_dev == device
+            and info.st_uid == os.getuid() and not info.st_mode & 0o077,
+            "Unsafe Bronze destination directory")
+
+
+def _missing_copies(root: Path, entries: dict[str, dict]) -> dict[Path, dict]:
+    """Check the entire destination tree before writing, including stale revisions."""
+    bronze = root / "data/bronze"
+    targets = {root / name: entry for name, entry in entries.items()}
+    folders = set()
+    for target in targets:
+        require(bronze in target.parent.parents and ".." not in target.parts, "Unsafe Bronze path")
+        for parent in target.parents:
+            if parent == bronze:
+                break
+            folders.add(parent)
+
+    device = bronze.stat().st_dev
+    for folder in sorted(folders):
+        if not os.path.lexists(folder):
+            continue
+        _check_folder(folder, device)
+        require(all(child in folders or child in targets for child in folder.iterdir()),
+                "Unexpected Bronze file or directory. Inspect before continuing")
+
+    missing = {}
+    for target, entry in targets.items():
+        if not os.path.lexists(target):
+            missing[target] = entry
+            continue
+        info = target.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_dev == device
+                and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o400,
+                f"Unsafe Bronze copy: {target.name}")
+        require(info.st_size == (root / entry["path"]).stat().st_size,
+                f"Bronze size mismatch: {target.name}")
+        with target.open("rb") as saved:
+            require(hashlib.file_digest(saved, "sha256").hexdigest() == entry["sha256"],
+                    f"Bronze checksum mismatch: {target.name}")
+    return missing
+
+
+def _publish_copy(source: Path, target: Path, digest: str, bronze: Path) -> None:
+    """Link only the staged copy into place. Never link an acquisition inode."""
+    check_disk(bronze, source.stat().st_size + CHUNK)
+    folder = bronze
+    for part in target.parent.relative_to(bronze).parts:
+        folder /= part
+        if not os.path.lexists(folder):
+            folder.mkdir(mode=0o700)
+        _check_folder(folder, bronze.stat().st_dev)
+    with tempfile.NamedTemporaryFile(dir=bronze, suffix=".part") as stage:
+        with source.open("rb") as original:
+            while block := original.read(CHUNK):
+                stage.write(block)
+        stage.flush()
+        os.fchmod(stage.fileno(), 0o400)
+        os.fsync(stage.fileno())
+        stage.seek(0)
+        require(hashlib.file_digest(stage.file, "sha256").hexdigest() == digest,
+                "Bronze staging checksum mismatch")
+        os.link(stage.name, target)
+
+
+def verify_files(job: Downloader, *, materialize: bool = False) -> int:
+    """Verify physical files and optionally publish missing copies without replacement."""
+    root = job.workspace
+    with worker_lock(root):
+        entries = _catalogue(job, False)
+        missing = _missing_copies(root, entries)
+        if missing:
+            require(materialize, "Missing Bronze files. Run materialize")
+            required = sum((root / entry["path"]).stat().st_size + CHUNK for entry in missing.values())
+            preflight(root, required)
+            for target, entry in missing.items():
+                _publish_copy(root / entry["path"], target, entry["sha256"], root / "data/bronze")
+            require(not _missing_copies(root, entries), "Incomplete Bronze publication")
+        return len(entries)

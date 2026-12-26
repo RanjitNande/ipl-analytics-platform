@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.bronze import WPL_ALIASES, catalogue, match_path, read_dataset
+from ingestion.bronze import WPL_ALIASES, catalogue, match_path, read_dataset, verify_files
 from ingestion.download import Downloader
 from ingestion.pilot import PILOT, collect, reconcile
 from ingestion.sources import ROOT, AcquisitionError
@@ -205,3 +205,140 @@ def test_ignore_bronze() -> None:
     result = subprocess.run(["git", "check-ignore", "--no-index", *paths], cwd=ROOT,
                             check=True, text=True, capture_output=True)
     assert result.stdout.splitlines() == paths
+
+
+@pytest.fixture
+def entries(worker: Downloader, snapshot: Path) -> dict:
+    return catalogue(worker, build=True)
+
+
+def test_materialize_and_verify(worker: Downloader, entries: dict, net: Network) -> None:
+    root = worker.workspace
+    before = originals(root)
+    with pytest.raises(AcquisitionError, match="Missing"):
+        verify_files(worker)
+    assert not (root / MATCH).parent.exists()
+    assert verify_files(worker, materialize=True) == len(entries) == 5
+    stats = {}
+    for name, entry in entries.items():
+        path = root / name
+        assert not path.is_symlink() and path.stat().st_nlink == 1
+        assert path.stat().st_mode & 0o777 == 0o400
+        assert path.read_bytes() == (root / entry["path"]).read_bytes()
+        stats[name] = (path.stat().st_ino, path.stat().st_mtime_ns)
+    assert verify_files(worker) == verify_files(worker, materialize=True) == 5
+    for name, saved in stats.items():
+        info = (root / name).stat()
+        assert (info.st_ino, info.st_mtime_ns) == saved
+    assert originals(root) == before and len(net.requests) == 5
+
+
+def test_detect_and_regenerate_copy(worker: Downloader, entries: dict) -> None:
+    verify_files(worker, materialize=True)
+    path = worker.workspace / MATCH
+    original = path.read_bytes()
+    path.chmod(0o600)
+    path.write_bytes(b"!" + original[1:])
+    path.chmod(0o400)
+    for publish in (False, True):
+        with pytest.raises(AcquisitionError, match="checksum mismatch"):
+            verify_files(worker, materialize=publish)
+    assert read_dataset(worker, MATCH) == original
+    isolated = path.rename(worker.workspace / "damaged.json")
+    assert verify_files(worker, materialize=True) == 5
+    assert path.read_bytes() == original and isolated.read_bytes() != original
+
+
+@pytest.mark.parametrize("collision", ["symlink", "hardlink", "directory", "extra", "unrelated"])
+def test_copy_collisions_stop_before_writes(worker: Downloader, entries: dict, collision: str) -> None:
+    root = worker.workspace
+    path = root / PLAYERS
+    source = root / entries[PLAYERS]["path"]
+    if collision == "directory":
+        path.parent.symlink_to(root)
+    else:
+        path.parent.mkdir(mode=0o700)
+        if collision == "symlink":
+            path.symlink_to(source)
+        elif collision == "hardlink":
+            os.link(source, path)
+        else:
+            if collision == "extra":
+                path = path.with_name("notes.txt")
+            path.write_bytes(b"user file")
+    before = originals(root)
+    with pytest.raises(AcquisitionError):
+        verify_files(worker, materialize=True)
+    assert originals(root) == before and not (root / MATCH).exists()
+    if collision in ("unrelated", "extra"):
+        assert path.read_bytes() == b"user file"
+
+
+def test_copy_restart(worker: Downloader, entries: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    link = os.link
+    published = []
+
+    def interrupted(stage: str, target: Path) -> None:
+        if published:
+            raise KeyboardInterrupt
+        link(stage, target)
+        published.append(target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "link", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            verify_files(worker, materialize=True)
+    first, = published
+    assert not list((worker.workspace / "data/bronze").glob("*.part"))
+    inode = first.stat().st_ino
+    with pytest.raises(AcquisitionError, match="Missing"):
+        verify_files(worker)
+    assert verify_files(worker, materialize=True) == 5 and first.stat().st_ino == inode
+
+
+def test_late_collision_preserves_destination(worker: Downloader, entries: dict,
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    link = os.link
+
+    def collision(stage: str, target: Path) -> None:
+        target.write_bytes(b"user file")
+        link(stage, target)
+
+    monkeypatch.setattr(os, "link", collision)
+    with pytest.raises(FileExistsError):
+        verify_files(worker, materialize=True)
+    assert (worker.workspace / PLAYERS).read_bytes() == b"user file"
+
+
+def test_source_corruption_never_falls_back_to_copy(worker: Downloader, entries: dict) -> None:
+    verify_files(worker, materialize=True)
+    source = worker.workspace / entries[MATCH]["path"]
+    source.chmod(0o600)
+    source.write_bytes(b"damaged")
+    source.chmod(0o400)
+    with pytest.raises(AcquisitionError, match="Extracted size mismatch"):
+        verify_files(worker, materialize=True)
+    assert json.loads((worker.workspace / MATCH).read_bytes()) == example()
+
+
+def test_copy_rejects_stale_revision(worker: Downloader, entries: dict, net: Network) -> None:
+    verify_files(worker, materialize=True)
+    net.queue.extend(bodies(csvs(worker.workspace), revision=2))
+    reconcile(worker, collect(worker, PILOT, execute=True, refresh=True))
+    catalogue(worker, build=True)
+    with pytest.raises(AcquisitionError, match="checksum mismatch"):
+        verify_files(worker, materialize=True)
+    assert json.loads((worker.workspace / MATCH).read_bytes())["meta"]["revision"] == 1
+    assert json.loads(read_dataset(worker, MATCH))["meta"]["revision"] == 2
+
+
+def test_copy_requires_lock_and_headroom(worker: Downloader, entries: dict,
+                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    from ingestion import storage
+
+    with worker_lock(worker.workspace), pytest.raises(AcquisitionError, match="busy"):
+        verify_files(worker, materialize=True)
+    monkeypatch.setattr(storage, "BUDGET", 250000)
+    with pytest.raises(AcquisitionError, match="budget"):
+        verify_files(worker, materialize=True)
+    assert not (worker.workspace / PLAYERS).exists()

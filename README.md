@@ -63,18 +63,22 @@ A full run prints the ignored inventory path. Inspect rejection and unresolved-I
 
 ## Browse Bronze offline
 
-With the reconciled pilot already on disk, run the [Bronze command](scripts/bronze.py) from the checkout. It never downloads missing files.
+Open the CricIntel folder in VS Code. In Explorer, expand `data → bronze → matches → leagues → wpl`, choose a year and click a JSON file. Open `players` or `stadiums` under `bronze` for the CSVs. The same files open directly in Ubuntu Files. No command is required to browse them. If Explorer hides ignored files, use **File → Open File** to select a path directly.
+
+These 92 read-only files are local presentation copies. Git excludes them. The original evidence remains under `data/acquisition/`. On a checkout with the reconciled pilot already present, the optional [Bronze command](scripts/bronze.py) works entirely offline.
 
 ```bash
 .conda/cricintel/bin/python -I scripts/bronze.py build
+.conda/cricintel/bin/python -I scripts/bronze.py materialize
+.conda/cricintel/bin/python -I scripts/bronze.py verify
 .conda/cricintel/bin/python -I scripts/bronze.py list
 .conda/cricintel/bin/python -I scripts/bronze.py read data/bronze/matches/leagues/wpl/2023/delhi_capitals_vs_gujarat_giants_2023-03-11_1358937.json
 .conda/cricintel/bin/python -I scripts/bronze.py read data/bronze/players/players.csv
 ```
 
-Use an exact path from `list` with `read` to stream the original bytes to standard output. These are **logical paths** in one ignored catalogue under `data/bronze/manifests/`. Use the command to open them. No second dataset tree is created.
+`build` checks or creates the catalogue in `data/bronze/manifests/`. `materialize` creates missing files and checks the complete set. `verify` checks without writing. Both stop on conflicts. Follow the recovery steps below before retrying. `list` and `read` use the catalogue and verified sources independently of the copies.
 
-- `data/bronze/matches/leagues/wpl/` contains 22 entries in each playing year from 2023 through 2026. Split-season labels remain in the inventory.
+- `data/bronze/matches/leagues/wpl/` contains 22 JSON files in each playing year from 2023 through 2026. Split-season labels remain in the inventory.
 - `data/bronze/players/players.csv` and `data/bronze/players/player_names.csv` expose the full People Register and its aliases. The master includes officials.
 - `data/bronze/stadiums/stadiums.csv` and `data/bronze/stadiums/stadium_names.csv` expose venues and their aliases.
 

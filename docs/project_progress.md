@@ -1,6 +1,15 @@
 # Project progress
 
-**26 December 2026 · Phase 3B published at `f815067`. Bronze catalogue verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+**26 December 2026 · Phase 3B published at `f815067`. Physical Bronze files verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+
+## Physical Bronze verification
+
+Starting at local `dcc9ab1` with GitHub `main` at `f815067`, [D23](decision_log.md) adds direct [Explorer access](../README.md#browse-bronze-offline). The catalogue and acquisition paths are unchanged. Presentation copies are excluded from Git and remain independent of the sources.
+
+- **Integrity.** Before and after, SHA-256 and filesystem checks matched the 108 acquisition files and the existing catalogue. Rechecked five objects, seven manifest outcomes, 90 ZIP members and cached reconciliation with HTTP blocked. Independent ZIP, JSON and CSV reads reproduced all 11 counts below. All 88 JSON files (22 per playing year) and four CSVs matched their originals byte for byte. Each is a separate read-only inode.
+- **Resources.** Using the project interpreter, `scripts/bronze.py materialize` took 0.75 s at 77% CPU with 29,316 KiB peak RSS. The 0.46 s repeat preserved all file inodes and modification times. `scripts/bronze.py verify` passed. Payload bytes totalled 8,807,847. `du -sB1 data` grew from 9,629,696 to 18,653,184 bytes, adding 8.61 MiB allocated. Free disk was 92.09 GiB and available RAM 4.35 GiB afterward. Cost stayed ₹0.
+- **Tests and recovery.** `CRICINTEL_TEST_HTTPS=1 .conda/cricintel/bin/python -I -m pytest -q` passed 223 tests in 3.65 s with no failures or skips, including all 211 previous tests. Lock integrity and `pip check` passed. Synthetic tests covered source and copy corruption, isolation and regeneration, interrupted publication, stale revisions, competing workers, storage limits and collisions before and during publication.
+- **Limits.** Verification is explicit. A partial run can leave completed files. [Recovery](architecture.md#medallion-storage) preserves conflicting files before retrying. No additional retrieval, Phase 3C.1 work or publication occurred.
 
 ## Bronze naming and storage review
 

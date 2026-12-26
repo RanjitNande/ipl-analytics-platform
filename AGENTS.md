@@ -47,7 +47,7 @@ Complete each check before closing a phase. Record evidence or explain why a che
 
 - Follow the [naming conventions](PROJECT_CONTEXT.md#naming-conventions) and [Medallion layout](docs/architecture.md#medallion-storage). Create only what the approved work uses. Preserve existing meaningful names, provider identifiers and generated filenames.
 - Keep `data/bronze/` for original evidence, `data/silver/` for validated standardised data and `data/gold/` for business summaries, followed by MySQL and analytics. Never rename Spark parts or Delta logs.
-- Use the [offline catalogue](README.md#browse-bronze-offline) for readable pilot access. Preserve `data/acquisition/` and every manifest path. Never substitute display names for identities or create writable aliases to original bytes. Verify hashes, counts, repeatability, recovery, ignores and resource limits before and after changes.
+- Keep [physical pilot files](README.md#browse-bronze-offline) directly browsable. The catalogue maps names to authoritative inputs under `data/acquisition/`. Verify copies against these inputs, never trust a presentation copy for acquisition or recovery, and never overwrite conflicts. Preserve every manifest path. Avoid a second permanent extraction during expansion. Never substitute display names for identities or create writable aliases to original bytes. Verify hashes, counts, repeatability, recovery, ignores and resource limits before and after changes.
 
 ## Engineering principles
 

@@ -40,7 +40,7 @@ A directory keyed by the five observation IDs holds read-only hard links under o
 
 ## Medallion storage
 
-**Implemented locally.** The physical tree contains only the acquisition store and one metadata folder. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
+**Implemented locally.** The acquisition store is authoritative. Bronze adds a catalogue and 92 independent read-only files for direct inspection. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
 
 ```text
 data/
@@ -51,13 +51,22 @@ data/
     pilot/<observation_set>/inventory.json
   bronze/
     manifests/<observation_set>.json
+    matches/leagues/wpl/{2023,2024,2025,2026}/  (22 JSON files each)
+    players/{players.csv,player_names.csv}
+    stadiums/{stadiums.csv,stadium_names.csv}
 ```
 
 The [offline reader](../src/ingestion/bronze.py) checks the five current observations under the acquisition lock, repeats ZIP, Register and match validation and compares the exact saved inventory. Rejected matches, unresolved pilot IDs or writable source files stop the build. A [catalogue](data_dictionary.md#bronze-catalogue) maps logical match and Register names to verified original bytes. Each invocation reconstructs the mapping before trusting a stored catalogue. User input is an exact lookup key and never becomes a filesystem path.
 
-**Recovery.** Run [build](../README.md#browse-bronze-offline) again after interruption. The writer stages metadata privately, syncs it and links the complete file into place without replacing anything. Identical reruns leave the existing file untouched. Ignore abandoned `.part` files. Preserve a conflicting catalogue for investigation outside the active location under the workspace lock. Rebuild only after verifying the original snapshot. Missing or inconsistent acquisition evidence requires [acquisition recovery](#limits-and-recovery). No automatic refresh or fallback to older observations occurs. Keep earlier catalogues and inventories. The CLI serves the current reconciled set only.
+**Pilot copies.** Under the same worker lock, `materialize` checks all existing destinations before writing, budgets missing bytes plus overhead, stages each copy privately and verifies its SHA-256 after syncing. Atomic publication links the staged copy to a vacant name and drops the temporary name. The finished files are owner-read-only with one link each. No link points to a source inode. Publication is atomic per file. Only a successful full verification establishes a complete set. Direct browsing does not check freshness or integrity.
 
-**Approved logical layout.** Create a destination only when needed. Today only the WPL league paths, four Register views and Bronze catalogue are exposed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records. Gold will hold business-ready datasets for MySQL, analytics and dashboards.
+**Copy recovery.** After interruption, run `materialize` again, then `verify`. Existing good copies are reused. For a mismatch, unexpected file, stale revision or unsafe link, stop writers and inspect the reported path. Preserve conflicting items separately in a private ignored location outside the managed folders before regenerating missing copies. Never edit the originals, follow a suspect link or clear the tree. A forced stop can leave a private `.part` file. If it still shares a copy's inode, isolate the conflicting copy too. Resolve revision changes against the inventory before accepting a new set.
+
+**Catalogue recovery.** Run [build](../README.md#browse-bronze-offline) again after interruption. The writer stages metadata privately, syncs it and links the complete file into place without replacing anything. Identical reruns leave the existing file untouched. Ignore abandoned `.part` files. Preserve a conflicting catalogue for investigation outside the active location under the workspace lock. Rebuild only after verifying the original snapshot. Missing or inconsistent acquisition evidence requires [acquisition recovery](#limits-and-recovery). No automatic refresh or fallback to older observations occurs. Keep earlier catalogues and inventories. The CLI serves the current reconciled set only.
+
+**Expansion design for Phase 3C and Phase 4.** Retain immutable compressed archives, notices and per-observation manifests. Validate bounded member streams in private staging, reconcile provider ID, revision and digest across archive memberships, then publish one verified extraction per distinct member version directly under readable Bronze names. Reference that file from every matching catalogue entry. Keep conflicting revisions separate for review and recover from verified archives. Avoid a second persistent extraction tree. Keep the pilot and existing manifest paths intact.
+
+**Approved logical layout.** Create a destination only when needed. Today only the WPL league paths, four Register files and Bronze catalogue are exposed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records. Gold will hold business-ready datasets for MySQL, analytics and dashboards.
 
 ```text
 data/
