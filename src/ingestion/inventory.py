@@ -38,24 +38,34 @@ def identifier(value: object) -> str:
 def registers(paths: dict[str, Path]) -> tuple[dict[str, set[str]], dict]:
     masters: dict[str, set[str]] = {}
     summary = {}
-    for name, header in HEADERS.items():
+    for name, baseline in HEADERS.items():
         seen = set()
+        identities = {}
         counts: Counter[str] = Counter()
-        alias = header == ALIASES
+        alias = baseline == ALIASES
         parent = "people" if name == "names" else "venues"
         try:
             with paths[name].open(encoding="utf-8-sig", newline="") as stream:
                 rows = csv.reader(stream, strict=True)
-                require(tuple(next(rows, [])) == header, "Unexpected Register header")
+                header = next(rows, [])
+                required = ALIASES if alias else MASTER
+                require(len(header) == len(set(header)) and set(required) <= set(header)
+                        and all(col.strip() and col.isprintable() for col in header),
+                        "Unexpected Register header")
+                positions = [header.index(key) for key in required]
                 for row in rows:
                     require(len(row) == len(header) and not any("\0" in s for s in row),
                             "Malformed Register row")
-                    ident = identifier(row[0])
-                    require(row[1].strip() and (alias or row[2].strip()), "Missing name")
-                    key = (ident, row[1] if alias else "")
+                    fields = [row[i] for i in positions]
+                    ident = identifier(fields[0])
+                    require(all(value.strip() for value in fields[1:]), "Missing name")
+                    key = (ident, fields[1] if alias else "")
                     require(key not in seen, "Duplicate master ID or alias pair")
                     if alias:
                         require(ident in masters[parent], "Unresolved alias reference")
+                    else:
+                        require(identities.setdefault(fields[2], ident) == ident,
+                                "Conflicting Register identity")
                     seen.add(key)
                     counts[ident] += 1
         except (UnicodeError, csv.Error):

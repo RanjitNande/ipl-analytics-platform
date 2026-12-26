@@ -1,5 +1,7 @@
 # Global coverage targets and catalogue evidence
 
+**26 December 2026 · [Multi-format pilot](phase3c1_acceptance.md).** The [official listing](https://cricsheet.org/downloads/) showed 23,661 released matches (4,816 women and 18,845 men), with 388 withheld. We verified 618 distinct local matches (277 women and 341 men). See the [complete year plan and overlapping views](phase3c2_plan.md) for the 26 years, six format groups, 41 club competitions and four events reviewed. These are planning views over overlapping data. Earlier figures below are dated observations.
+
 **25 December 2026 · [Measured WPL pilot](phase3b_acceptance.md).** The [catalogue](https://cricsheet.org/downloads/) listed 23,661 released matches, up 15 from the earlier listing. Only the 88 WPL records were acquired. All four observed seasons had 22 matches. No inference about completeness outside this archive follows. The historical matrix below preserves its observation date.
 
 **Public catalogue snapshot · 20 December 2026.** These are Cricsheet listings, not acquired records or verified season totals. No match or register file was downloaded. [Downloads](https://cricsheet.org/downloads/) lists **23,646** matches, including **4,813 women’s** and **18,833 men’s**. It separately identifies **388 withheld** involving Afghanistan or the Afghanistan Premier League. Respect the exclusion. The [coverage periods](https://cricsheet.org/coverage/) describe the provider's scope. [Missing fixtures](https://cricsheet.org/missing/) cover only selected types and periods.

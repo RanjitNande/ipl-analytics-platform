@@ -27,7 +27,7 @@ Only successful or verified reuse records can feed later inspection. Map provide
 
 Identify each event within a member version by match ID and zero-based innings, over and delivery array positions. Preserve the source `actual_delivery` string. A wide or no-ball repeats the label on the following delivery. Count each attempted delivery once, exclude wides and no-balls from derived legal totals, verify label progression and six legal balls per completed nonfinal over. Hold miscounts for review. These are recorded-data calculations with no inference about unseen dead balls. Sum delivery runs separately from innings penalties. Compare a chase with the preceding score in its own regulation or Super Over pair, including only pre/post innings adjustments beyond delivery runs. Preserve supplied targets. Flag unexpected adjustments for review. Reject additional attempts after six legal balls pending review. Count all wicket entries, including retirements, without assigning bowler credit. See [delivery format](https://cricsheet.org/format/json/) and [MCC Law 17](https://www.lords.org/getattachment/8c96a135-beff-4a46-b5c6-2a02a7245386/Laws-of-Cricket-2017-Code-4th-Edition-%282026#page=50).
 
-The [validator](../src/ingestion/inventory.py) pins observed CSV column order. Masters start with `identifier`, `name`, `unique_name`. People has 19 external key columns and venues two. Empty external keys are allowed. Alias files use identifier plus name as a pair. IDs are eight lowercase hexadecimal characters, retaining leading zeros. Map rosters and venues through the match registry to Register master IDs. Divide distinct matched IDs by distinct referenced IDs separately for roster players, broader participants and venues. Preserve unresolved IDs separately. Count fields at their containing object grain and retain unknown keys in the original.
+The [validator](../src/ingestion/inventory.py) finds required CSV fields by name and records the actual ordered header. Masters require `identifier`, `name`, `unique_name`. Aliases require `identifier`, `name`. Reject duplicate or missing headers, invalid IDs, inconsistent row widths, repeated master IDs, conflicting unique names, repeated alias pairs and dangling references. Extra columns remain in the original. The pilot People file has 19 external key columns and venues two. Empty external keys are allowed. Alias files use identifier plus name as a pair. IDs are eight lowercase hexadecimal characters, retaining leading zeros. Map rosters and venues through the match registry to Register master IDs. Divide distinct matched IDs by distinct referenced IDs separately for roster players, broader participants and venues. Preserve unresolved IDs separately. Count fields at their containing object grain and retain unknown keys in the original.
 
 ## Bronze catalogue
 
@@ -36,6 +36,25 @@ One read-only JSON catalogue per observation set under `data/bronze/manifests/`.
 For the pilot, the catalogue key also names a real, read-only presentation file relative to the checkout. The value's `path` still points to the verified acquisition file. Compare both byte length and SHA-256. Only the original contributes to acquisition counts.
 
 Use `matches/leagues/<competition>/<year>/<team1>_vs_<team2>_<YYYY-MM-DD>_<match_id>.json` below `data/bronze/`. Preserve inventory team ordering by source label. Both reviewed WPL Royal Challengers labels display as `rcb`. Lowercase and separate words with underscores. Reject unsafe, empty, ambiguous or overlong names. Use the first playing date for multi-day matches and preserve all dates and the source season. Same-day matches retain distinct provider IDs. A name implies neither batting order nor identity. Reject repeated IDs within the pilot. Keep revisions separate by observation set.
+
+## History inventory
+
+One immutable `data/bronze/manifests/history_v2_<key>.json` per verified input set. The key hashes sorted acquisition IDs. `registers` links the four current Register observations. `archives` maps each archive observation to its source ID, object SHA-256, expanded bytes, JSON member count and notice digests. Join the observation ID to its [acquisition manifest](#acquisition-manifest) for rights, timestamp, original URL, object path and size. The pre-correction unversioned history report is retained for diagnosis only. Use the exact path printed by `--verify`.
+
+Within `provider`, `matches` keys are provider filename stems as text. Each `versions` key is a member SHA-256. Its `members` pairs list every observation ID and original relative filename. Preserve schema, revision, original season, ordered dates, sorted team labels, event, gender, team type, match type, schedule, balls per over, roster IDs, venue ID, unresolved IDs, warnings, counts and readable path when available. A missing path leaves the original recoverable by archive and member. Invalid IDs enter review only.
+
+Select by provider and match ID. Identical bytes share one version. A unique highest positive revision wins regardless of retrieval order or schema version, provided it is readable. Hold the entire match if any revision has competing hashes or if multiple versions lack comparable revision evidence. Do not fall back to an older valid version when the newest is ineligible. A null `canonical` digest excludes the match. Resolve conflicts from the evidence before downstream use.
+
+| Status | Meaning and eligibility |
+| --- | --- |
+| `valid` | Supported structure. Canonical version eligible for inventory counts. |
+| `valid_with_warnings` | Count recorded events, retain caveats and review affected identities or scoring before analytics. |
+| `unsupported` | Unreviewed format, schema or category. Preserve by archive reference and exclude. |
+| `structurally_invalid` | Malformed JSON, missing essential structure or failed invariant. Preserve reason and exclude. |
+| `conflicting_revision` | Ambiguous selection across versions. Retain all memberships and withhold the logical match. |
+| `quarantined` | Missing revision, unsafe display name, invalid member ID or over the 2 MiB per-JSON parsing allowance. Hold by reference for review. |
+
+The internal delivery key is `cricsheet:<match_id>:<revision>:<innings_index>:<over_index>:<event_index>`. The three zero-based positions come from array order. Use [delivery_ids](../src/ingestion/formats.py) on the selected version's nested `event_counts` (attempts per over in each innings). Do not use decimal ball labels as keys. A recorded delivery is one array entry. Derive legal balls by excluding wide and no-ball events. Wicket entries include non-bowler events. Sum delivery runs separately from pre/post innings penalties. Include tiebreaker innings in acquisition counts only. No official score reconstruction or chase adjustment is implied.
 
 ## Source and normalized fields
 

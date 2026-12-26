@@ -18,6 +18,10 @@ I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfe
 
 No. Catalogue counts tell us what a provider lists. The pilot reconciled 88 WPL files and five input manifests. It also exposed a licence file absent from the synthetic fixtures and a difference between alias counts on the website and in the CSVs. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.
 
+## How do overlapping archives and scoring anomalies affect counts?
+
+One match may appear in a year and a competition archive. I retain both memberships, compare byte hashes and select a unique revision only when evidence agrees. The [real pilot](phase3c1_acceptance.md) had no overlapping IDs, so I tested conflicts synthetically. The Hundred uses five-ball sets. A wide can repeat a ball label, so I identify an event by its position within a specific match revision.
+
 ## What business decision drives the design?
 
 A scout needs to compare players with similar opportunities. The first report connects a player's season total back to real innings. Later, a recruiter can add price, availability and competition rules to decide who fits the squad. Keeping cost data separate lets us explain which decisions the evidence supports.

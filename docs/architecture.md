@@ -19,7 +19,7 @@ Phase 3A implements a serial [Python library](../src/ingestion/download.py) and 
 
 ### Limits and recovery
 
-Use ordinary single-disk stored or Deflate ZIPs without archive comments or ZIP64. The conservative ASCII path policy permits eight levels and 120 characters per component. Review unexpected formats before broadening it. Transfer success does not validate CSV columns, JSON schemas, identities or scoring. Only the [WPL and Register layouts](phase3b_acceptance.md) have been tested on provider files.
+Use ordinary single-disk stored or Deflate ZIPs without archive comments or ZIP64. The conservative ASCII path policy permits eight levels and 120 characters per component. Review unexpected formats before broadening it. Transfer success does not validate CSV columns, JSON schemas, identities or scoring. Real files have been tested for [WPL and Register](phase3b_acceptance.md) and the [bounded history selection](phase3c1_acceptance.md).
 
 Use a trusted private workspace on one local filesystem. Acquisition, extraction and pilot reconciliation take the same lock at separate operation boundaries. Keep internal storage and manifest calls inside those operations. Do not fork with a lock held. Symlink checks reject redirected storage folders. Advisory locking cannot stop a hostile local writer, directory replacement races or unrelated disk consumers.
 
@@ -28,7 +28,7 @@ Use a trusted private workspace on one local filesystem. Acquisition, extraction
 3. If publication was interrupted, check the ID, outcome, source definition, path, size, digest and ZIP validity. An orphan object alone proves no successful acquisition. A retry can verify existing bytes against a trusted digest or a new transfer. Preserve inconsistent records and damaged objects separately for manual reconciliation. Never overwrite them.
 4. Restart from byte zero when a transfer is needed. Use only validated successful or verified reuse records. An unavailable manifest store may leave only a safe log event. See the [corrective review](phase3a_security.md).
 
-For overlap, select either the combined baseline or a bounded subset for a snapshot. Do not schedule all nine plans together. Use provider and match filename stem across competitions, preserve every original season label, format, gender and nested delivery, compare per-member SHA-256 and provider revision, and flag conflicts or regressions. Identical members count once with links to all observations. Cross-provider matching requires independent identity evidence. The pilot inventories member versions. Cross-archive conflict resolution remains future work.
+Use bounded subsets for acquisition. The combined archive remains blocked. Do not schedule all nine plans together. Use provider and match filename stem across competitions, preserve every original season label, format, gender and nested delivery, compare per-member SHA-256 and provider revision, and flag conflicts or regressions. Identical members count once with links to all observations. Cross-provider matching requires independent identity evidence. The [history inventory](data_dictionary.md#history-inventory) detects ambiguous revisions and withholds them for review.
 
 For [later photographs](#photograph-enrichment), extend the provider and MIME rules only after approval. Reuse per-source byte caps, `entity_id`, rights, checksum and deduplication. Add content decoding, pixel limits and asset-specific destinations before accepting images.
 
@@ -40,7 +40,7 @@ A directory keyed by the five observation IDs holds read-only hard links under o
 
 ## Medallion storage
 
-**Implemented locally.** The acquisition store is authoritative. Bronze adds a catalogue and 92 independent read-only files for direct inspection. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
+**Implemented locally.** The acquisition store is authoritative. Bronze contains two active catalogues, the original 92 pilot files and 530 new match files. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
 
 ```text
 data/
@@ -51,6 +51,9 @@ data/
     pilot/<observation_set>/inventory.json
   bronze/
     manifests/<observation_set>.json
+    manifests/history_v2_<key>.json
+    matches/international/{test,odi}/<gender>/<year>/
+    matches/leagues/the_hundred/<gender>/<year>/
     matches/leagues/wpl/{2023,2024,2025,2026}/  (22 JSON files each)
     players/{players.csv,player_names.csv}
     stadiums/{stadiums.csv,stadium_names.csv}
@@ -64,9 +67,13 @@ The [offline reader](../src/ingestion/bronze.py) checks the five current observa
 
 **Catalogue recovery.** Run [build](../README.md#browse-bronze-offline) again after interruption. The writer stages metadata privately, syncs it and links the complete file into place without replacing anything. Identical reruns leave the existing file untouched. Ignore abandoned `.part` files. Preserve a conflicting catalogue for investigation outside the active location under the workspace lock. Rebuild only after verifying the original snapshot. Missing or inconsistent acquisition evidence requires [acquisition recovery](#limits-and-recovery). No automatic refresh or fallback to older observations occurs. Keep earlier catalogues and inventories. The CLI serves the current reconciled set only.
 
-**Expansion design for Phase 3C and Phase 4.** Retain immutable compressed archives, notices and per-observation manifests. Validate bounded member streams in private staging, reconcile provider ID, revision and digest across archive memberships, then publish one verified extraction per distinct member version directly under readable Bronze names. Reference that file from every matching catalogue entry. Keep conflicting revisions separate for review and recover from verified archives. Avoid a second persistent extraction tree. Keep the pilot and existing manifest paths intact.
+**Implemented history storage.** Retain immutable compressed archives, notices and per-observation manifests. Validate bounded member streams in private staging, reconcile provider ID, revision and digest across archive memberships, then publish one verified extraction per distinct member version directly under readable Bronze names. Reference that file from every matching catalogue entry. Keep conflicting revisions separate for review and recover from verified archives. Avoid a second persistent extraction tree. Keep the pilot and existing manifest paths intact.
 
-**Approved logical layout.** Create a destination only when needed. Today only the WPL league paths, four Register files and Bronze catalogue are exposed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records. Gold will hold business-ready datasets for MySQL, analytics and dashboards.
+The [history runner](../scripts/acquire_history.py) reuses the existing downloader and strict ZIP verifier. It verifies WPL first and takes the same exclusive worker lock for reconciliation. It checks every approved historical observation and reads one bounded JSON member at a time. It publishes verified files without replacement, verifies membership and publishes the complete inventory last. Readable paths use gender and first playing year. Domestic records without an event use the format key. The first observed version keeps the ordinary name. Later distinct content adds a directory containing revision and digest. The catalogue alone selects the current version.
+
+**History recovery.** Use `--verify` first. After interruption, `--rebuild` reconciles only locally verified inputs and recreates missing outputs. A reused membership creates no second extraction. Preserve a damaged or unlisted file for investigation outside the managed tree before rebuilding. Never use it to repair an archive. Verify again before consuming a snapshot. A partial directory is not evidence of success. Missing originals require the separate acquisition recovery procedure. A worker lock protects cooperating processes within a trusted checkout.
+
+**Approved logical layout.** Create a destination only when needed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records. Gold will hold business-ready datasets for MySQL, analytics and dashboards.
 
 ```text
 data/
@@ -85,7 +92,7 @@ data/
   reports/
 ```
 
-Future league keys can include `ipl`, `bbl`, `psl` and `the_hundred`. Use reviewed distinct competition keys for men's and women's events, adding `_men` and `_women` for shared names. Plan international groupings by format such as `test`, `odi` and `t20i`, with category and year disambiguation. Keep archive views as references to the internal objects. Before expansion, reconcile overlaps by provider, match ID, revision and digest, retain all source references and verify once per bounded batch. The pilot rechecks all inputs per command and does not resolve cross-archive conflicts.
+Future league keys can include `ipl`, `bbl` and `psl`. Use reviewed distinct competition keys with `men/` and `women/` folders for shared names. Plan international groupings by format such as `test`, `odi` and `t20i`, with category and year disambiguation. Keep archive views as references to the internal objects. Before expansion, reconcile overlaps by provider, match ID, revision and digest, retain all source references and verify once per bounded batch. The bounded runner rechecks all inputs per command. Review the [batch plan](phase3c2_plan.md) before scaling.
 
 ## First end-to-end path
 

@@ -1,5 +1,11 @@
 # Microdata availability
 
+## Phase 3C.1 observations
+
+The [combined local inventory](phase3c1_acceptance.md) retains complete Cricsheet JSON 1.3.0 members with all arrays, unknown fields and original order. Across 618 matches it recorded 680 reviews, 25 replacement entries, 14 declarations, four Super Over innings and 27 miscounted overs or sets. Five-ball sets in The Hundred appear in the source `overs` array. Twenty matches supplied numeric text for miscounts. No forfeiture or innings-level penalty was observed. Synthetic tests cover both. An absent tracking field is unavailable, never an inferred observation.
+
+Provider labels, dismissals, runs, target adjustments and original identifiers remain distinct from calculated event positions and legal-ball counts. See [eligibility and delivery keys](data_dictionary.md#history-inventory).
+
 ## WPL observations
 
 **25 December 2026.** Derived from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). The [pilot](phase3b_acceptance.md) measured these occurrences in JSON 1.3.0. Missing optional keys indicate no recorded value. Absence does not establish a universal zero.

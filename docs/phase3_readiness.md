@@ -1,8 +1,8 @@
 # Phase 3 readiness and approval checklist
 
-**26 December 2026 · Phase 3B published and physical Bronze files verified locally.** [Acceptance evidence](phase3b_acceptance.md) covers WPL and four Register files. Phase 3C has not started. Further acquisition and publication require separate approvals.
+**26 December 2026 · Phase 3C.1 verified locally.** The [WPL and Register pilot](phase3b_acceptance.md) and [bounded expansion](phase3c1_acceptance.md) cover 618 distinct matches and four CSVs in readable Bronze storage. Verify both [catalogues](../README.md#multi-format-history) before using counts. GitHub publication and Phase 3C.2 each need separate approval.
 
-The [offline catalogue](../README.md#browse-bronze-offline) maps 92 directly readable pilot files to their sources. Keep the pilot copies bounded. Use the [single extraction design](architecture.md#medallion-storage) for expansion. Phase 3C.1 is ready for a separate scope decision only. Before any new retrieval, verify a bounded source, rights, format, schedule, competition and gender keys, overlapping IDs, revisions and resource headroom. The current WPL validator and per-command snapshot verification have only been measured on this pilot.
+The [proposed plan](phase3c2_plan.md) is ready for review. Before any expansion, recheck rights and sizes, bound the in-memory index, test year-by-year restart and review the first real examples of additional formats and competition routes. Keep the reviewed download list limited to the current pilots.
 
 ## Phase 3C decision
 
@@ -10,26 +10,27 @@ The [offline catalogue](../README.md#browse-bronze-offline) maps 92 directly rea
 
 After separate approval, first verify the availability and permissions of each proposed competition or calendar-year archive. Retrieve bounded archives serially, measure actual expansion and validate each format separately. Retain original season labels across year boundaries and competition changes. Reconsider a combined baseline only with evidence that it fits. Check size, member count, schemas, ZIP layout, private staging, temporary copies, remaining 55 GiB budget and 20 GiB disk reserve each time. Require 2 GiB available RAM beyond the worker. Keep security limits in force. Avoid simultaneous overlapping bulk requests. Reconcile membership across archives and the pilot before reporting new coverage.
 
-Use provider and match ID as the logical identity. Link identical digests to all observations once. Preserve new payloads and superseded versions. Flag changed content at the same revision, revision regressions and possible withdrawals for adjudication. Never infer cross-provider identity solely from names. Resolve the [alias-count discrepancy](phase3b_acceptance.md#identity-and-remaining-gaps) before claiming Register completeness. The WPL-specific checks and source allowlist must be reviewed before accepting other formats.
+Use provider and match ID as the logical identity. Link identical digests to all observations once. Preserve new payloads and superseded versions. Flag changed content at the same revision, revision regressions and possible withdrawals for adjudication. Never infer cross-provider identity solely from names. Resolve the [alias-count discrepancy](phase3b_acceptance.md#identity-and-remaining-gaps) before claiming Register completeness. Keep WPL checks scoped to the original pilot. Use the separate history validator for reviewed formats.
 
 ## What has been verified
 
 - [x] The [environment review](native_acceptance.md#final-migration-review) confirms the pinned Python runtime, package integrity, offline recovery and HTTPS connectivity.
 - [x] Reviewed [Cricsheet downloads](https://cricsheet.org/downloads/), [coverage](https://cricsheet.org/coverage/), [known omissions](https://cricsheet.org/missing/), [JSON 1.3.0](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/) and [licensing](https://cricsheet.org/licensing/). Use ODC-By 1.0 for JSON and the Register. Retain notices, source links and attribution. Recheck before retrieval and display.
 - [x] [Header observations](data_sources.md) support an initial estimate of **1,807,391 bytes** for the WPL ZIP and four CSVs combined. The full JSON ZIP and those CSVs would total **152,670,097 bytes** at those sizes. These are transfer estimates. Expansion, indexes, revisions and shuffle space are unknown.
-- [x] [Competition targets](global_coverage.md) and [microdata fields](microdata_availability.md) are mapped. The catalogue can change. Only the five pilot inputs have measured coverage.
+- [x] [Competition targets](global_coverage.md) and [microdata fields](microdata_availability.md) are mapped. The catalogue can change. Four ZIPs and four CSVs have measured coverage.
 - [x] Phase 3A checks cover [nine configured endpoints](data_sources.md#phase-3a-source-configuration), simulated transfers and recovery, ZIP safety, [manifests](data_dictionary.md#acquisition-manifest) and repeatability. See [test evidence](project_progress.md#phase-3a-verification). Online tests exercise connectivity only.
 
 ## Decisions and order
 
 - [x] **Ranjit approved the Phase 3B pilot.** Limit the first run to WPL JSON, the four Register files, manifests and a measured inventory. Keep the original files intact from the first retrieval. Phase 4 formalises Bronze processing.
 - [x] **Validate the pilot.** Review permissions, costs, filesystem access, ignored paths, tests and the evidence below. Report discrepancies before any expansion.
-- [ ] **Ranjit separately approves expansion.** Use bounded verified sources while combined acquisition is blocked. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
+- [x] **Verify Phase 3C.1.** Reconciled the 2001, 2003 and Hundred archives with the original pilot.
+- [ ] **Ranjit separately approves Phase 3C.2.** Use bounded verified sources while combined acquisition is blocked. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
 - [ ] **Ranjit approves further phases individually.** GitHub publication is independent of all of these decisions.
 
 ## Photograph enrichment boundary
 
-The current WPL and Register pilot excludes photographs. Its transfer estimates exclude media. The [photograph workflow](architecture.md#photograph-enrichment) can follow within Phase 3 when explicitly included in scope. Complete these checks before image retrieval.
+Both pilots and their storage estimates exclude photographs. The [photograph workflow](architecture.md#photograph-enrichment) can follow within Phase 3 when explicitly included in scope. Complete these checks before image retrieval.
 
 - [ ] Verify stable subject IDs and resolve namesakes, historical aliases and changed grounds. Check [per-file rights](data_sources.md#photograph-sources) and required attribution.
 - [ ] Agree on byte and pixel limits, rate limits, retry policy, storage headroom and permitted thumbnail sizes. Confirm asset paths are ignored. Evaluate Pillow only if needed and approved.
@@ -52,4 +53,4 @@ Use the [bounded runner](../README.md#wpl-pilot) for acquisition and validation.
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The next decision is bounded Phase 3C scope. No approval for expansion, photographs or Phase 4 is implied.
+The next acquisition decision concerns Phase 3C.2. No approval for expansion, photographs or Phase 4 is implied.

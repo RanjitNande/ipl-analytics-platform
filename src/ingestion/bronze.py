@@ -36,17 +36,21 @@ def team_name(label: str) -> str:
     return name
 
 
-def match_path(match: dict, competition: str, aliases: dict[str, str]) -> str:
-    """Use the first verified playing date, independent of the provider season label."""
-    require(re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", competition)
-            and len(competition) <= 64, "Invalid competition key")
+def match_filename(match: dict, aliases: dict[str, str]) -> str:
     first, second = (team_name(aliases.get(team, team)) for team in match["teams"])
     day = match["dates"][0]
     match_id = match["match_id"]
     require(first != second and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)
             and re.fullmatch(r"[1-9][0-9]{0,39}", match_id), "Ambiguous or unsafe match name")
-    filename = f"{first}_vs_{second}_{day}_{match_id}.json"
-    return f"data/bronze/matches/leagues/{competition}/{day[:4]}/{filename}"
+    return f"{first}_vs_{second}_{day}_{match_id}.json"
+
+
+def match_path(match: dict, competition: str, aliases: dict[str, str]) -> str:
+    """Use the first verified playing date, independent of the provider season label."""
+    require(re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", competition)
+            and len(competition) <= 64, "Invalid competition key")
+    filename = match_filename(match, aliases)
+    return f"data/bronze/matches/leagues/{competition}/{match['dates'][0][:4]}/{filename}"
 
 
 def _entries(report: dict) -> dict[str, dict]:
@@ -148,12 +152,19 @@ def _missing_copies(root: Path, entries: dict[str, dict]) -> dict[Path, dict]:
             folders.add(parent)
 
     device = bronze.stat().st_dev
+    # Other competitions have their own catalogue. Still check shared ancestors.
+    siblings = {bronze / "matches" / part for part in
+                ("international", "domestic", "leagues/the_hundred")}
     for folder in sorted(folders):
         if not os.path.lexists(folder):
             continue
         _check_folder(folder, device)
-        require(all(child in folders or child in targets for child in folder.iterdir()),
-                "Unexpected Bronze file or directory. Inspect before continuing")
+        for child in folder.iterdir():
+            if child in siblings:
+                _check_folder(child, device)
+            else:
+                require(child in folders or child in targets,
+                        "Unexpected Bronze file or directory. Inspect before continuing")
 
     missing = {}
     for target, entry in targets.items():

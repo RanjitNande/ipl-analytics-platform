@@ -6,6 +6,7 @@ import os
 import re
 import tempfile
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -167,9 +168,8 @@ def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return fields
 
 
-def cached(folder: Path, objects: Path, source: Source) -> Record | None:
-    """Find the most recent successful retrieval of this exact source definition."""
-    latest: Record | None = None
+def observations(folder: Path) -> Iterator[Record]:
+    """Check each manifest before using even its identity or status."""
     for path in folder.glob("*.json"):
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
             raise AcquisitionError("Unsafe manifest")
@@ -177,11 +177,25 @@ def cached(folder: Path, objects: Path, source: Source) -> Record | None:
         if not isinstance(record, dict) or record.get("acquisition_id") != path.stem:
             raise AcquisitionError("Invalid manifest identity")
         _validate(record)
+        yield record
+
+
+def cached(folder: Path, objects: Path, source: Source) -> Record | None:
+    """Find the most recent successful retrieval of this exact source definition."""
+    latest: Record | None = None
+    for record in observations(folder):
         if record["source_id"] != source.source_id or record["status"] == "failed":
             continue
         if latest is None or record["completed_at_utc"] > latest["completed_at_utc"]:
             latest = record
     if latest is None:
+        return None
+    return verified_record(latest, objects, source)
+
+
+def verified_record(latest: Record, objects: Path, source: Source) -> Record | None:
+    """Recheck an observation against its approved source and immutable bytes."""
+    if latest["status"] == "failed" or latest["source_id"] != source.source_id:
         return None
     definition = begin(source)
     if any(latest[key] != definition[key] for key in (

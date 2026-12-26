@@ -1,6 +1,12 @@
 # Project progress
 
-**26 December 2026 · Phase 3B published at `f815067`. Physical Bronze files verified locally.** Phases 1 and 2 and published Phase 3A are complete. The [pilot report](phase3b_acceptance.md) covers the WPL archive, four Register files and 88 valid matches. No global archive or photographs acquired. [Phase 3C](phase3_readiness.md#phase-3c-decision) remains pending.
+**26 December 2026 · Phase 3C.1 verified locally.** Started from clean `main` matching GitHub at `f08f6ea`, including the naming and physical Bronze changes. Phases 1 and 2, Phase 3A and the [WPL and Register pilot](phase3b_acceptance.md) remain complete.
+
+## Phase 3C.1 verification
+
+Added the [bounded history runner](../README.md#multi-format-history), format-aware checks, stable delivery keys, revision reconciliation and 530 readable matches from three official ZIPs. Independent counts now cover 618 unique matches and 204,420 recorded deliveries. All 201 pre-existing files under `data/` retained their hashes. The corrected inventory includes 51 matches with warnings. All 255 tests passed including HTTPS. The [acceptance report](phase3c1_acceptance.md) records commands, anomalies, recovery and resource measurements. See D24 and D25 in the [decision log](decision_log.md).
+
+The [year plan](phase3c2_plan.md) is a proposal only. No other year, combined archive, photograph or new Register file was acquired. No Silver or Gold processing started. Earlier entries below describe their original checkpoints.
 
 ## Physical Bronze verification
 
@@ -137,7 +143,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 · Underway | Acquire licensed historical data | Generic WPL pilot and Register snapshot with notices, hashes, inventory and measured storage. Expand globally only with separate approval. Include photo discovery and rights checks when authorised |
+| 3 · Underway | Acquire licensed historical data | Verified WPL, Register and bounded multi-format history with notices, hashes, revisions and measured storage. Expand globally only with separate approval. Include photo discovery and rights checks when authorised |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -151,4 +157,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve a bounded Phase 3C.1 separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve Phase 3C.2 separately. GitHub publication also requires explicit approval.

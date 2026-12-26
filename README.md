@@ -10,7 +10,7 @@ CricIntel aims to help a scout compare players under similar conditions and help
 
 See the [native acceptance and audit report](docs/native_acceptance.md) for the host measurements, fixes and test results. Use the [migration guide](docs/ubuntu26_migration.md) for recovery. Retain the original Ubuntu VM.
 
-This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. The bounded WPL runner is implemented. Global retrieval, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
+This repository contains the design, host assessments, reproducible Python environment and Phase 3A acquisition framework. [Phase 3C.1](docs/phase3c1_acceptance.md) covers 618 matches locally, including WPL, Tests, ODIs and The Hundred. Wider acquisition, warehouse processing and models await approval. The development branch is `main` in the existing [GitHub repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
 ## Planned Ubuntu interview demonstration
 
@@ -61,11 +61,25 @@ For an authorised run, use the first command below. It verifies existing observa
 
 A full run prints the ignored inventory path. Inspect rejection and unresolved-ID counts before use. A cache hit makes no claim about provider freshness. See [recovery](docs/architecture.md#limits-and-recovery) and the [Phase 3C gate](docs/phase3_readiness.md#phase-3c-decision).
 
+## Multi-format history
+
+The [history runner](scripts/acquire_history.py) uses the reconciled WPL and Register snapshot. From the repository root, the default command prints the three approved endpoints. Verification checks the local inputs, inventory and physical files without writing. Rebuild restores missing outputs from local archives. It stops on conflicting files.
+
+```bash
+.conda/cricintel/bin/python -I scripts/acquire_history.py
+.conda/cricintel/bin/python -I scripts/acquire_history.py --verify
+.conda/cricintel/bin/python -I scripts/acquire_history.py --rebuild
+```
+
+Only for an authorised retrieval, use `.conda/cricintel/bin/python -I scripts/acquire_history.py --execute`. This may download missing 2001, 2003 and Hundred inputs. It checks cached bytes locally. The [year plan](docs/phase3c2_plan.md) gives no authority to expand this selection.
+
+In Explorer or Ubuntu Files, open `data/bronze/matches/international/test/`, `international/odi/` or `leagues/the_hundred/` under the matches folder, then select gender and first playing year. The history catalogue links these 530 new JSON files and the original WPL files to their source archives. For counting and revision selection use the [inventory](docs/data_dictionary.md#history-inventory).
+
 ## Browse Bronze offline
 
 Open the CricIntel folder in VS Code. In Explorer, expand `data → bronze → matches → leagues → wpl`, choose a year and click a JSON file. Open `players` or `stadiums` under `bronze` for the CSVs. The same files open directly in Ubuntu Files. No command is required to browse them. If Explorer hides ignored files, use **File → Open File** to select a path directly.
 
-These 92 read-only files are local presentation copies. Git excludes them. The original evidence remains under `data/acquisition/`. On a checkout with the reconciled pilot already present, the optional [Bronze command](scripts/bronze.py) works entirely offline.
+The original 92 WPL and Register files are local read-only presentation copies. The commands below apply only to that pilot. Git excludes them. The original evidence remains under `data/acquisition/`. On a checkout with the reconciled pilot already present, the optional [Bronze command](scripts/bronze.py) works entirely offline.
 
 ```bash
 .conda/cricintel/bin/python -I scripts/bronze.py build
@@ -88,7 +102,7 @@ See the [storage layout and recovery steps](docs/architecture.md#medallion-stora
 
 Use one small, licensed Cricsheet competition to demonstrate a repeatable path from original match files through local Spark and Delta Lake into a MySQL player-performance report. Verify scores, reconcile counts and run the same input twice without duplicating results. After the pilot passes, obtain separate approval to expand to all authorised seasons and competitions.
 
-The [acquisition pilot](docs/phase3_readiness.md) is the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
+The first [acquisition pilot](docs/phase3_readiness.md) covered the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
 
 ## Planned photographs
 

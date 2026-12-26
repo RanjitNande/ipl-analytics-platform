@@ -2,7 +2,7 @@
 
 CricIntel is Ranjit Nande's individual cricket data engineering and recruitment analytics project. At the start of every new Codex session, read this file, [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [README.md](README.md), [project progress](docs/project_progress.md), [decisions](docs/decision_log.md) and the technical documentation for the active phase. Use the context for permanent requirements and progress for implementation status. Resolve material conflicts with Ranjit before changing approved requirements.
 
-Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3A covers the [offline plan and framework](README.md#plan-historical-acquisition-offline). [Phase 3B](docs/phase3b_acceptance.md) covers only WPL JSON and four Register CSVs. Require separate approval for Phase 3C, other competitions, photographs, later phases and publication.
+Develop on native dual-boot Ubuntu 26.04.1 LTS. See the [acceptance report](docs/native_acceptance.md) and [recovery guide](docs/ubuntu26_migration.md). Preserve the original VM and its files. Phase 3A covers the [offline plan and framework](README.md#plan-historical-acquisition-offline). [Phase 3B](docs/phase3b_acceptance.md) covers only WPL JSON and four Register CSVs. [Phase 3C.1](docs/phase3c1_acceptance.md) adds only the 2001, 2003 and all-gender Hundred JSON archives. Verify both catalogues offline. Require separate approval for Phase 3C.2, other competitions, photographs, later phases and publication.
 
 ## Repository boundaries
 
@@ -47,7 +47,7 @@ Complete each check before closing a phase. Record evidence or explain why a che
 
 - Follow the [naming conventions](PROJECT_CONTEXT.md#naming-conventions) and [Medallion layout](docs/architecture.md#medallion-storage). Create only what the approved work uses. Preserve existing meaningful names, provider identifiers and generated filenames.
 - Keep `data/bronze/` for original evidence, `data/silver/` for validated standardised data and `data/gold/` for business summaries, followed by MySQL and analytics. Never rename Spark parts or Delta logs.
-- Keep [physical pilot files](README.md#browse-bronze-offline) directly browsable. The catalogue maps names to authoritative inputs under `data/acquisition/`. Verify copies against these inputs, never trust a presentation copy for acquisition or recovery, and never overwrite conflicts. Preserve every manifest path. Avoid a second permanent extraction during expansion. Never substitute display names for identities or create writable aliases to original bytes. Verify hashes, counts, repeatability, recovery, ignores and resource limits before and after changes.
+- Keep [physical pilot files](README.md#browse-bronze-offline) directly browsable. The catalogue maps names to authoritative inputs under `data/acquisition/`. Verify copies against these inputs, never trust a presentation copy for acquisition or recovery, and never overwrite conflicts. Preserve every manifest path. Keep one readable extraction per distinct new match version and every archive membership. Hold revision conflicts out of downstream totals. Never substitute display names for identities or create writable aliases to original bytes. Verify hashes, counts, repeatability, recovery, ignores and resource limits before and after changes.
 
 ## Engineering principles
 
