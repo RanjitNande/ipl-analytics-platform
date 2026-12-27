@@ -61,6 +61,10 @@ For an authorised run, use the first command below. It verifies existing observa
 
 A full run prints the ignored inventory path. Inspect rejection and unresolved-ID counts before use. A cache hit makes no claim about provider freshness. See [recovery](docs/architecture.md#limits-and-recovery) and the [Phase 3C gate](docs/phase3_readiness.md#phase-3c-decision).
 
+## Worldwide historical scope
+
+The local calendar archives cover the released Cricsheet snapshot. See the [historical gaps](docs/global_coverage.md#historical-gaps), [rights matrix](docs/historical_sources.md) and [Phase 3C.4 decision](docs/phase3c4_acceptance.md). Additional acquisition and cross-source review precede player and venue enrichment. The research catalogue enables no downloads.
+
 ## Calendar-year history
 
 The [year runner](scripts/acquire_years.py) uses the [reviewed endpoints](configs/years.json), the existing pilots and a private SQLite index. Start in the repository root. The default prints the remaining year routes relative to the pilots. Verification checks original archives, inventories and readable files offline. Reporting repeats verification and writes an immutable local summary under `data/reports/<sha256>/coverage.json`.

@@ -2,6 +2,10 @@
 
 Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The public sources below were assessed on 20 December for the final review. Retain original observation dates where noted. The evidence comes from provider documentation, release listings and HTTP metadata. During that initial review no match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
 
+## Additional historical sources
+
+Use the [dated catalogue and permissions matrix](historical_sources.md) with the [feasibility decision](phase3c4_acceptance.md). The [coverage gaps](global_coverage.md#historical-gaps) guide research. No extra source has been enabled in the downloader. Where sources disagree about free access, follow the narrower verified scope pending clarification.
+
 ## Calendar-year acquisition
 
 The [year catalogue](../configs/years.json) records the exact [Cricsheet URLs](https://cricsheet.org/downloads/), counts, compressed byte ceilings, Last-Modified values and UTC HEAD times on 26 December 2026. The downloads page was identical on 27 December. The [licence](https://cricsheet.org/licensing/) for this JSON and Register snapshot is ODC-By 1.0. Retain attribution, URLs, licence and notices with all derived outputs. Preserve the original [JSON fields](https://cricsheet.org/format/json/). Reuse the unchanged 2001, 2003 and competition pilots and existing [Register](https://cricsheet.org/register/). Do not request withheld records.

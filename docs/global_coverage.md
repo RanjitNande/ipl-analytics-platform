@@ -36,6 +36,71 @@ The 1,134 distinct event labels include tours, bilateral series, tournaments and
 
 The [published coverage](https://cricsheet.org/coverage/) and [omissions](https://cricsheet.org/missing/) are incomplete. The snapshot does not include the 388 withheld matches. No independent complete fixture universe was available. See [acquisition methods](phase3c2_acceptance.md) for the count-based comparison.
 
+## Historical gaps
+
+**27 December 2026 · Phase 3C.4.** The [annual table](#calendar-years-acquired) measures the released Cricsheet snapshot. Its 23,661 canonical L1 records cover 100% of the listed annual count. No independent L2, L3 or L4 dataset has been imported. All 388 withheld matches stay outside scope. No worldwide denominator is known. See the [source matrix](historical_sources.md) for rights and access.
+
+### Independent benchmarks
+
+Use start dates and source match numbers within gender and format. Each counted number is distinct in its slice. Missing = expected minus held. Percentage = 100 × held / expected. Historical numbering is evidence for comparison, subject to corrections. Count differences do not identify every missing fixture or confer download rights.
+
+| Scope | Expected | Held | Gap | Coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Men's [first 2,000 Tests](https://www.icc-cricket.com/news/tests-take-fresh-guard-at-2000-not-out), through England–India at Lord's starting 21 July 2011 | 2,000 | 273 | 1,727 | 13.65% |
+| [Women's ODIs through 12 October 2016](https://www.icc-cricket.com/news/south-africa-and-new-zealand-to-feature-in-1000th-womens-odi) | 999 | 84 | 915 | 8.41% |
+| England women in that ODI window | 305 | 31 | 274 | 10.16% |
+| New Zealand women in that window | 298 | 14 | 284 | 4.70% |
+| Australia women in that window | 292 | 28 | 264 | 9.59% |
+| Men's World Cup editions 1975–99, ICC programme totals below | 202 | 0 | 202 | 0% |
+| [2022 women's World Cup](https://www.icc-cricket.com/media-releases/full-match-schedule-for-icc-womens-cricket-world-cup-2022-announced), New Zealand | 31 | 31 | 0 | 100% by count |
+| [2023 men's World Cup](https://www.icc-cricket.com/media-releases/broadcast-details-for-the-icc-mens-cricket-world-cup-2023), India | 48 | 39 | 9 | 81.25% |
+
+The first two disjoint windows yield **2,642 missing match numbers by count**. Local ranges are 1578–2000 and 589–999 with gaps. This is a research target. No additional unique match is guaranteed available for import. Never add team rows, a second provider's totals or missing lists to that target. For 2022 and 2023 use the exact ODI event labels `ICC Women's World Cup` and `ICC Cricket World Cup` respectively. Numbers span 1244–1274 and 4658–4705. The nine-record difference could overlap withholding. No attempt to recover withheld content is authorised.
+
+ICC programme counts by edition are [1975](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1975-overview) (15), [1979](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1979-overview) (15), [1983](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1983-overview) (27), [1987](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1987-overview) (27), [1992](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1992-overview) (39), [1996](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1996-overview) (37), [1999](https://www.icc-cricket.com/tournaments/cricketworldcup/news/mens-cricket-world-cup-1999-overview) (42). Entire editions predate Bronze. Keep fixture slots separate from games played, including walkovers, abandonments and cancellations.
+
+### Eras and identifiable omissions
+
+- **Before 1877.** [Lincoln College Archive](https://lincoln.ox.ac.uk/blog/an-early-history-of-cricket-rediscovered-in-the-college-archive/) describes a 1598 legal record recalling schoolboys playing around 1550 in Guildford. Preserve the distinction between document date and approximate play date. [ICC history](https://www.icc-cricket.com/about/cricket/history-of-cricket/early-cricket) reports adult play in 1611, county names in 1709 and a women's match in Surrey in 1745. A reference to play does not establish a specific fixture. The [US–Canada game in 1844](https://www.icc-cricket.com/about/cricket/history-of-cricket/19th-century) and the [1859 Hoboken reference](https://www.loc.gov/item/99472667/) are early L4 leads. Never backdate official Test status.
+- **1877–2000.** Zero local matches. Both [1877 Tests](https://www.icc-cricket.com/about/cricket/history-of-cricket/19th-century), the [first three women's Ashes Tests starting in 1934](https://www.cricket.com.au/womens-ashes/history), the [first ODI in Melbourne in 1971](https://www.icc-cricket.com/news/remembering-40-years-of-odi-cricket) and the [1973 women's World Cup](https://www.icc-cricket.com/media-releases/history-of-the-icc-women-s-cricket-world-cup) are absent. The [1,500th men's Test in 2000](https://www.icc-cricket.com/news/celebrating-test-crickets-history-with-interesting-facts) gives a lower bound within the first benchmark.
+- **2001–09, 2010–19, 2020–26.** Held men/women respectively 1,199/20, 7,297/1,055 and 10,349/3,741. The [Cricsheet missing list](https://cricsheet.org/missing/) contains 756, 1,574 and 604 rows for those periods. Its tracking windows differ by competition. The catalogue cutoff is 21 December 2026.
+
+Read each dated omission under its gender heading and compare the exact unordered team labels and start date to canonical matches. Of 2,934 rows, 2,932 distinct keys and zero exact local hits, two keys repeat (England–India women on 28 February 2007 and Central Districts–Wellington women on 27 December 2019). Treat these as leads. Aliases, date precision and doubleheaders can change the result. The page lists 98 men's and 15 women's Test rows and 322 men's and 561 women's ODI rows. These are separate from the independent benchmarks. T20I omissions are not comprehensively enumerated.
+
+Annual omission rows, ordered within each interval, allow comparison with the annual acquisitions above.
+
+| Years | Listed rows by start year |
+| --- | --- |
+| 2001–09 | 3, 28, 99, 127, 120, 89, 89, 97, 104 |
+| 2010–19 | 127, 61, 106, 106, 119, 207, 244, 185, 213, 206 |
+| 2020–26 | 5, 40, 96, 97, 184, 177, 5 |
+
+### Formats and geography
+
+| Source group | Men / women held | First year men / women | Main research gap |
+| --- | ---: | --- | --- |
+| Test | 909 / 25 | 2001 / 2003 | Earlier Tests and intermittent women's coverage |
+| ODI | 2,660 / 629 | 2002 / 2007 | 1971 onward men, 1973 onward women |
+| International T20 standard provider group | 3,697 / 2,257 | 2005 / 2009 | [England–New Zealand women in 2004](https://www.icc-cricket.com/news/the-world-cup-that-pioneered-womens-cricket), early associate tournaments |
+| Non-official international IT20 | 240 / 80 | 2010 / 2013 | Separate from numbered T20. No promotion by team alone |
+| International MDM and ODM | 17 / 0 and 476 / 30 | 2006 / unknown and 2010 / 2016 | Other representative cricket. Keep distinct from Test and ODI |
+| Club MDM | 2,246 / 0 | 2012 / unknown | First-class lists, county, state and women's multi-day games |
+| Club ODM | 1,264 / 327 | 2014 / 2020 | List A, domestic cups and historical lengths |
+| Club T20 excluding Hundred | 7,135 / 1,280 | 2008 / 2015 | Domestic, discontinued leagues, local and emerging competitions |
+| Hundred | 201 / 188 | 2021 / 2021 | Follow future seasons separately using five-ball sets |
+
+The [ICC status change](https://www.icc-cricket.com/news/t20-international-cricket-drives-significant-growth-in-2019) matters for associate matches. Check both sides, date and applicable playing conditions. Keep official status unknown without sufficient evidence. First-class and List A similarly require evidence beyond duration.
+
+Use team representation for country comparisons, separately from host country. Exact international appearances across genders include India 1,378, Australia 1,260, Canada 242, Brazil 64, Argentina 62, Nigeria 164, Rwanda 212, Uganda 299, Japan 130, Thailand 259, Nepal 389, Jersey 138, Vanuatu 114, Samoa 62 and Cook Islands 35. Each match contributes two appearances. The 113 team labels include territories and composites such as West Indies. Do not manufacture a country total, assume the home venue or infer associate status from today's membership. National denominators outside the named windows remain unknown.
+
+### Competition priorities
+
+Use the [league table](#league-paths) and [Cricsheet coverage windows](https://cricsheet.org/coverage/) together. IPL 1,243/1,243 and Hundred 389/389 leave no count gap in those windows. BBL 670/686, BPL 469/499, CPL 445/454 and PSL 357/359 show 16, 30, 9 and 2 potential gaps. Separate exact event labels from provider competition families. For example the exact County Championship label gives 750 while the provider groups 1,483. Resolve sponsor and division history before subtraction.
+
+Prioritise leads from the missing list for Syed Mushtaq Ali Trophy (511), men's and women's Super Smash (298 and 160), CSA T20 Challenge (126), Sheffield Shield (99), County Championship (75), Plunket Shield (18) and Irish interprovincial T20 (13). T20 Blaze shows 11 missing rows despite a displayed 17/17. Keep the discrepancy open. For discontinued competitions retain original names including Mzansi Super League and Women's Cricket Super League.
+
+No explicit U19 event label was identified. Verify [41 scheduled 2025 women's U19 fixtures](https://www.icc-cricket.com/media-releases/broadcast-details-of-the-icc-u19-women-s-t20-world-cup-2025-announced) separately. One Asian Cricket Council Women's Emerging Teams Cup record and 58 ICC Women's Emerging Nations Trophy records do not establish development coverage. T10, historical sides larger than eleven and unreviewed formats require their own rules. Discover every further franchise, qualifier and regional season by board, gender and era. The current league list is open-ended.
+
 ## Earlier catalogue snapshots
 
 **26 December 2026 · [Multi-format pilot](phase3c1_acceptance.md).** The [official listing](https://cricsheet.org/downloads/) showed 23,661 released matches (4,816 women and 18,845 men), with 388 withheld. We verified 618 distinct local matches (277 women and 341 men). See the [complete year plan and overlapping views](phase3c2_plan.md) for the 26 years, six format groups, 41 club competitions and four events reviewed. These are planning views over overlapping data. Earlier figures below are dated observations.

@@ -10,6 +10,8 @@ The first question is practical. **Which batters scored most for each team and s
 
 ## Global objectives
 
+Maximise authorised worldwide historical coverage from the earliest evidenced games to the present. Report separate [levels of evidence](data_dictionary.md#historical-evidence) and [measured gaps](global_coverage.md#historical-gaps). Require additional acquisition and cross-source review before individual enrichment. An accepted reference can improve historical visibility without qualifying for player comparisons.
+
 Consolidate fragmented historical evidence into a global scouting and squad optimisation platform. Cover all authorised seasons of men's and women's international, associate, domestic and franchise cricket. Support opponents, venues, home and away, career progression, playing styles, pressure, fielding, availability and recruitment where evidence permits. Preserve each original field. Distinguish source observations, calculated metrics, predictions and hypothetical decisions.
 
 Use the [competition matrix](global_coverage.md) to prioritise gaps and the [field matrix](microdata_availability.md) to explain what each source supports. The WPL pilot validates a reusable process. Report observed counts, date ranges and uncertainty separately for each season, format and category. Do not pool leagues or playing conditions into a single ranking without a validated adjustment.

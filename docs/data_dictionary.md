@@ -2,6 +2,23 @@
 
 The acquisition manifest and SQLite inventory are implemented. Downstream warehouse relations are proposed. Validate names and optionality against the [Cricsheet JSON specification](https://cricsheet.org/format/json/) and [Register](https://cricsheet.org/register/) at acquisition. The reviewed JSON documentation lists version 1.3.0. Route unknown schemas to review.
 
+## Historical evidence
+
+Proposed for [multi-source reconciliation](architecture.md#cross-source-reconciliation). No change to the Cricsheet index. Store the deepest **observed** level by source version and component. One surviving innings fragment cannot certify complete match coverage.
+
+| Level | Evidence preserved when supplied | Limits |
+| --- | --- | --- |
+| L1 ball-by-ball | Source order, innings, overs or sets, attempts, players, runs, extras, wickets, fielders, reviews, replacements, powerplays, targets and every additional key | Record partial sequences. No event reconstruction from totals |
+| L2 scorecard | Innings totals, penalties, batting lines, bowling figures, dismissals, fall of wickets, partnerships, extras and match context | Keep cumulative figures separate from events |
+| L3 summary | Teams, dates, venue, scores, tournament, result and method | No inferred player appearances |
+| L4 reference | Identifier, dated evidence, sides, citation and match existence after corroboration | A schedule alone remains a proposed fixture. Exclude unconfirmed play from match totals |
+
+Keep raw nulls and explicit zero distinct. Record absent, unknown, withheld, not applicable, partial and disputed separately. Keep source dates with precision and local calendar, raw gender and team class, format, status authority, effective dates and rules edition. Retain provider player, team, competition and ground IDs, raw names and dated aliases.
+
+One observation identifies a retrieval, licence evidence, revision, immutable hash and member through the [existing manifest](#acquisition-manifest). One link connects a provider match ID and version to an internal match ID with decision, evidence, reviewer, timestamp and rule version. Missing IDs need stable source locators and review. Each selected field retains its original record pointer, value, granularity and restrictions. Decisions are append-only and reversible.
+
+Report unique accepted matches once by deepest confirmed level. Report source memberships, fragments, revisions, scheduled, abandoned without play, cancelled, contested and unresolved records separately. Group by start year, season, competition edition, gender, format, official status and host geography independently of team appearances. Keep unknown buckets. A denominator must match the same cutoff, scope and treatment of no-play fixtures.
+
 ## Acquisition manifest
 
 [One JSON file](../src/ingestion/manifest.py) per new acquisition outcome at `data/acquisition/manifests/<acquisition_id>.json`. Schema 3A.2 checks exact fields, types, status and UTC order before publication and reuse. Hold older schemas for review. A cached rerun returns the original record and logs a separate `cache_hit` with reuse time, zero attempts and null HTTP status. A refresh creates a new ID. Null means unknown or inapplicable. No payload or credentials belong here.

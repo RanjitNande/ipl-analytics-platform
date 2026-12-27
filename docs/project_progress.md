@@ -1,5 +1,7 @@
 # Project progress
 
+**27 December 2026 · Phase 3C.4 research complete locally.** Confirmed published `8a0f96f`. The [research report](phase3c4_acceptance.md) covers 27 routes, [measured gaps](global_coverage.md#historical-gaps) and a restricted Wikidata feasibility pilot for separate approval. No match records were added. All 306 tests passed. The [revised order](phase3_readiness.md#historical-sequence) supersedes earlier enrichment sequencing.
+
 **27 December 2026 · Phase 3C.3 verified locally.** Confirmed published `6fcec2f` and [audited all 23,661 matches](phase3c3_acceptance.md) offline. All 17 totals and 11,904,372 distinct event keys reconciled. The quality report adds three scoring holds to the review of 4,955 warning matches. Apply the documented identity and credit restrictions before analytics. All 306 HTTPS-enabled tests passed. No further acquisition or expenditure. Earlier checkpoints follow.
 
 **27 December 2026 · Phase 3C.2 local verification.** Started from published `main` at `a409110`. The [year runner](../README.md#calendar-year-history) verified 26 calendar archives, reusing the prior 2001 and 2003 downloads. The selection has 23,661 matches and 11,904,372 recorded deliveries. All 477 competition overlaps matched existing versions. The original 622 pilot dataset files remain in place. No additional software or cost.
@@ -151,7 +153,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. Phase 3C.3 audited with attribution restrictions. Include photo discovery and rights checks when authorised |
+| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. 3C.4 research complete. Additional historical acquisition and reconciliation precede enrichment and the final acquisition audit |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -165,4 +167,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3D player enrichment separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve a bounded Phase 3C.5 historical pilot separately. GitHub publication also requires explicit approval.
