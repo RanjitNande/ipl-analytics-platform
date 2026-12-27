@@ -203,3 +203,27 @@ The names below are planning labels for catalogue entries. Month denotes earlies
 1. Start from one accepted current revision per source match and an explicit release ID. Account separately for retrieved members, duplicates, superseded revisions, quarantined items, withheld entries and independently verified missing fixtures. Report gaps as unknown when a trustworthy fixture list is absent.
 2. Group by stable competition and original season, then split by category, format and international, domestic or franchise classification. Keep unresolved classifications visible. Report first and last dates, distinct matches, innings, overs or sets, recorded and legal deliveries, runs, extras by type and wickets lost. Count unique players, teams, officials and venues at their own grain. Recompute distinct totals across groups.
 3. Include global distinct competitions and seasons, source revisions and reconciliation counts. For each field at its native grain, report eligible rows, present valid values, missing, invalid, unknown and inapplicable cases. Calculate completeness only with a known positive eligible denominator. Record source, schema and rule versions. Keep the [preliminary field matrix](microdata_availability.md) separate from measured completeness.
+
+## Preliminary competition inventory
+
+The [3C.5A pilot](phase3c5a_acceptance.md) adds one L4 existence reference. The Cricsheet L1 counts and benchmarks above remain unchanged. The 1988 final falls within the time window of the 915 women's ODI gap. Do not subtract it without an official number or add it to overlapping team gaps.
+
+The local report groups all 23,661 canonical starts by exact event label, season, gender, team type and provider match type. There are 1,135 label buckets including 89 matches under unlisted, and 2,598 groups. The 1,724 international groups with two observed team names are possible bilateral series across 805 labels. Names may split aliases or combine tours. Incomplete tournaments can appear bilateral. See `by_event_season` and `two_side_labels` for the individual rows. Counts include all supplied stages without certifying play or official status. Keep qualifiers, warm-ups and unofficial records out of official totals pending verification. There is no independent group-stage, knockout or warm-up census.
+
+| ODI World Cup | Cricsheet matches by edition year using exact labels | Wikidata sample |
+| --- | --- | --- |
+| Men | 1975, 1979, 1983, 1987, 1992, 1996 and 1999 each zero. 2003 (49), 2007 (50), 2011 (49), 2015 (42), 2019 (36), 2023 (39) | 1987 edition and final, 1992 and 1996 finals. All three finals pending. Parent ID on hold |
+| Women | 1973, 1978, 1982, 1988, 1993, 1997, 2000 and 2005 each zero. 2009 (1), 2013 (10), 2017 (30), 2022 (31), 2025 (30) | Parent, 1993 edition and corroborated 1988 final only |
+
+Map seasons to tournament years. Men's labels are `ICC World Cup`, `ICC Cricket World Cup` and `World Cup`. Women's label is `ICC Women's World Cup`. A zero means no matching row. Do not infer complete editions from these counts or assign unlabeled matches.
+
+| Other investigated scopes | Selected exact Cricsheet labels and counts | Wikidata evidence limits |
+| --- | --- | --- |
+| T20 World Cups and qualifiers | ICC World Twenty20 104, ICC Men's T20 World Cup 173, ICC Women's World Twenty20 21, ICC Women's T20 World Cup 122. ICC Cricket World Cup Qualifier 48, ICC Women's Cricket World Cup Qualifier 10 | Q979298 and Q17003598 are discovery leads only. Qualifying, regional and renamed events remain separate |
+| ICC events and youth | ICC Champions Trophy 90, ICC World Test Championship 3. No clear Under-19 World Cup label for either gender | Q13578103 and 2008 youth lead Q4611227 need review. No women's youth fixture confirmed |
+| Regional and discontinued | Asia Cup 80, Women's Asia Cup 52, Afro-Asia Cup 3 | Multiple titles and formats. No accepted fixture link |
+| Tests, ODIs and T20 internationals of both genders | The Ashes 45, Women's Ashes 37, Border-Gavaskar Trophy 24 | Two series references including the 1998–99 tour. No series match enumeration. Test, ODI and T20I class hits alone cannot establish play |
+| Multi-team and associate leads | Spain Triangular T20I Series 12, Bhutan Quadrangular T20I Series 9, Kenya Quadrangular Women's T20 Series 6 | No verified historical addition or dated membership inference |
+| Domestic, franchise and shorter formats | County Championship 750, Indian Premier League 1,243, The Hundred Men's Competition 201, The Hundred Women's Competition 188 | IPL Q396412 discovery only. No confirmed new first-class, List A, T10 or other domestic match |
+
+The targeted searches and ten structured responses are a sample. Search leads, parent links and series are excluded from fixture counts. No worldwide coverage percentage or absence claim follows.

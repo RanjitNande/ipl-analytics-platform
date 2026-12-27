@@ -19,6 +19,14 @@ One observation identifies a retrieval, licence evidence, revision, immutable ha
 
 Report unique accepted matches once by deepest confirmed level. Report source memberships, fragments, revisions, scheduled, abandoned without play, cancelled, contested and unresolved records separately. Group by start year, season, competition edition, gender, format, official status and host geography independently of team appearances. Keep unknown buckets. A denominator must match the same cutoff, scope and treatment of no-play fixtures.
 
+## Wikidata reference inventory
+
+One observation per requested QID in the [pilot](phase3c5a_acceptance.md). Join `observation` to acquisition ID and verify `sha256`. Retain requested and returned IDs, revision, UTC retrieval, path and identity hold. Raw JSON preserves labels, statement IDs, ranks, qualifiers, references and all supplied fields including any match numbers, results or scores. A score alone cannot establish L2.
+
+In `coverage.json`, `entities` uses returned IDs. Active claims project type and sport (P31, P641), category (P2094), sides and winner (P1923, P1346), time (P585, P580, P582, P571), location (P276, P17), hierarchy and edition (P361, P3450, P527, P3967, P393). Empty arrays indicate no active statement. Null marks explicit unknown or no value, distinguished in raw evidence. Preserve deprecated statements there. Gregorian period retains year, month or day precision.
+
+`kind` separates match, tournament, edition, series and review. `outcome`, `reason`, `date_candidates` and `level` describe decisions. Groups include unaccepted candidates. Gender, ODI context, edition and final stage reflect reviewed event identities. Official status and match series stay unknown.
+
 ## Acquisition manifest
 
 [One JSON file](../src/ingestion/manifest.py) per new acquisition outcome at `data/acquisition/manifests/<acquisition_id>.json`. Schema 3A.2 checks exact fields, types, status and UTC order before publication and reuse. Hold older schemas for review. A cached rerun returns the original record and logs a separate `cache_hit` with reuse time, zero attempts and null HTTP status. A refresh creates a new ID. Null means unknown or inapplicable. No payload or credentials belong here.

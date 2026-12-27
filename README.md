@@ -65,6 +65,10 @@ A full run prints the ignored inventory path. Inspect rejection and unresolved-I
 
 The local calendar archives cover the released Cricsheet snapshot. See the [historical gaps](docs/global_coverage.md#historical-gaps), [rights matrix](docs/historical_sources.md) and [Phase 3C.4 decision](docs/phase3c4_acceptance.md). Additional acquisition and cross-source review precede player and venue enrichment. The research catalogue enables no downloads.
 
+### Verify Wikidata references offline
+
+Run `.conda/cricintel/bin/python -I scripts/acquire_wikidata.py` with the private cache and Cricsheet inventory present. It checks ten items and prints the coverage report path. Read the [pilot record](docs/phase3c5a_acceptance.md) before recovery. The separate `--execute` switch can contact Wikidata for missing items and requires acquisition approval.
+
 ## Calendar-year history
 
 The [year runner](scripts/acquire_years.py) uses the [reviewed endpoints](configs/years.json), the existing pilots and a private SQLite index. Start in the repository root. The default prints the remaining year routes relative to the pilots. Verification checks original archives, inventories and readable files offline. Reporting repeats verification and writes an immutable local summary under `data/reports/<sha256>/coverage.json`.

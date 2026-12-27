@@ -9,7 +9,12 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "configs/sources.json"
 # Only reviewed providers and data formats belong here. The catalogue narrows
 # these rules to exact URLs, including an optional per-source redirect list.
+WIKIDATA_IDS = ("Q96365120", "Q8406397", "Q5262151", "Q14422139", "Q1139939",
+                "Q963213", "Q583296", "Q3107265", "Q1580299", "Q10761906")
+WIKIDATA_URL = "https://www.wikidata.org/wiki/Special:EntityData/"
+
 ENDPOINTS = {
+    ("wikidata", "application/json"): re.escape(WIKIDATA_URL) + r"Q[1-9][0-9]*\.json",
     ("cricsheet", "application/zip"): r"https://cricsheet\.org/downloads/[a-z0-9_]+_json\.zip",
     ("cricsheet", "text/csv"): r"https://cricsheet\.org/register/[a-z0-9_]+\.csv",
 }
@@ -37,6 +42,12 @@ class Source:
     redirects: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        if self.provider == "wikidata" and (
+                self.entity_id not in WIKIDATA_IDS or self.redirects or self.max_bytes != 250_000
+                or self.source_url != f"{WIKIDATA_URL}{self.entity_id}.json"
+                or self.source_id != "wikidata-" + self.entity_id.lower()
+                or self.license_id != "CC0-1.0"):
+            raise ValueError("Outside Wikidata pilot")
         rule = ENDPOINTS.get((self.provider, self.content_type))
         if not rule or not all(
             re.fullmatch(rule, url) for url in (self.source_url, *self.redirects)
@@ -65,6 +76,8 @@ def load_sources(path: Path = CATALOGUE) -> dict[str, Source]:
     for entry in entries:
         redirects = tuple(entry.pop("redirects", []))
         source = Source(**config, **entry, redirects=redirects)
+        if source.provider == "wikidata":
+            raise ValueError("Use the bounded Wikidata runner")
         if source.source_id in sources or source.source_url in urls:
             raise ValueError("Duplicate source ID or URL")
         sources[source.source_id] = source

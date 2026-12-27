@@ -71,13 +71,14 @@ def _measure(workspace: Path, required: int) -> int:
     return BUDGET - used - required
 
 
-def private_folder(workspace: Path, name: str, *, create: bool = True) -> Path:
+def private_folder(workspace: Path, name: str, *, create: bool = True, wikidata: bool = False) -> Path:
     """Only called with fixed internal folder names, never a provider filename."""
     if name not in {"objects", "manifests", "extracted", "pilot"}:
         raise AcquisitionError("Invalid storage directory")
     path = workspace.resolve(strict=True)
     device = path.stat().st_dev
-    for part in ("data", "acquisition", name):
+    provider = ("wikidata",) if wikidata else ()
+    for part in ("data", "acquisition", *provider, name):
         path = path / part
         if create and not os.path.lexists(path):
             path.mkdir(mode=0o700)

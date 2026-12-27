@@ -127,8 +127,9 @@ def _validate(record: Record) -> None:
         if not record["error"] or record["local_path"] is not None:
             raise AcquisitionError("Invalid failure record")
         return
+    namespace = "wikidata/" if record["provider"] == "wikidata" else ""
     if (not digest or expected not in (None, digest) or record["error"] is not None
-            or record["local_path"] != f"data/acquisition/objects/{digest}"):
+            or record["local_path"] != f"data/acquisition/{namespace}objects/{digest}"):
         raise AcquisitionError("Invalid manifest object")
     if status == "reused":
         if attempts or not expected:

@@ -295,8 +295,9 @@ class Downloader:
         try:
             with _deadline(self.policy.total_timeout) as end:
                 remaining = preflight(self.workspace, CHUNK * 2)
-                manifests = private_folder(self.workspace, "manifests")
-                objects = private_folder(self.workspace, "objects")
+                wikidata = source.provider == "wikidata"
+                manifests = private_folder(self.workspace, "manifests", wikidata=wikidata)
+                objects = private_folder(self.workspace, "objects", wikidata=wikidata)
                 if not refresh:
                     previous = manifest.cached(manifests, objects, source)
                     if previous is not None:
