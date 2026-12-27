@@ -1,5 +1,41 @@
 # Global coverage targets and catalogue evidence
 
+## Calendar years acquired
+
+**27 December 2026.** [Phase 3C.2](phase3c2_acceptance.md) retained 23,661 unique Cricsheet matches from 19 December 2001 through 21 December 2026. All 26 annual counts matched the [verified list](../configs/years.json). Each ID occurred in exactly one annual ZIP. Competition ZIPs contributed 477 identical repeats. The following figures group by first playing date, independent of the 51 displayed season labels. Fourteen years appear both as JSON numbers and strings, giving 65 distinct typed source values. Original types remain in the inventory.
+
+| Year | Matches | Year | Matches | Year | Matches |
+| --- | ---: | --- | ---: | --- | ---: |
+| 2001 | 1 | 2010 | 288 | 2019 | 1,652 |
+| 2002 | 5 | 2011 | 292 | 2020 | 728 |
+| 2003 | 140 | 2012 | 431 | 2021 | 1,640 |
+| 2004 | 96 | 2013 | 526 | 2022 | 2,012 |
+| 2005 | 95 | 2014 | 863 | 2023 | 2,009 |
+| 2006 | 168 | 2015 | 883 | 2024 | 2,441 |
+| 2007 | 222 | 2016 | 1,032 | 2025 | 2,546 |
+| 2008 | 221 | 2017 | 1,075 | 2026 | 2,714 |
+| 2009 | 271 | 2018 | 1,310 | Total | 23,661 |
+
+The 18,845 men's matches and 4,816 women's matches include 11,020 international and 12,641 club matches. The latter group has 7,507 domestic and 5,134 league paths. There are 406 distinct team labels including 113 international labels. Count composite teams, territorial sides, renames and aliases carefully. No country classification was inferred.
+
+### League paths
+
+| League | Matches | League | Matches | League | Matches |
+| --- | ---: | --- | ---: | --- | ---: |
+| IPL | 1,243 | BBL | 670 | WBBL | 562 |
+| BPL | 469 | CPL | 445 | The Hundred | 389 |
+| PSL | 357 | ILT20 | 168 | LPL | 143 |
+| SA20 | 130 | MLC | 109 | Women's Cricket Super League | 95 |
+| Nepal Premier League | 94 | WPL | 88 | Mzansi Super League | 56 |
+| FairBreak | 39 | Women's CPL | 33 | European T20 Premier League | 31 |
+| Women's T20 Challenge | 13 | Total | 5,134 | | |
+
+The 1,134 distinct event labels include tours, bilateral series, tournaments and sponsors. Another 89 matches lack an event name. Examples include 90 matches labelled ICC Champions Trophy and 80 labelled Asia Cup. There are 1,729 matches with “qualif” in the event label, case-insensitive. These searches cannot establish total qualifier coverage. Men's and women's World Cups and T20 World Cups have multiple source labels. Do not infer formal country status or merge competitions from similar spelling. Use the local report for the full label counts.
+
+The [published coverage](https://cricsheet.org/coverage/) and [omissions](https://cricsheet.org/missing/) are incomplete. The snapshot does not include the 388 withheld matches. No independent complete fixture universe was available. See [acquisition methods](phase3c2_acceptance.md) for the count-based comparison.
+
+## Earlier catalogue snapshots
+
 **26 December 2026 · [Multi-format pilot](phase3c1_acceptance.md).** The [official listing](https://cricsheet.org/downloads/) showed 23,661 released matches (4,816 women and 18,845 men), with 388 withheld. We verified 618 distinct local matches (277 women and 341 men). See the [complete year plan and overlapping views](phase3c2_plan.md) for the 26 years, six format groups, 41 club competitions and four events reviewed. These are planning views over overlapping data. Earlier figures below are dated observations.
 
 **25 December 2026 · [Measured WPL pilot](phase3b_acceptance.md).** The [catalogue](https://cricsheet.org/downloads/) listed 23,661 released matches, up 15 from the earlier listing. Only the 88 WPL records were acquired. All four observed seasons had 22 matches. No inference about completeness outside this archive follows. The historical matrix below preserves its observation date.

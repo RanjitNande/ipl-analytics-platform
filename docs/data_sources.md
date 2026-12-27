@@ -2,6 +2,12 @@
 
 Reviewed **19–20 December 2026** for an individual, zero-budget portfolio. The public sources below were assessed on 20 December for the final review. Retain original observation dates where noted. The evidence comes from provider documentation, release listings and HTTP metadata. During that initial review no match archive was downloaded, account created, API key used or live latency measured. Counts are provider listings that can change between snapshots.
 
+## Calendar-year acquisition
+
+The [year catalogue](../configs/years.json) records the exact [Cricsheet URLs](https://cricsheet.org/downloads/), counts, compressed byte ceilings, Last-Modified values and UTC HEAD times on 26 December 2026. The downloads page was identical on 27 December. The [licence](https://cricsheet.org/licensing/) for this JSON and Register snapshot is ODC-By 1.0. Retain attribution, URLs, licence and notices with all derived outputs. Preserve the original [JSON fields](https://cricsheet.org/format/json/). Reuse the unchanged 2001, 2003 and competition pilots and existing [Register](https://cricsheet.org/register/). Do not request withheld records.
+
+Use the [acquisition evidence](phase3c2_acceptance.md) for observed totals. [Coverage periods](https://cricsheet.org/coverage/) and [known omissions](https://cricsheet.org/missing/) limit completeness. The [planning views](phase3c2_plan.md) overlap, including gender, competition and format subsets.
+
 ## Phase 3C.1 retrieval
 
 On 26 December 2026, rechecked the [official catalogue](https://cricsheet.org/downloads/), [JSON specification](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/), [licensing](https://cricsheet.org/licensing/), [coverage periods](https://cricsheet.org/coverage/) and [known gaps](https://cricsheet.org/missing/). The [archive menu](phase3c2_plan.md#verified-archive-menu) records the listed URLs, categories, counts, timestamps and direct HEAD sizes. The all-gender [Hundred ZIP](https://cricsheet.org/downloads/hnd_json.zip) covers both categories. Its gender subsets would duplicate this request. Only that ZIP and the [2001](https://cricsheet.org/downloads/2001_json.zip) and [2003](https://cricsheet.org/downloads/2003_json.zip) year ZIPs were newly acquired. No withheld data was sought.

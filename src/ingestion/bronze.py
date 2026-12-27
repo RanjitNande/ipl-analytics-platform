@@ -10,6 +10,7 @@ import unicodedata
 from pathlib import Path
 
 from .download import Downloader
+from .formats import MATCH_ID
 from .inventory import require
 from .pilot import inspect_snapshot, path_name
 from .storage import CHUNK, check_disk, preflight, worker_lock
@@ -22,6 +23,21 @@ REGISTERS = {
 }
 # Reviewed WPL display aliases only. The source labels remain in the inventory.
 WPL_ALIASES = {"Royal Challengers Bangalore": "rcb", "Royal Challengers Bengaluru": "rcb"}
+
+
+# Exact competition labels only. Other club events use their own names under format.
+LEAGUES = {
+    "Indian Premier League": "ipl", "Big Bash League": "bbl", "Women's Big Bash League": "wbbl",
+    "Pakistan Super League": "psl", "Caribbean Premier League": "cpl",
+    "Women's Caribbean Premier League": "wcpl", "SA20": "sa20",
+    "Bangladesh Premier League": "bpl", "Lanka Premier League": "lpl",
+    "Women's Premier League": "wpl", "Major League Cricket": "mlc",
+    "International League T20": "ilt20", "Nepal Premier League": "npl",
+    "Mzansi Super League": "mzansi_super_league",
+    "European T20 Premier League": "etpl", "FairBreak Invitational Tournament": "fairbreak",
+    "Women's Cricket Super League": "wcsl", "Women's T20 Challenge": "wtc",
+    "Women's T20 Challenge Match": "wtc",
+}
 
 
 def team_name(label: str) -> str:
@@ -41,7 +57,7 @@ def match_filename(match: dict, aliases: dict[str, str]) -> str:
     day = match["dates"][0]
     match_id = match["match_id"]
     require(first != second and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day)
-            and re.fullmatch(r"[1-9][0-9]{0,39}", match_id), "Ambiguous or unsafe match name")
+            and MATCH_ID.fullmatch(match_id), "Ambiguous or unsafe match name")
     return f"{first}_vs_{second}_{day}_{match_id}.json"
 
 
@@ -154,13 +170,15 @@ def _missing_copies(root: Path, entries: dict[str, dict]) -> dict[Path, dict]:
     device = bronze.stat().st_dev
     # Other competitions have their own catalogue. Still check shared ancestors.
     siblings = {bronze / "matches" / part for part in
-                ("international", "domestic", "leagues/the_hundred")}
+                ("international", "domestic", "leagues/the_hundred", "versions")}
     for folder in sorted(folders):
         if not os.path.lexists(folder):
             continue
         _check_folder(folder, device)
         for child in folder.iterdir():
-            if child in siblings:
+            if child in siblings or (
+                    folder == bronze / "matches/leagues" and child.name != "wpl"
+                    and child.name in LEAGUES.values()):
                 _check_folder(child, device)
             else:
                 require(child in folders or child in targets,

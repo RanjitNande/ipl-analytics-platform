@@ -1,6 +1,7 @@
 """Plan the three approved historical archives. Other modes require explicit selection."""
 
 import argparse
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -9,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ingestion.download import Downloader
 from ingestion.history import reconcile, run
 from ingestion.sources import AcquisitionError
+from ingestion.years import run as run_years
 
 
 def main() -> int:
@@ -19,14 +21,21 @@ def main() -> int:
     mode.add_argument("--rebuild", action="store_true", help="Recover missing files offline")
     args = parser.parse_args()
     try:
-        if args.rebuild:
-            reconcile(Downloader())
+        job = Downloader()
+        if (job.workspace / "data/bronze/manifests/global.sqlite").exists() and (
+                args.verify or args.rebuild or args.execute):
+            if args.execute:
+                print("Global index present. Checking existing history offline. "
+                      "Use acquire_years.py for authorised year downloads.")
+            run_years(job, "rebuild" if args.rebuild else "verify")
+        elif args.rebuild:
+            reconcile(job)
         else:
-            run(Downloader(), execute=args.execute, verify=args.verify)
+            run(job, execute=args.execute, verify=args.verify)
     except AcquisitionError as error:
         print(f"History stopped. {error}", file=sys.stderr)
         return 1
-    except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
+    except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         print(f"History stopped. Check local inputs ({type(error).__name__}).", file=sys.stderr)
         return 1
     return 0

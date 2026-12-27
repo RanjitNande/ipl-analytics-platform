@@ -38,9 +38,19 @@ The [pilot](../src/ingestion/pilot.py) checks every requested ID, URL, redirect 
 
 A directory keyed by the five observation IDs holds read-only hard links under original names and a deterministic inventory. Extraction is keyed by archive SHA-256. A new observation never overwrites a snapshot. Inspections can produce a rejection report and a failing exit status. Treat only fully reconciled sets without rejected members as accepted. Inspect abandoned `.pilot-*` directories as incomplete. Retain the last verified set after any failed refresh. Individual cached observations may have different ages, so review all five timestamps and IDs before claiming a new snapshot.
 
+### Year checkpoints
+
+The [year runner](../src/ingestion/years.py) holds the existing worker lock from preflight through final checks. Revalidate the 618-match pilot and original Register files once per run. Read the reviewed years in order. Reuse successful manifests. For each archive verify SHA-256, validate the ZIP, reconcile the listing count and read one member at a time. The 2 GiB expansion limit, 16 MiB member limit, 2 MiB JSON parsing allowance and original HTTPS controls remain in force.
+
+One SQLite transaction links each archive to original member names, versions and canonical decisions. A crash rolls back the unfinished transaction. Files published before a rollback remain independently verifiable. Reuse them only on exact hash and permission agreement. A completed archive's transaction is independent of later failures. Full verification checks all original members, canonical choices and the physical tree. It never promotes an older diagnostic report.
+
+**Restart.** Stop competing writers. Preserve suspicious files privately outside managed paths. Investigate a hot SQLite journal with its database and allow the writer to recover it under the lock. Retry the same approved command after checking space and access. Transfers restart at byte zero. Completed observations are checked locally. If disconnected, use `--rebuild` through the last available year. If the index is damaged or a reviewed validator change alters stored decisions, preserve the closed index with any sidecars in a private ignored directory under the worker lock and rebuild from verified archives. A missing or damaged original requires separate source recovery. Never remove the original evidence to force a retry.
+
+The index uses a bounded page cache. Each invocation rechecks earlier inputs once. It does not rebuild the entire history after every ZIP. Verification cost still grows with total bytes and file count. Report counters scale with distinct entities and categories. Original ZIPs, notices, version files, the original WPL copies and diagnostic evidence all consume storage. Include temporary output, journals, recovery space and the checkout in preflight. A disappearing workspace entry triggers a bounded full recount.
+
 ## Medallion storage
 
-**Implemented locally.** The acquisition store is authoritative. Bronze contains two active catalogues, the original 92 pilot files and 530 new match files. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
+**Implemented locally.** The acquisition store holds the original evidence. Bronze contains the two pilot catalogues, the [global index](data_dictionary.md#calendar-year-index), physical match versions and four Register files. Existing objects, original-name snapshot links, extracted members, notices and retrieval manifests retain their exact paths.
 
 ```text
 data/
@@ -52,8 +62,11 @@ data/
   bronze/
     manifests/<observation_set>.json
     manifests/history_v2_<key>.json
-    matches/international/{test,odi}/<gender>/<year>/
-    matches/leagues/the_hundred/<gender>/<year>/
+    manifests/global.sqlite
+    matches/international/<format>/<gender>/<year>/
+    matches/domestic/<format>/<event>/<gender>/<year>/
+    matches/leagues/<competition>/<gender>/<year>/
+    matches/versions/<revision_and_hash>/<relative_match_path>  (when needed)
     matches/leagues/wpl/{2023,2024,2025,2026}/  (22 JSON files each)
     players/{players.csv,player_names.csv}
     stadiums/{stadiums.csv,stadium_names.csv}
@@ -92,7 +105,7 @@ data/
   reports/
 ```
 
-Future league keys can include `ipl`, `bbl` and `psl`. Use reviewed distinct competition keys with `men/` and `women/` folders for shared names. Plan international groupings by format such as `test`, `odi` and `t20i`, with category and year disambiguation. Keep archive views as references to the internal objects. Before expansion, reconcile overlaps by provider, match ID, revision and digest, retain all source references and verify once per bounded batch. The bounded runner rechecks all inputs per command. Review the [batch plan](phase3c2_plan.md) before scaling.
+Future league keys can include `ipl`, `bbl` and `psl`. Use reviewed distinct competition keys with `men/` and `women/` folders for shared names. Plan international groupings by format such as `test`, `odi` and `t20i`, with category and year disambiguation. Keep archive views as references to the internal objects. Before expansion, reconcile overlaps by provider, match ID, revision and digest, retain all source references and verify once per bounded batch. The [batch plan](phase3c2_plan.md) records the pre-acquisition estimates. See [year checkpoints](#year-checkpoints) for the implemented replay and recovery boundaries.
 
 ## First end-to-end path
 

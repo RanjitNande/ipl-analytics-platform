@@ -1,5 +1,11 @@
 # Project progress
 
+**27 December 2026 · Phase 3C.2 local verification.** Started from published `main` at `a409110`. The [year runner](../README.md#calendar-year-history) verified 26 calendar archives, reusing the prior 2001 and 2003 downloads. The selection has 23,661 matches and 11,904,372 recorded deliveries. All 477 competition overlaps matched existing versions. The original 622 pilot dataset files remain in place. No additional software or cost.
+
+## Phase 3C.2 verification
+
+The [acceptance report](phase3c2_acceptance.md) covers actual coverage, timing, interruptions, storage checks, independent reconciliation and open identity warnings. See [D26 and D27](decision_log.md) for design choices. The HTTPS-enabled suite passed 280 tests. GitHub publication, the Phase 3C.3 audit and Phase 4 each need separate approval. Entries below describe earlier checkpoints.
+
 **26 December 2026 · Phase 3C.1 verified locally.** Started from clean `main` matching GitHub at `f08f6ea`, including the naming and physical Bronze changes. Phases 1 and 2, Phase 3A and the [WPL and Register pilot](phase3b_acceptance.md) remain complete.
 
 ## Phase 3C.1 verification
@@ -143,7 +149,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 · Underway | Acquire licensed historical data | Verified WPL, Register and bounded multi-format history with notices, hashes, revisions and measured storage. Expand globally only with separate approval. Include photo discovery and rights checks when authorised |
+| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. Phase 3C.3 audit pending. Include photo discovery and rights checks when authorised |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -157,4 +163,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3C.2 separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve Phase 3C.3 separately. GitHub publication also requires explicit approval.

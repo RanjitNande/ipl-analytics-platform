@@ -42,6 +42,17 @@ def available_memory() -> int:
 
 
 def preflight(workspace: Path, required: int) -> int:
+    # Editors and Git can retire temporary entries between listing and lstat.
+    # Retry the entire accounting pass, never exclude a disappearing path.
+    for _ in range(3):
+        try:
+            return _measure(workspace, required)
+        except FileNotFoundError:
+            continue
+    raise AcquisitionError("Workspace changed during storage check")
+
+
+def _measure(workspace: Path, required: int) -> int:
     if available_memory() < 2 * GIB + GIB // 2:
         raise AcquisitionError("Insufficient memory for one worker above reserve")
     check_disk(workspace, required)

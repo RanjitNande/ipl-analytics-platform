@@ -37,6 +37,21 @@ For the pilot, the catalogue key also names a real, read-only presentation file 
 
 Use `matches/leagues/<competition>/<year>/<team1>_vs_<team2>_<YYYY-MM-DD>_<match_id>.json` below `data/bronze/`. Preserve inventory team ordering by source label. Both reviewed WPL Royal Challengers labels display as `rcb`. Lowercase and separate words with underscores. Reject unsafe, empty, ambiguous or overlong names. Use the first playing date for multi-day matches and preserve all dates and the source season. Same-day matches retain distinct provider IDs. A name implies neither batting order nor identity. Reject repeated IDs within the pilot. Keep revisions separate by observation set.
 
+## Calendar year index
+
+The owner-private `data/bronze/manifests/global.sqlite` is the authoritative global inventory after successful verification. The provider namespace is Cricsheet throughout. See [index code](../src/ingestion/year_index.py) and [checkpoints](architecture.md#year-checkpoints).
+
+| Table | Grain and meaning |
+| --- | --- |
+| `archives` | One acquisition ID. Source ID, detection time in UTC and summary with ZIP digest, expanded size, member count and notice digests. Join the acquisition ID to the original manifest. The pilot summaries also identify Register observations. |
+| `members` | One original filename per archive observation. Links the provider match ID and member SHA-256 to a version, including every overlap. |
+| `versions` | One provider match ID and content digest. Revision, validation status, nullable unique path and validation details including warnings or failure reason. A held member remains in its source ZIP. |
+| `matches` | One logical match ID. Status and nullable canonical digest. Join on both match ID and digest for eligible counts. Review all memberships for provenance and detection times. |
+
+The [pilot revision rules](#history-inventory) also govern global selection. Preserve numeric and text season values in the version details. Convert to text only when grouping display labels. `repeat_memberships` is the member count minus the number of distinct ID and digest pairs. `extra_versions` is the version count minus the number of distinct IDs. Reports group canonical matches by first playing year and original season independently. International T20 and IT20 share a routing group and retain separate source types. MDM and ODM describe multi-day and one-day cricket. A folder alone cannot establish official playing status. The competition is the exact event name when present. Counts by team include both sides. International team labels may represent territories or composite teams.
+
+Roster, participant, official and venue counts use distinct registry IDs within each group. Participants include rosters, supersubs, delivery roles, dismissals, named fielders, reviews and replacements. Officials use named roles and review umpires. Missing names on substitute fielding events are counted separately. Repeated roster labels or IDs raise `roster_conflict`. Withhold the match-specific `ambiguous_roster_ids` from attribution. The `resolved_outside_conflicts` field counts distinct IDs resolved in at least one undisputed match. A disputed ID can have legitimate appearances elsewhere. A missing ID counts once per match and label within each role. Shared labels across IDs are ambiguous for name-only joins. Never merge IDs based on labels. The report counts missing optional fields by match and dismissals and fielders by entry. Counts of targets in matches with a result method and targets shorter than the nominal schedule can overlap. Neither proves a revised target by itself. Keep the original target, limit and method.
+
 ## History inventory
 
 One immutable `data/bronze/manifests/history_v2_<key>.json` per verified input set. The key hashes sorted acquisition IDs. `registers` links the four current Register observations. `archives` maps each archive observation to its source ID, object SHA-256, expanded bytes, JSON member count and notice digests. Join the observation ID to its [acquisition manifest](#acquisition-manifest) for rights, timestamp, original URL, object path and size. The pre-correction unversioned history report is retained for diagnosis only. Use the exact path printed by `--verify`.

@@ -1,5 +1,22 @@
 # Microdata availability
 
+## Phase 3C.2 observations
+
+The [global snapshot](phase3c2_acceptance.md) retains the full original JSON. All 23,661 matches have source schema 1.3.0. The 389 Hundred records use five-ball sets and the remaining 23,272 specify six balls. Counts include 234 Super Over innings.
+
+| Grain | Recorded or calculated totals |
+| --- | --- |
+| Innings | 52,328 including 1,758 declarations and 14 forfeitures. Pre/post innings penalties total 164 runs. |
+| Overs and sets | 1,953,501 entries. The source records 641 miscounts. |
+| Delivery events | 11,904,372 attempts. Excluding wides and no-balls yields 11,635,520 legal balls. |
+| Delivery runs | 9,061,427 off the bat plus 574,127 extras equals 9,635,554. Innings penalties are separate. |
+| Wickets | 365,151 entries across 14 recorded kinds, including retirements. Do not credit all entries to bowlers. |
+| Fielding | 245,965 fielder entries, including 3,985 substitute appearances. Of these, 499 lack names. No identity was assigned. |
+| Reviews and changes | 17,664 reviews, 54,186 powerplay intervals and 3,053 replacement entries. |
+| Targets | 18,933 recorded targets. Of these, 1,000 occur in matches with a result method (993 D/L, four VJD, two awarded and one decided on fewer wickets lost). 1,590 targets have a limit below the scheduled length. These groups can overlap. |
+
+Do not infer a revision from a short chase alone. The data does not consistently identify an original and a revised target together. Keep recorded targets and method labels. Missing optional fields include city in 1,649 matches, event in 89, officials in 1,069 and player of the match in 6,447. Source-declared omissions and field absence are different measures. The [local report](../README.md#calendar-year-history) includes counts by season, team label, event, dismissal kind and missing field.
+
 ## Phase 3C.1 observations
 
 The [combined local inventory](phase3c1_acceptance.md) retains complete Cricsheet JSON 1.3.0 members with all arrays, unknown fields and original order. Across 618 matches it recorded 680 reviews, 25 replacement entries, 14 declarations, four Super Over innings and 27 miscounted overs or sets. Five-ball sets in The Hundred appear in the source `overs` array. Twenty matches supplied numeric text for miscounts. No forfeiture or innings-level penalty was observed. Synthetic tests cover both. An absent tracking field is unavailable, never an inferred observation.

@@ -14,11 +14,13 @@ FORMATS = {"Test": "test", "MDM": "multi_day", "ODI": "odi", "ODM": "one_day",
            "T20": "t20", "IT20": "t20i"}
 READABLE = {"valid", "valid_with_warnings"}
 MAX_JSON = 2 * 1024**2
+# Reviewed Cricsheet filename stems, including the West Indies T20 Blaze series.
+MATCH_ID = re.compile(r"(?:[1-9][0-9]{0,39}|wi_[0-9]{6})")
 
 
 def delivery_id(match_id: str, revision: int, innings: int, over: int, event: int) -> str:
     """Use zero-based array positions, never the scorer's ball label."""
-    require(re.fullmatch("[1-9][0-9]*", match_id), "Invalid match ID")
+    require(MATCH_ID.fullmatch(match_id), "Invalid match ID")
     number(revision, 1)
     for index in (innings, over, event):
         number(index)
@@ -72,15 +74,20 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
     require(set(rosters) == set(teams), "Inconsistent roster teams")
     roster_ids = set()
     roster_names = set()
+    ambiguous = set()
     for names in rosters.values():
         for name in sequence(names):
             person(name)
-            require(name not in roster_names, "Duplicate roster name")
-            roster_names.add(name)
             key = people.get(name)
+            if name in roster_names or key in roster_ids:
+                warnings.add("roster_conflict")
+                if key:
+                    ambiguous.add(key)
+            roster_names.add(name)
             if key:
-                require(key not in roster_ids, "Duplicate roster identity")
                 roster_ids.add(key)
+    if ambiguous:
+        row["ambiguous_roster_ids"] = sorted(ambiguous)
     for name in _object(info.get("supersubs", {})).values():
         person(name)
     outcome = _object(info.get("outcome", {}))
@@ -159,7 +166,10 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                 runs = _object(ball["runs"])
                 extras = _object(ball.get("extras", {}))
                 require(not {"wides", "noballs"} <= extras.keys(), "Conflicting extras")
-                require(sum(number(v, 1) for v in extras.values()) == number(runs["extras"])
+                if extras.get("legbyes") == 0:
+                    warnings.add("zero_legbyes")
+                require(sum(number(v, 0 if k == "legbyes" else 1) for k, v in extras.items())
+                        == number(runs["extras"])
                         and number(runs["batter"]) + runs["extras"] == number(runs["total"]),
                         "Unbalanced runs")
                 if extras.keys() - {"wides", "noballs", "byes", "legbyes", "penalty"}:
@@ -171,7 +181,12 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                     text(wicket["kind"])
                     person(wicket["player_out"])
                     for fielder in _array(wicket.get("fielders", [])):
-                        person(fielder["name"])
+                        if "name" in _object(fielder):
+                            person(fielder["name"])
+                        elif fielder.get("substitute") is True:
+                            warnings.add("unnamed_substitute")
+                        else:
+                            raise AcquisitionError("Missing fielder name")
                     metrics["wickets"] += 1
                 if "review" in ball:
                     review = _object(ball["review"])
@@ -203,7 +218,7 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
 def inspect_match(raw: bytes, match_id: str, masters: dict[str, set[str]]) -> dict:
     """Preserve evidence for non-eligible members. Never emit names from parse errors."""
     row = dict(match_id=match_id, revision=None, schema=None)
-    if len(raw) > MAX_JSON or not re.fullmatch("[1-9][0-9]{0,39}", match_id):
+    if len(raw) > MAX_JSON or not MATCH_ID.fullmatch(match_id):
         return dict(row, status="quarantined", reason="Member size or identity requires review")
     try:
         doc = _object(json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields,

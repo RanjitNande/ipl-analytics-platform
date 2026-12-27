@@ -163,50 +163,56 @@ def _ingest(job: Downloader, record: manifest.Record, masters: dict[str, set[str
 
 def reconcile(job: Downloader, *, verify: bool = False) -> Path:
     """Rebuild deterministically from approved local observations, including prior versions."""
+    with worker_lock(job.workspace):
+        return _reconcile_locked(job, verify=verify, check_tree=True)
+
+
+def _reconcile_locked(job: Downloader, *, verify: bool, check_tree: bool) -> Path:
+    """The year runner checks the entire shared tree against its larger index."""
     root = job.workspace
     approved = sources(job)
-    with worker_lock(root):
-        entries = _catalogue(job, False)
-        require(not _missing_copies(root, entries), "Restore physical WPL pilot first")
-        pilot = {Path(row["original"]).stem: root / key for key, row in entries.items()
-                 if row["source_id"] == "cricsheet-wpl"}
-        objects = private_folder(root, "objects", create=False)
-        folder = private_folder(root, "manifests", create=False)
-        records = {}
-        for key in PILOT:
-            record = manifest.cached(folder, objects, job.sources[key])
-            require(record, "Missing pilot observation")
-            records[key] = record
-        masters, _ = registers({key.removeprefix("cricsheet-"): root / record["local_path"]
-                                for key, record in records.items()})
-        history = []
-        for record in manifest.observations(folder):
-            key = record["source_id"]
-            if key in approved and record["status"] != "failed":
-                require(manifest.verified_record(record, objects, approved[key]),
-                        "History observation changed")
-                history.append(record)
-        require({r["source_id"] for r in history} == approved.keys(), "Incomplete history inputs")
-        history.sort(key=lambda r: (r["completed_at_utc"], r["acquisition_id"]))
-        archives = {}
-        matches = defaultdict(dict)
-        for record in [records["cricsheet-wpl"], *history]:
-            archives[record["acquisition_id"]] = _ingest(job, record, masters, pilot, matches, verify)
-        bronze = root / "data/bronze"
+    entries = _catalogue(job, False)
+    require(not _missing_copies(root, entries), "Restore physical WPL pilot first")
+    pilot = {Path(row["original"]).stem: root / key for key, row in entries.items()
+             if row["source_id"] == "cricsheet-wpl"}
+    objects = private_folder(root, "objects", create=False)
+    folder = private_folder(root, "manifests", create=False)
+    records = {}
+    for key in PILOT:
+        record = manifest.cached(folder, objects, job.sources[key])
+        require(record, "Missing pilot observation")
+        records[key] = record
+    masters, _ = registers({key.removeprefix("cricsheet-"): root / record["local_path"]
+                            for key, record in records.items()})
+    history = []
+    for record in manifest.observations(folder):
+        key = record["source_id"]
+        if key in approved and record["status"] != "failed":
+            require(manifest.verified_record(record, objects, approved[key]),
+                    "History observation changed")
+            history.append(record)
+    require({r["source_id"] for r in history} == approved.keys(), "Incomplete history inputs")
+    history.sort(key=lambda r: (r["completed_at_utc"], r["acquisition_id"]))
+    archives = {}
+    matches = defaultdict(dict)
+    for record in [records["cricsheet-wpl"], *history]:
+        archives[record["acquisition_id"]] = _ingest(job, record, masters, pilot, matches, verify)
+    bronze = root / "data/bronze"
+    if check_tree:
         _check_membership(bronze, matches)
-        inputs = {key: r["acquisition_id"] for key, r in records.items() if key != "cricsheet-wpl"}
-        summary = {key: dict(select(versions), versions=versions) for key, versions in matches.items()}
-        report = dict(provider="cricsheet", version=2, registers=inputs, archives=archives,
-                      matches=summary)
-        raw = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode()
-        preflight(root, len(raw) + CHUNK)
-        identity = json.dumps(sorted([*archives, *inputs.values()])).encode()
-        key = hashlib.sha256(identity).hexdigest()
-        output = bronze / "manifests" / f"history_v2_{key}.json"
-        _publish(output, raw, hashlib.sha256(raw).hexdigest(), bronze, verify)
-        print(f"History {output.relative_to(root)}")
-        print(dict(Counter(item["status"] for item in summary.values())))
-        return output
+    inputs = {key: r["acquisition_id"] for key, r in records.items() if key != "cricsheet-wpl"}
+    summary = {key: dict(select(versions), versions=versions) for key, versions in matches.items()}
+    report = dict(provider="cricsheet", version=2, registers=inputs, archives=archives,
+                  matches=summary)
+    raw = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode()
+    preflight(root, len(raw) + CHUNK)
+    identity = json.dumps(sorted([*archives, *inputs.values()])).encode()
+    key = hashlib.sha256(identity).hexdigest()
+    output = bronze / "manifests" / f"history_v2_{key}.json"
+    _publish(output, raw, hashlib.sha256(raw).hexdigest(), bronze, verify)
+    print(f"History {output.relative_to(root)}")
+    print(dict(Counter(item["status"] for item in summary.values())))
+    return output
 
 
 def run(job: Downloader, *, execute: bool = False, verify: bool = False) -> Path | None:
