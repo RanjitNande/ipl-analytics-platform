@@ -1,8 +1,8 @@
 # Phase 3 readiness and approval checklist
 
-**27 December 2026 · Phase 3C.2.** The [year acquisition evidence](phase3c2_acceptance.md) extends the [two pilots](phase3c1_acceptance.md). Use the [calendar-year verifier](../README.md#calendar-year-history) before consuming counts.
+**27 December 2026 · Phase 3C.3.** The [year acquisition evidence](phase3c2_acceptance.md) extends the [two pilots](phase3c1_acceptance.md). Use the [calendar-year verifier](../README.md#calendar-year-history) before consuming counts.
 
-The [plan](phase3c2_plan.md) records the original estimates. Recheck permissions, coverage, listing changes and resource headroom for separately approved refreshes. Phase 3C.3, publication, photographs and Phase 4 remain separate decisions.
+The [plan](phase3c2_plan.md) records the original estimates. Recheck permissions, coverage, listing changes and resource headroom for separately approved refreshes. The [quality audit](phase3c3_acceptance.md) identifies attribution holds and rate restrictions. Publication, enrichment, photographs and Phase 4 remain separate decisions.
 
 ## Phase 3C decision
 
@@ -26,7 +26,8 @@ Use provider and match ID as the logical identity. Link identical digests to all
 - [x] **Validate the pilot.** Review permissions, costs, filesystem access, ignored paths, tests and the evidence below. Report discrepancies before any expansion.
 - [x] **Verify Phase 3C.1.** Reconciled the 2001, 2003 and Hundred archives with the original pilot.
 - [x] **Ranjit approved Phase 3C.2.** Use bounded verified sources while combined acquisition is blocked. Reconcile the earlier pilot by member ID and digest. Use competition archives for bounded repairs or when a combined run cannot fit. A year archive may straddle two cricket seasons. No separate season-series archive was verified.
-- [ ] **Ranjit approves Phase 3C.3 and further phases individually.** GitHub publication is independent of all of these decisions.
+- [x] **Ranjit approved Phase 3C.3.** Recount existing evidence offline and commit the audit locally.
+- [ ] **Ranjit approves Phase 3D and further phases individually.** GitHub publication needs separate approval.
 
 ## Photograph enrichment boundary
 
@@ -53,4 +54,4 @@ Use the [bounded runner](../README.md#wpl-pilot) for acquisition and validation.
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The next decision concerns the separate Phase 3C.3 audit. No approval for expansion, photographs or Phase 4 is implied.
+The next phase decision concerns Phase 3D player enrichment. No approval for expansion, photographs or Phase 4 is implied.

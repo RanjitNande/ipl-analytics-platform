@@ -1,6 +1,6 @@
 # Data dictionary and quality rules
 
-The acquisition manifest is implemented. Downstream relations are proposed. No tables have been created. Validate names and optionality against the [Cricsheet JSON specification](https://cricsheet.org/format/json/) and [Register](https://cricsheet.org/register/) at acquisition. The reviewed JSON documentation lists version 1.3.0. Route unknown schemas to review.
+The acquisition manifest and SQLite inventory are implemented. Downstream warehouse relations are proposed. Validate names and optionality against the [Cricsheet JSON specification](https://cricsheet.org/format/json/) and [Register](https://cricsheet.org/register/) at acquisition. The reviewed JSON documentation lists version 1.3.0. Route unknown schemas to review.
 
 ## Acquisition manifest
 
@@ -51,6 +51,15 @@ The owner-private `data/bronze/manifests/global.sqlite` is the authoritative glo
 The [pilot revision rules](#history-inventory) also govern global selection. Preserve numeric and text season values in the version details. Convert to text only when grouping display labels. `repeat_memberships` is the member count minus the number of distinct ID and digest pairs. `extra_versions` is the version count minus the number of distinct IDs. Reports group canonical matches by first playing year and original season independently. International T20 and IT20 share a routing group and retain separate source types. MDM and ODM describe multi-day and one-day cricket. A folder alone cannot establish official playing status. The competition is the exact event name when present. Counts by team include both sides. International team labels may represent territories or composite teams.
 
 Roster, participant, official and venue counts use distinct registry IDs within each group. Participants include rosters, supersubs, delivery roles, dismissals, named fielders, reviews and replacements. Officials use named roles and review umpires. Missing names on substitute fielding events are counted separately. Repeated roster labels or IDs raise `roster_conflict`. Withhold the match-specific `ambiguous_roster_ids` from attribution. The `resolved_outside_conflicts` field counts distinct IDs resolved in at least one undisputed match. A disputed ID can have legitimate appearances elsewhere. A missing ID counts once per match and label within each role. Shared labels across IDs are ambiguous for name-only joins. Never merge IDs based on labels. The report counts missing optional fields by match and dismissals and fielders by entry. Counts of targets in matches with a result method and targets shorter than the nominal schedule can overlap. Neither proves a revised target by itself. Keep the original target, limit and method.
+
+## Quality report
+
+The [offline audit](phase3c3_acceptance.md) produces `quality.json` for a single verified snapshot. Its parent directory is the SHA-256 of the JSON bytes. Only the fixed global SQLite path selects matches. Never choose a report by modification time.
+
+- `inventory` binds the analysis to source hashes and counts repeated memberships separately. `counts.global` counts each canonical match once. `pilot` and `wpl` overlap with it. Never sum these populations.
+- `warning_matches` lists IDs once per reason. `occurrences` counts match and reason pairs. Each `warnings` group reports distinct affected matches and per-reason counts. Season labels use text for display. Missing competition is `(unlisted)`. Severity groups can overlap.
+- `over_issues` uses zero-based positions or an unmatched source annotation. `penalty_events` and `review_events` use delivery keys. Withhold the indicated credits in `review_events`. `held_batter_runs` and `held_dismissals` remain in raw totals. `matches_with_warnings_or_scoring_holds` counts the union, excluding separate label checks. `legal` excludes wides and no-balls only. `bowler_kind` counts candidate types before rule checks. `no_fielders` counts wicket entries without a fielding list, separately from unnamed entries.
+- `identities` uses provider ID sets per role. `shared` retains all IDs per colliding label. `unlisted_pairs` identifies the ID, unmatched label, affected matches and any other IDs carrying the label. `disputed` lists both roster assignments by match and ID. Hold these attributions. `similar_venue_names` groups candidate labels for review only.
 
 ## History inventory
 
@@ -132,7 +141,7 @@ Proposed definitions for validation against licensed evidence. Freeze playing ru
 | Measure | Numerator, denominator and exclusions |
 | --- | --- |
 | Matches and innings batted | Distinct verified appearances and distinct innings where the batter appeared at either end. Check replacements, zero-ball dismissals, returns and retirements. |
-| Runs and strike rate | Sum batter runs once. Strike rate = 100 × runs / balls faced. Use documented scoring rules for balls faced including no-balls, exclude wides and review exceptions. Never substitute legal balls for balls faced. |
+| Runs, batting average and strike rate | Sum batter runs once. Average = batter runs / confirmed dismissals, excluding not-outs and retired hurt. Strike rate = 100 × runs / balls faced. Use documented scoring rules for balls faced including no-balls, exclude wides and review exceptions. Never substitute legal balls for balls faced. |
 | Boundary, dot and dismissal rates | Batter boundaries are credited fours or sixes excluding `non_boundary`. Divide boundary events or zero-batter-run balls faced by balls faced × 100 for percentages. Dismissal frequency = innings dismissed / innings batted. |
 | Bowling charges and average | Credit batter runs, wides and no-ball extras to bowler under applicable rules. Exclude byes, leg-byes and separate penalties. Average = charges / bowler wickets. Strike rate = legal balls / bowler wickets. |
 | Economy, dots, boundaries and maidens | Economy = charges × rule-defined balls per unit / legal balls, labelled per over or set. Bowling dot percentage = 100 × zero-total legal balls / legal balls. Boundary concession percentage = 100 × batter boundaries / recorded attempts. Count a maiden only for a complete qualifying single-bowler unit with zero bowler charges. |

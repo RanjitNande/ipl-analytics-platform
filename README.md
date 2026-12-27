@@ -75,6 +75,10 @@ Use `--execute` only for authorised acquisition. It retrieves missing observatio
 
 Browse `data/bronze/matches/` directly in Ubuntu Files or VS Code. Select `international/`, `domestic/` or `leagues/`, then format or competition, gender and first playing year. The original WPL layout is unchanged. See [actual coverage and limitations](docs/phase3c2_acceptance.md).
 
+### Offline quality audit
+
+Run `.conda/cricintel/bin/python -I scripts/audit_history.py` on the complete Phase 3C.2 snapshot. The [audit](docs/phase3c3_acceptance.md) checks the global inventory and physical copies, then recounts annual members once under the acquisition lock. It writes one private, content-addressed `data/reports/<sha256>/quality.json`. A missing input, new revision, inconsistent index or changed warning decision stops the run. Preserve the evidence and investigate before retrying. Keep reports out of Git. Apply the [attribution holds](docs/phase3c3_acceptance.md#scoring) even for structurally valid matches.
+
 ## Multi-format history
 
 The [history runner](scripts/acquire_history.py) uses the reconciled WPL and Register snapshot. From the repository root, the default command prints the three approved endpoints. Verification checks the local inputs, inventory and physical files without writing. Rebuild restores missing outputs from local archives. It stops on conflicting files.

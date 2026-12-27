@@ -18,6 +18,8 @@
 
 The 18,845 men's matches and 4,816 women's matches include 11,020 international and 12,641 club matches. The latter group has 7,507 domestic and 5,134 league paths. There are 406 distinct team labels including 113 international labels. Count composite teams, territorial sides, renames and aliases carefully. No country classification was inferred.
 
+The [independent recount](phase3c3_acceptance.md#classification) separates 5,954 provider T20 internationals from 320 non-official internationals and 3,289 ODIs from 506 international ODM records. Retain the raw type alongside the browsing group. League paths reflect the reviewed event list. Other domestic paths can include competitions whose franchise status remains unknown.
+
 ### League paths
 
 | League | Matches | League | Matches | League | Matches |

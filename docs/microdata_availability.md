@@ -8,10 +8,10 @@ The [global snapshot](phase3c2_acceptance.md) retains the full original JSON. Al
 | --- | --- |
 | Innings | 52,328 including 1,758 declarations and 14 forfeitures. Pre/post innings penalties total 164 runs. |
 | Overs and sets | 1,953,501 entries. The source records 641 miscounts. |
-| Delivery events | 11,904,372 attempts. Excluding wides and no-balls yields 11,635,520 legal balls. |
+| Delivery events | 11,904,372 attempts. Excluding wides and no-balls yields a [legal-ball estimate](phase3c3_acceptance.md#scoring) of 11,635,520. Other exclusions can apply. |
 | Delivery runs | 9,061,427 off the bat plus 574,127 extras equals 9,635,554. Innings penalties are separate. |
 | Wickets | 365,151 entries across 14 recorded kinds, including retirements. Do not credit all entries to bowlers. |
-| Fielding | 245,965 fielder entries, including 3,985 substitute appearances. Of these, 499 lack names. No identity was assigned. |
+| Fielding | 245,965 fielder entries, including 3,985 substitute appearances. Of these, 499 lack names. No identity was assigned to those 499 entries. Another 4,018 run-outs have no fielder entry. Preserve unknown credit. |
 | Reviews and changes | 17,664 reviews, 54,186 powerplay intervals and 3,053 replacement entries. |
 | Targets | 18,933 recorded targets. Of these, 1,000 occur in matches with a result method (993 D/L, four VJD, two awarded and one decided on fewer wickets lost). 1,590 targets have a limit below the scheduled length. These groups can overlap. |
 

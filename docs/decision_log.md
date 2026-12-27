@@ -1,6 +1,6 @@
 # Decision log
 
-Started 19 December 2026, updated 26 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
+Started 19 December 2026, updated 27 December 2026. Decisions marked **proposed** require the relevant phase approval before implementation.
 
 | ID | Status | Decision and reason | Revisit when |
 | --- | --- | --- | --- |
@@ -31,5 +31,6 @@ Started 19 December 2026, updated 26 December 2026. Decisions marked **proposed*
 | D25 | Applied · 26 December 2026 | Derive event IDs from positions and keep revisions separate from schema numbers. Accept observed decimal text counts for miscounts with explicit warnings. Suppress ambiguous versions. Retain the initial report and version the corrected catalogue. | On unsupported schema, disputed identities, source changes or conflicting versions, inspect originals and revalidate before use. |
 | D26 | Applied · 27 December 2026 | Use [one private SQLite index](data_dictionary.md#calendar-year-index) for Cricsheet memberships, versions, decisions and per-archive transactions. Keep ZIPs, pilot evidence and complete readable members separate. | Replaying every prior archive for every new year would multiply work. Recheck each input once per run. Restore from verified archives after interruption or a reviewed rule change. Keep MySQL for the later warehouse. |
 | D27 | Applied · 27 December 2026 | Group international T20 and IT20 for browsing. Preserve source types and West Indies identifiers. Flag unnamed substitutes, zero leg-byes and conflicting roster assignments. | Preserve balanced events and hashes. Withhold disputed player attribution until reviewed. Interpret warnings and missing fields before analytics. |
+| D28 | Applied · 27 December 2026 | [Recount annual members](phase3c3_acceptance.md) against the read-only global index. Verify each generated key by array position. Separate scoring proxies, missing fielders and disputed IDs. | Avoid a second extraction or a set of millions of keys. On disagreement preserve evidence, review the version and rerun offline. Revisit identity holds only with authorised evidence. |
 
 The [source review](data_sources.md), [environment record](environment_setup.md) and [verification record](project_progress.md) contain supporting observations.

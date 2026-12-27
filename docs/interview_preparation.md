@@ -16,11 +16,15 @@ I used synthetic HTTP responses, temporary files and ZIPs. I interrupted transfe
 
 ## Does the pilot prove global coverage?
 
-No. Catalogue counts tell us what a provider lists. The pilot reconciled 88 WPL files and five input manifests. It also exposed a licence file absent from the synthetic fixtures and a difference between alias counts on the website and in the CSVs. Only a later, separately approved inventory can establish actual competition, season and field coverage. A missing observation remains unknown.
+No. Catalogue counts tell us what a provider lists. The pilot reconciled 88 WPL files and five input manifests. It also exposed a licence file absent from the synthetic fixtures and a difference between alias counts on the website and in the CSVs. The [year inventory](phase3c2_acceptance.md) and [quality audit](phase3c3_acceptance.md) establish the acquired coverage. A missing observation remains unknown.
 
 ## How do overlapping archives and scoring anomalies affect counts?
 
 One match may appear in a year and a competition archive. I retain both memberships, compare byte hashes and select a unique revision only when evidence agrees. The [first multi-format pilot](phase3c1_acceptance.md) had no overlapping IDs. The [calendar years](phase3c2_acceptance.md) overlap with WPL and The Hundred. I can explain the gap between the number of ZIP members and unique matches from the membership table. I still test disputed revisions synthetically. The Hundred uses five-ball sets. A wide can repeat a ball label, so I identify an event by its position within a specific match revision.
+
+## Why can a score balance while an individual rate remains uncertain?
+
+I checked that the run components add up on every delivery. One over has seven events with no wide or no-ball and includes a penalty with no cause recorded. The applicable rule could exclude a ball. I preserve the runs and hold the rate for review. The same distinction applies to a recorded catch without a named fielder.
 
 ## What business decision drives the design?
 
