@@ -1,6 +1,6 @@
 # Phase 3 readiness and approval checklist
 
-**27 December 2026 · Phase 3C.5A.** The [year acquisition evidence](phase3c2_acceptance.md) extends the [two pilots](phase3c1_acceptance.md). Use the [calendar-year verifier](../README.md#calendar-year-history) before consuming counts.
+**27 December 2026 · Phase 3C.5B.** The [year acquisition evidence](phase3c2_acceptance.md) extends the [two pilots](phase3c1_acceptance.md). Use the [calendar-year verifier](../README.md#calendar-year-history) before consuming counts.
 
 The [plan](phase3c2_plan.md) records the original estimates. Recheck permissions, coverage, listing changes and resource headroom for separately approved refreshes. The [quality audit](phase3c3_acceptance.md) identifies attribution holds and rate restrictions. Publication, enrichment, photographs and Phase 4 remain separate decisions.
 
@@ -15,7 +15,7 @@ All steps remain within major Phase 3. Each next step and publication require se
 | 3C.3 | Cricsheet quality audit | Published with restrictions |
 | 3C.4 | Multi-source research and feasibility | [Published research](phase3c4_acceptance.md) |
 | 3C.5A | Wikidata historical reference pilot | [Conditional pass](phase3c5a_acceptance.md) |
-| 3C.5B | Additional source permissions and open dataset opportunities | Pending approval |
+| 3C.5B | Additional source permissions and open dataset opportunities | [Conditional pass](phase3c5b_acceptance.md) |
 | 3C.5C | Authorized historical data acquisition | Pending |
 | 3C.5D | Tournament, edition and series coverage expansion | Pending |
 | 3C.6 | Cross-source reconciliation and coverage audit | Pending |
@@ -48,7 +48,8 @@ Use provider and match ID as the logical identity. Link identical digests to all
 - [x] **Ranjit approved Phase 3C.3.** Recount existing evidence offline and commit the audit locally.
 - [x] **Ranjit approved Phase 3C.4** for research and a local commit only.
 - [x] **Ranjit approved Phase 3C.5A** locally.
-- [ ] **Ranjit approves Phase 3C.5B and further phases individually.** GitHub publication needs separate approval.
+- [x] **Ranjit approved Phase 3C.5B** for local research and unsent drafts.
+- [ ] **Ranjit approves Phase 3C.5C and further phases individually.** GitHub publication needs separate approval.
 
 ## Photograph enrichment boundary
 
@@ -75,4 +76,4 @@ Use the [bounded runner](../README.md#wpl-pilot) for acquisition and validation.
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The next phase decision concerns Phase 3C.5B source permissions and open dataset opportunities. No approval for expansion, photographs or Phase 4 is implied.
+The next phase decision concerns the [bounded Phase 3C.5C plan](phase3c5b_acceptance.md#bounded-phase-3c5c-decision). No approval for expansion, photographs or Phase 4 is implied.

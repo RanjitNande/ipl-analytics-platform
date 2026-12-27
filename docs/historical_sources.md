@@ -41,4 +41,73 @@
 | 26 D | [OpenCricketAPI](https://opencricketapi.com/), [pricing and provenance](https://opencricketapi.com/pricing) | Global international and domestic. L2–3 recent innings and results. L1 historical detail paid. | Seen REST JSON documentation. Free key, 1,000/month and 10/minute for trailing 12 months. Full archive paid. Mixed Cricsheet ODC-By and ESPN with no general open grant. | High reuse of existing data. Exclude mixed payloads without item provenance. |
 | 27 X | [Lincoln College Archive, Oxford](https://lincoln.ox.ac.uk/blog/an-early-history-of-cricket-rediscovered-in-the-college-archive/) | England, recollection of play around 1550 and a London scene based on a painting around 1743. Dates and places only. | Seen archive commentary. No image or text reuse approved. | Institutional historical context. No uniquely identifiable L4 fixture demonstrated, zero proposed imports. |
 
-The [next-stage plan](phase3c4_acceptance.md#phase-3c5-plan) ranks only viable routes for collection. A provider licence, an API key and project approval are separate requirements.
+The [original plan](phase3c4_acceptance.md#phase-3c5-plan) preceded the Wikidata pilot. A provider licence, an API key and project approval are separate requirements.
+
+## Additional dataset screening
+
+27 December 2026 · Phase 3C.5B. Keep IDs 01–27 stable. Each link below is the publisher's file listing or indexed description used for provenance and licence review. U means unverified provenance or licence. X rejects this route for independent acquisition. No permission to automate or import is inferred from file availability or code licences.
+
+Unless specified, match count, exact years, gender, original rights holder, file encoding and net new matches are unknown. Overlap is a forecast by period and upstream provider. L levels indicate possible detail before validation. For storage planning per 1,000 records use [the existing estimates](phase3c4_acceptance.md#resource-estimates) of 195.31 MiB expanded L1, 39.06 MiB L2 and 3.91 MiB L3, plus original files and manifests. All blocked routes allocate zero. Listed sizes are publisher figures.
+
+| Route | Publisher and origin | Era, format and fields | Evidence and access | Estimated overlap and opportunity |
+| --- | --- | --- | --- | --- |
+| 28 U | bhuvaneshprasad, [Test cricket files](https://huggingface.co/datasets/bhuvaneshprasad/test-cricket-dataset-1877-2014/tree/main) | 1877–2014 Tests, six CSVs totalling about 20.26 MB. Match, player, batting, bowling, fall of wickets and partnership tables. Potential L2 | [Viewer](https://huggingface.co/datasets/bhuvaneshprasad/test-cricket-dataset-1877-2014) reports schema conversion trouble. Require the original compiler, upstream rights and file grant before export | Low early, substantial later. Best early card lead if men's scope and numbering confirmed |
+| 29 X | anshu-29, [WC Analysis](https://github.com/anshu-29/WC_Analysis) | 1975–2019 World Cups. Edition CSVs, teams, venues and results L3 | Repository describes analysis but establishes no source chain or data grant. Reject file import | Early men's edition lead, high recent overlap. No 2023 coverage |
+| 30 X | darthSoura, [Test scrape](https://github.com/darthSoura/Scraping-test-matches-data) and declared [Kaggle copy](https://www.kaggle.com/bong952/test-matches-played-from-1877-jan-2022) | 1877–Jan 2022 yearly Test summaries CSV, individual columns unverified L3 | ESPN statistics scrape. Neither mirror establishes upstream rights. No script execution | Same early target as 28. Later overlap likely. Count mirrors once |
+| 31 X | Christopher Clayford, [Statsguru dump](https://www.kaggle.com/cclayford/cricinfo-statsguru-data/data) | Historical statistical tables, exact match fields and grain unknown, at most L3 for planning | Publisher identifies ESPN. Reject download absent 18 clearance | Likely duplicates other ESPN extracts. No defensible incremental estimate |
+| 32 X | Bhavin Kotak, [wicket_dls v2](https://zenodo.org/records/23970106) | 2,617 men's ODIs analysed across 2002–26, JSON ZIP L1 deliveries and wickets | Author attributes raw records to [Cricsheet](https://cricsheet.org/downloads/) under ODC-By 1.0. Prior study results withdrawn. Skip package and use original route 01 only | High overlap. Zero independent source gain, snapshot differences untested |
+| 33 U | Alleck and colleagues, Lehigh University, [Match Score Dataset v1](https://data.mendeley.com/datasets/2pt4vmyf27/1) | 2024 deposit across 12 sports. International cricket sides, scores and winner, partial L3 | CC BY 4.0 on deposit. Wikipedia-derived. Ask for page revisions, attribution chain, file schema, dates and event identifiers before download | International overlap plausible. No reliable fixture deduplication from documented fields alone |
+| 34 X | ECB, [Play-Cricket API](https://play-cricket.ecb.co.uk/hc/en-us/articles/115004270145-Do-You-Have-an-API-to-Access-Play-Cricket-Data) | England and Wales clubs and leagues, results and associated information, potential L3 | Controller-specific agreements. [Education projects excluded from partner onboarding](https://play-cricket.ecb.co.uk/hc/en-us/articles/24640412683037-Play-Cricket-API-Access-for-commercial-non-profit-projects). No tokens requested | Potentially low grassroots overlap. Zero accessible additions |
+| 35 X | walsri24, [Cricket Dataset](https://github.com/walsri24/Cricket-Dataset) | README lists 2,847 ODIs in Cricsheet JSON L1. Player CSV and Statsguru directory also visible | Mixed 01 and 31. Do not extend Cricsheet rights to other files or clone this bundle | High duplication. No confirmed independent records |
+| 36 X | AnshulBari, [Dashboard](https://github.com/AnshulBari/Dashboard) | Competition batting and bowling views L2, aggregate edition and team statistics. Database implementation | Cricsheet plus ESPN snapshots for selected gaps. No independent scorecard export grant | High overlap. Aggregates cannot restore individual missing games |
+
+See the [opportunity matrix and next decision](phase3c5b_acceptance.md).
+
+## Permission register
+
+Reviewed 27 December 2026. All 13 P entries remain pending and unsent. The linked channels are public institutional or publisher routes for referral. None is evidence of a grant. Named custodians can have suppliers or contributing authors. Unless explicitly identified, the exact underlying rights holder is unresolved.
+
+For **each** row, no free academic or independent portfolio API or export entitlement was established. Hold automation, local retention, transformation, derived statistics, ML, demonstrations, publication and redistribution individually until confirmed. Obtain attribution wording, duration, audience, quotas and deletion requirements in writing. Permission to download alone clears none of the other uses. Existing licence labels below apply only to material the depositor controls.
+
+| ID | Custodian and public channel | Specific decision or question |
+| --- | --- | --- |
+| 06 | [Cricket Australia](https://www.cricket.com.au/contact-us) and licensors | [Terms](https://www.cricket.com.au/terms-conditions) require prior written permission for systematic compilation. Ask for a board-supplied women's export |
+| 07 | [PCB](https://www.pcb.com.pk/contactus.html), affiliates and suppliers | [Terms §1.1](https://www.pcb.com.pk/terms-conditions.html) cover data. Seek a sanctioned domestic results file and scoring vendor clearance |
+| 08 | [NZC](https://www.nzc.nz/corporate/contact) and [CricketArchive](https://cricketarchive.com/Miscellaneous/Contact_Us.html) | Clear board and database rights separately. Seek one Plunket Shield season. Search access and paid viewing establish no export rights |
+| 09 | [Cricket West Indies](https://www.windiescricket.com/contact/) and regional scorers | Ask who can release both women's competition files. Ticket terms cannot clear data reuse |
+| 11 | [ACC](https://www.asiancricket.org/contact) and event supplier | Request Rising Stars and Asia Cup results with A-team, age and official status fields. Confirm supplier authority |
+| 13 | [ECB](https://www.ecb.co.uk/about/contact-us) and Hundred data provider | Ask for historical results only if a real gap emerges. Separate [Play-Cricket policy](https://play-cricket.ecb.co.uk/hc/en-us/articles/24640412683037-Play-Cricket-API-Access-for-commercial-non-profit-projects) excludes educational partner onboarding |
+| 14 | [T Ten Sports Management](https://ttensports.com/) | Official operator site only. No dedicated licensing channel verified. Confirm the scorer and export rights before any approach |
+| 15 | [CricketEurope editorial contact](https://www.cricketeurope.com/GENERAL/CONTACTUS/send.shtml) and StatsZone compilers | Request a credited historical subset and confirmation of any board rights |
+| 16 | [ACS](https://acscricket.com/?page_id=37), volume authors and publishers | Request limited transcription or CSV and volume-specific credit. Public reading does not clear extraction |
+| 18 | [ESPNcricinfo contact link in Statsguru footer](https://stats.espncricinfo.com/ci/engine/stats/index.html) | Seek referral to ESPN data licensing and original feed owners. No dedicated research grant verified. Avoid automated copying |
+| 20 | [Jalaz Kumar via Kaggle](https://www.kaggle.com/datasets/jaykay12/odi-cricket-matches-19712017/activity) and 18 | Request upstream documentation via dataset discussion. CC BY-NC-SA 4.0 requires attribution, non-commercial scope and share-alike for shared adaptations. Confirm portfolio terms |
+| 22 | [Renin RK via Mendeley](https://data.mendeley.com/datasets/s3jyppp32t/1) and 18 | Seek author referral via record. CC BY 4.0 requires credit and change notices. Verify ESPN authority first |
+| 23 | [Pratik Mullick via Zenodo](https://zenodo.org/records/12172717) and 18 | Use contributor metadata for referral. Ask for a separate data licence and ESPN authority. Skip executable files |
+
+### Unsent drafts
+
+For each draft use its subject and opening followed by the common closing below. These are independent enquiries. No institutional affiliation is claimed.
+
+**16 · Early first-class fixture register**
+
+Dear ACS team, could you share a free, small CSV of early first-class fixtures from one volume, or permit limited transcription? I would like dates, sides, grounds, played status, disputed classifications and the correct compiler credit. Which author or publisher must also consent?
+
+**15 · Early Irish match records**
+
+Dear CricketEurope team, could you provide a free sample of Ireland's early fixtures and results, retaining non-XI status and source identifiers? Please identify any StatsZone contributors or board permissions needed.
+
+**09 · Women's regional scorecards**
+
+Dear Cricket West Indies team, could you share a free official file of 2022 Women's Super50 and T20 Blaze scorecards or deliveries, including actual results and abandoned games? Can the scoring provider authorize this use?
+
+**06 · Historical women's internationals**
+
+Dear Cricket Australia team, could you authorize a free extract of early Women's Ashes Tests from 1934 and Australian women's ODIs before October 2016? Official match numbers, scorecards and any available delivery records would help verify historical gaps.
+
+**Common closing**
+
+I run CricIntel, an independent non-commercial educational portfolio project for cricket data engineering, historical analytics, machine learning and business intelligence. I can use only free access. Which years and fields are available by file or API? May I automate retrieval, store records privately, transform them, compute statistics and train models? Please clarify separately whether I may show derived views in portfolio demonstrations and publish aggregate results. I will follow your rate limits, automation conditions, attribution and retention requirements. I will not redistribute raw records publicly without express permission. Please specify any additional restrictions.
+
+Thank you,
+Ranjit Nande
