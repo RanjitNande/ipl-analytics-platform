@@ -15,9 +15,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion import download, storage
-from ingestion.download import Downloader, Policy
-from ingestion.sources import CATALOGUE, ROOT, AcquisitionError, load_sources
+from data_collection import download, storage
+from data_collection.download import Downloader, Policy
+from data_collection.sources import CATALOGUE, ROOT, AcquisitionError, load_sources
 
 KEY = "cricsheet-people"
 BODY = b"synthetic\n1\n"
@@ -88,7 +88,7 @@ def worker(tmp_path: Path, net: Network) -> Downloader:
 
 
 def records(workspace: Path) -> list[dict]:
-    return [json.loads(p.read_bytes()) for p in workspace.glob("data/acquisition/manifests/*.json")]
+    return [json.loads(p.read_bytes()) for p in workspace.glob("data/downloads/manifests/*.json")]
 
 
 def test_catalogue_and_offline_plan(tmp_path: Path) -> None:
@@ -205,7 +205,7 @@ def test_failure_manifest_and_cleanup(worker: Downloader, net: Network, data: by
     assert record["attempts"] == tries and record["status"] == "failed"
     assert "private" not in str(record)
     assert record["local_path"] is None and message in record["error"]
-    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+    assert not list((worker.workspace / "data/downloads/objects").iterdir())
 
 
 def test_interrupted_and_resumed_from_zero(worker: Downloader, net: Network) -> None:
@@ -219,7 +219,7 @@ def test_chunked_body_and_inconsistent_manifest(worker: Downloader, net: Network
     net.queue.append(response(framed, length="", headers="Transfer-Encoding: chunked\r\n"))
     record = worker.acquire(KEY)
     assert record["sha256"] == SHA
-    path, = worker.workspace.glob("data/acquisition/manifests/*.json")
+    path, = worker.workspace.glob("data/downloads/manifests/*.json")
     path.write_text(json.dumps({**record, "acquisition_id": "invalid"}))
     with pytest.raises(AcquisitionError, match="manifest identity"):
         worker.acquire(KEY)
@@ -243,7 +243,7 @@ def test_stream_limit_and_checksum(worker: Downloader, net: Network) -> None:
     net.queue.append(response())
     with pytest.raises(AcquisitionError, match="mismatch"):
         worker.acquire(KEY)
-    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+    assert not list((worker.workspace / "data/downloads/objects").iterdir())
 
 
 @pytest.mark.parametrize("resource", ["disk", "memory", "budget"])
@@ -310,7 +310,7 @@ def test_manifest_write_failure_and_restart(worker: Downloader, net: Network,
             worker.acquire(KEY)
     assert not records(worker.workspace)
     assert worker.acquire(KEY)["status"] == "success"
-    assert len(list((worker.workspace / "data/acquisition/objects").iterdir())) == 1
+    assert len(list((worker.workspace / "data/downloads/objects").iterdir())) == 1
 
 
 def test_disk_pressure_during_transfer(worker: Downloader, net: Network,
@@ -321,7 +321,7 @@ def test_disk_pressure_during_transfer(worker: Downloader, net: Network,
     net.queue.append(response(b"x" * (storage.CHUNK + 1)))
     with pytest.raises(AcquisitionError, match="disk"):
         worker.acquire(KEY)
-    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+    assert not list((worker.workspace / "data/downloads/objects").iterdir())
     assert records(worker.workspace)[0]["status"] == "failed"
 
 
@@ -335,7 +335,7 @@ def test_bad_chunks(worker: Downloader, net: Network, wire: bytes) -> None:
     net.queue.append(response(wire, length="", headers="Transfer-Encoding: chunked\r\n"))
     with pytest.raises(AcquisitionError):
         worker.acquire(KEY)
-    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+    assert not list((worker.workspace / "data/downloads/objects").iterdir())
 
 
 @pytest.mark.parametrize("header", [
@@ -367,7 +367,7 @@ def test_failure_time(worker: Downloader, net: Network) -> None:
 def test_invalid_provenance(worker: Downloader, net: Network, key: str, bad: object) -> None:
     net.queue.append(response())
     record = worker.acquire(KEY)
-    path, = worker.workspace.glob("data/acquisition/manifests/*.json")
+    path, = worker.workspace.glob("data/downloads/manifests/*.json")
     path.write_text(json.dumps({**record, key: bad}))
     with pytest.raises(AcquisitionError):
         worker.acquire(KEY)
@@ -416,13 +416,13 @@ def test_total_deadline(worker: Downloader, net: Network, stage: str,
         worker.acquire(KEY)
     assert len(net.requests) <= 1
     assert records(worker.workspace)[0]["status"] == "failed"
-    assert not list((worker.workspace / "data/acquisition/objects").iterdir())
+    assert not list((worker.workspace / "data/downloads/objects").iterdir())
 
 
 def test_duplicate_manifest_field(worker: Downloader, net: Network) -> None:
     net.queue.append(response())
     worker.acquire(KEY)
-    path, = worker.workspace.glob("data/acquisition/manifests/*.json")
+    path, = worker.workspace.glob("data/downloads/manifests/*.json")
     path.write_text('{"status":"failed",' + path.read_text()[1:])
     with pytest.raises(AcquisitionError, match="Duplicate manifest field"):
         worker.acquire(KEY)
@@ -477,8 +477,8 @@ def test_revision_history_and_local_reuse(worker: Downloader, net: Network,
 
 
 @pytest.mark.parametrize("directory", [
-    "data", "data/acquisition", "data/acquisition/objects", "data/acquisition/manifests",
-    "data/acquisition/extracted",
+    "data", "data/downloads", "data/downloads/objects", "data/downloads/manifests",
+    "data/downloads/extracted",
 ])
 def test_storage_symlinks(worker: Downloader, directory: str) -> None:
     outside = worker.workspace / "unrelated"
@@ -489,7 +489,7 @@ def test_storage_symlinks(worker: Downloader, directory: str) -> None:
     with pytest.raises(AcquisitionError, match="directory"):
         if directory.endswith("extracted"):
             download_path = worker.workspace / "unused"
-            from ingestion.archives import extract_zip
+            from data_collection.archives import extract_zip
             extract_zip(download_path, "test", workspace=worker.workspace)
         else:
             worker.acquire(KEY)
@@ -500,7 +500,7 @@ def test_storage_symlinks(worker: Downloader, directory: str) -> None:
 def test_process_lock_and_forced_stop(worker: Downloader, net: Network, operation: str) -> None:
     """Terminate a real child while it holds the lock and has private staging files."""
     from select import select
-    from ingestion.archives import extract_zip
+    from data_collection.archives import extract_zip
 
     root = worker.workspace
     archive = root / "fixture"
@@ -510,7 +510,7 @@ def test_process_lock_and_forced_stop(worker: Downloader, net: Network, operatio
 import sys, signal
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-from ingestion import archives, download, storage
+from data_collection import archives, download, storage
 storage.RESERVE = 0
 storage.available_memory = lambda: 3 * storage.GIB
 root = Path(sys.argv[2])
@@ -548,7 +548,7 @@ else:
         finally:
             child.kill()
             child.wait(timeout=5)
-    assert not records(root) and not (root / "data/acquisition/extracted/run").exists()
+    assert not records(root) and not (root / "data/downloads/extracted/run").exists()
     orphans = list(root.rglob("*.part" if operation == "download" else "partial"))
     assert len(orphans) == 1
     net.queue.append(response())

@@ -32,6 +32,22 @@ The first run verifies the [locked packages](conda-linux-64.lock) against the [S
 
 Select `.conda/cricintel/bin/python` as the project interpreter. See the [setup record](docs/environment_setup.md) for dependencies, troubleshooting and the original VM measurements. The Ubuntu 18.04 guest remains outside standard security maintenance.
 
+## Move an older checkout
+
+The [folder layout](docs/architecture.md#medallion-storage) uses `src/data_collection/` for Python and `data/downloads/` for source evidence. Open `data/bronze/` for readable matches, Register CSVs and Wikidata items. Use `data/reports/` for [verified reports](docs/phase3c6_acceptance.md#accepted-snapshot). Git excludes all local data.
+
+For a pre-move copy of the approved snapshot, stop writers and run these commands in order. Skip the move on a fresh checkout. An already migrated checkout needs only `verify`.
+
+```bash
+.conda/cricintel/bin/python -I scripts/move_data.py plan
+.conda/cricintel/bin/python -I scripts/move_data.py apply
+.conda/cricintel/bin/python -I scripts/move_data.py verify
+.conda/cricintel/bin/python -I scripts/reconcile_history.py
+.conda/cricintel/bin/python -I scripts/reconcile_history.py --verify
+```
+
+Keep the private [path map](docs/data_dictionary.md#file-locations) with the data. The Linux mover checks for collisions, preserves file contents and updates both SQLite path fields in one transaction. After interruption, the marker blocks other collection jobs. Rerun `apply` to finish or run `.conda/cricintel/bin/python -I scripts/move_data.py undo` to restore the mapped files and index paths before using the original code. Undo leaves the map and later reports intact. Preserve conflicts for investigation. Never remove the marker manually or mix layouts.
+
 ## Plan historical acquisition offline
 
 The [planner](scripts/plan_acquisition.py) prints one JSON object per selected source. Omit the filters to list the entire [catalogue](configs/sources.json). It has no download mode and creates no acquisition files.
@@ -78,7 +94,7 @@ Run these in the private checkout with the accepted Cricsheet, quality and Wikid
 .conda/cricintel/bin/python -I scripts/audit_competitions.py --verify
 ```
 
-The first command builds or checks a local `data/reports/<sha256>/competitions.json`. The second requires the identical report without writing. Use [sections and fixture IDs](docs/data_dictionary.md#competition-inventory) to navigate it. See [coverage and limits](docs/phase3c5d_acceptance.md) before using totals.
+The first command builds or checks a local `data/reports/competitions.json`. The second requires the identical report without writing. Use [sections and fixture IDs](docs/data_dictionary.md#competition-inventory) to navigate it. See [coverage and limits](docs/phase3c5d_acceptance.md) before using totals.
 
 ### Reconcile history offline
 
@@ -93,7 +109,7 @@ The first command creates or verifies the private [historical manifest](docs/dat
 
 ## Calendar-year history
 
-The [year runner](scripts/acquire_years.py) uses the [reviewed endpoints](configs/years.json), the existing pilots and a private SQLite index. Start in the repository root. The default prints the remaining year routes relative to the pilots. Verification checks original archives, inventories and readable files offline. Reporting repeats verification and writes an immutable local summary under `data/reports/<sha256>/coverage.json`.
+The [year runner](scripts/acquire_years.py) uses the [reviewed endpoints](configs/years.json), the existing pilots and a private SQLite index. Start in the repository root. The default prints the remaining year routes relative to the pilots. Verification checks original archives, inventories and readable files offline. Reporting repeats verification and writes an immutable local summary under `data/reports/coverage.json`.
 
 ```bash
 .conda/cricintel/bin/python -I scripts/acquire_years.py
@@ -107,7 +123,7 @@ Browse `data/bronze/matches/` directly in Ubuntu Files or VS Code. Select `inter
 
 ### Offline quality audit
 
-Run `.conda/cricintel/bin/python -I scripts/audit_history.py` on the complete Phase 3C.2 snapshot. The [audit](docs/phase3c3_acceptance.md) checks the global inventory and physical copies, then recounts annual members once under the acquisition lock. It writes one private, content-addressed `data/reports/<sha256>/quality.json`. A missing input, new revision, inconsistent index or changed warning decision stops the run. Preserve the evidence and investigate before retrying. Keep reports out of Git. Apply the [attribution holds](docs/phase3c3_acceptance.md#scoring) even for structurally valid matches.
+Run `.conda/cricintel/bin/python -I scripts/audit_history.py` on the complete Phase 3C.2 snapshot. The [audit](docs/phase3c3_acceptance.md) checks the global inventory and physical copies, then recounts annual members once under the acquisition lock. It writes the verified snapshot to `data/reports/quality.json`. A missing input, new revision, inconsistent index or changed warning decision stops the run. Preserve the evidence and investigate before retrying. Keep reports out of Git. Apply the [attribution holds](docs/phase3c3_acceptance.md#scoring) even for structurally valid matches.
 
 ## Multi-format history
 
@@ -127,7 +143,7 @@ In Explorer or Ubuntu Files, open `data/bronze/matches/international/test/`, `in
 
 Open the CricIntel folder in VS Code. In Explorer, expand `data → bronze → matches → leagues → wpl`, choose a year and click a JSON file. Open `players` or `stadiums` under `bronze` for the CSVs. The same files open directly in Ubuntu Files. No command is required to browse them. If Explorer hides ignored files, use **File → Open File** to select a path directly.
 
-The original 92 WPL and Register files are local read-only presentation copies. The commands below apply only to that pilot. Git excludes them. The original evidence remains under `data/acquisition/`. On a checkout with the reconciled pilot already present, the optional [Bronze command](scripts/bronze.py) works entirely offline.
+The original 92 WPL and Register files are local read-only presentation copies. The commands below apply only to that pilot. Git excludes them. The original evidence remains under `data/downloads/`. On a checkout with the reconciled pilot already present, the optional [Bronze command](scripts/bronze.py) works entirely offline.
 
 ```bash
 .conda/cricintel/bin/python -I scripts/bronze.py build

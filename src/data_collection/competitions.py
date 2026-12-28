@@ -14,13 +14,12 @@ from .bronze import _check_folder
 from .formats import MATCH_ID, MAX_JSON
 from .history import _publish
 from .inventory import require
+from .paths import PILOT, QUALITY, report_path
 from .quality import classify
 from .sources import ROOT
 from .storage import GIB, available_memory, preflight, private_folder, worker_lock
 from .year_index import inventory
 
-QUALITY = "e67998cf1d6a6648850c4653ae1331ae5581ae9a68d6c0e8d910366575ff0c3a"
-PILOT = "f1cfb6fee740c11d239b2135300954f38288100694030d676a52fe67f1c315e4"
 LIMIT = 48 * 1024**2
 
 
@@ -460,8 +459,8 @@ def build(rows: dict, pilot: dict) -> dict:
 def run(root: Path = ROOT, verify: bool = False) -> Path:
     with worker_lock(root):
         preflight(root, LIMIT)
-        quality = read_private(root, f"data/reports/{QUALITY}/quality.json", QUALITY, LIMIT)
-        pilot = read_private(root, f"data/reports/wikidata/{PILOT}/coverage.json", PILOT, LIMIT)
+        quality = read_private(root, str(report_path("quality", QUALITY)), QUALITY, LIMIT)
+        pilot = read_private(root, str(report_path("coverage", PILOT, wikidata=True)), PILOT, LIMIT)
         with inventory(root / "data/bronze", True) as db:
             rows, archives = fixtures(root, db, quality)
         report = build(rows, pilot)
@@ -472,6 +471,6 @@ def run(root: Path = ROOT, verify: bool = False) -> Path:
         require(len(raw) <= LIMIT, "Review competition report allocation")
         preflight(root, len(raw) + 65536)
         digest = hashlib.sha256(raw).hexdigest()
-        target = root / "data/reports" / digest / "competitions.json"
+        target = root / report_path("competitions", digest)
         _publish(target, raw, digest, root / "data", verify)
         return target

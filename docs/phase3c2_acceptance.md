@@ -6,7 +6,7 @@
 
 Contains data from [Cricsheet](https://cricsheet.org/downloads/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). CricIntel generated these summaries. The [reviewed list](../configs/years.json) records official year URLs, listing counts, byte ceilings, modification dates and UTC verification times. Rechecked [source terms and coverage](data_sources.md#calendar-year-acquisition) on 26 December. The listing remained byte-identical on 27 December. The 26 years totalled 23,661 released matches, including 4,816 women and 18,845 men. Another 388 were withheld.
 
-All 26 year ZIPs were available. Reused the 2001 and 2003 ZIPs after matching headers and hashes. Retained the WPL, Hundred and four Register inputs. Retrieved 24 new ZIPs in order. Preserved the original ZIPs, notices, filenames, SHA-256 digests and per-observation manifests under `data/acquisition/`. No combined archive, substitute competition download, Register refresh or photograph request occurred.
+All 26 year ZIPs were available. Reused the 2001 and 2003 ZIPs after matching headers and hashes. Retained the WPL, Hundred and four Register inputs. Retrieved 24 new ZIPs in order. Preserved the original ZIPs, notices, filenames, SHA-256 digests and per-observation manifests under `data/downloads/`. No combined archive, substitute competition download, Register refresh or photograph request occurred.
 
 ## Coverage
 
@@ -24,7 +24,7 @@ The [year and competition table](global_coverage.md#calendar-years-acquired) cov
 | Other club T20 | 8,415 | Excludes The Hundred |
 | The Hundred | 389 | T20 source records organised by event, 201 men and 188 women |
 
-The [validator](../src/ingestion/formats.py) handled all these real formats. The routing group does not imply official status for non-official internationals. Unreviewed types such as T10 remain unsupported. The final selection contains 18,706 valid and 4,955 valid with warnings. Unsupported, structurally invalid, conflicting revision and quarantined counts are all zero. Four physical CSVs accompany 23,661 read-only JSON files.
+The [validator](../src/data_collection/formats.py) handled all these real formats. The routing group does not imply official status for non-official internationals. Unreviewed types such as T10 remain unsupported. The final selection contains 18,706 valid and 4,955 valid with warnings. Unsupported, structurally invalid, conflicting revision and quarantined counts are all zero. Four physical CSVs accompany 23,661 read-only JSON files.
 
 **Corrections.** International T20 labels now route to `international/t20i/` without losing their original types. Twenty-five West Indies filenames use `wi_` plus six digits. The validator retains that exact namespace for filenames and event keys. Preserve unnamed substitutes and explicitly zero leg-byes with warnings. Keep mismatched totals invalid. Two matches list the same identity on both sides. Preserve the recorded events and flag the assignments in `ambiguous_roster_ids` for exclusion from player attribution.
 
@@ -34,7 +34,7 @@ The [microdata recount](microdata_availability.md#phase-3c2-observations) includ
 
 The Register resolved all 14,137 distinct roster IDs, 14,197 participant IDs, 1,579 official IDs and 550 venue IDs. No supplied ID in those groups was unresolved. These groups can overlap. The two disputed IDs also occur in undisputed matches. Of the referenced labels, 211 people labels map to multiple IDs across matches, compared with zero for venues. A shared label is insufficient evidence to merge records. Unnamed substitutes remain unattributed.
 
-The [offline report](../README.md#calendar-year-history) is stored locally at `data/reports/4fab9a0587119c68b28f6d6ca0a79ede7c0b2fc0cf2a1d7d1a5c4cfafcfa7b73/coverage.json`. The directory name is the report SHA-256.
+The [offline report](../README.md#calendar-year-history) is stored locally at `data/reports/coverage.json` (SHA-256 `4fab9a0587119c68b28f6d6ca0a79ede7c0b2fc0cf2a1d7d1a5c4cfafcfa7b73`).
 
 ## Pilot preservation
 

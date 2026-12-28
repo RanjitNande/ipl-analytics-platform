@@ -5,9 +5,9 @@ import hashlib
 
 import pytest
 
-from ingestion import eligibility as rules
-from ingestion import reconcile as r
-from ingestion.sources import AcquisitionError
+from data_collection import eligibility as rules
+from data_collection import reconcile as r
+from data_collection.sources import AcquisitionError
 from test_history import game, inspect
 from test_quality import add, audit
 
@@ -112,7 +112,7 @@ def test_position_collision_rejected(audit, tmp_path, monkeypatch):
 
 def test_reference_provenance_and_exclusion(monkeypatch, tmp_path):
     record = dict(source_id="item", source_url="https://example.org", acquired_at_utc="test",
-                  local_path="object", license_id="CC0", license_url="https://example.org",
+                  local_path="data/downloads/objects/test", license_id="CC0", license_url="https://example.org",
                   sha256=hashlib.sha256(b"test").hexdigest(), source_revision=None, acquisition_id="x")
     item = dict(final(), revision=2, observation="x", sha256=record["sha256"], path="data/bronze/item")
     key = item["returned"]
@@ -146,7 +146,7 @@ def test_private_replay_and_conflict(tmp_path, monkeypatch):
     with pytest.raises(FileNotFoundError):
         r.publish(tmp_path, {"b": 2, "a": 1}, True)
     target = r.publish(tmp_path, {"b": 2, "a": 1}, False)
-    assert hashlib.sha256(target.read_bytes()).hexdigest() == target.parent.name
+    assert target.stem == "historical_manifest_" + hashlib.sha256(target.read_bytes()).hexdigest()[:16]
     before = target.stat()
     for verify in (False, True):
         assert r.publish(tmp_path, {"a": 1, "b": 2}, verify) == target

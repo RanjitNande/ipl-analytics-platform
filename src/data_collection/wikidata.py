@@ -11,13 +11,14 @@ from .bronze import _check_folder
 from .download import Downloader
 from .history import _publish
 from .inventory import invalid_constant, require, unique_fields
+from .paths import current_path, report_path
 from .sources import WIKIDATA_IDS, WIKIDATA_URL, Source
 from .storage import preflight, private_folder, worker_lock
 
 MIB = 1024**2
 LIMIT = 16 * MIB
-INPUTS = Path("data/acquisition/wikidata")
-BRONZE = Path("data/bronze/historical_references/wikidata")
+INPUTS = Path("data/downloads/wikidata")
+BRONZE = Path("data/bronze/wikidata")
 REPORTS = Path("data/reports/wikidata")
 
 
@@ -44,7 +45,7 @@ def allocated(root: Path) -> int:
         return blocks
 
     total = 0
-    for relative in (INPUTS, BRONZE.parent, REPORTS):
+    for relative in (INPUTS, BRONZE, REPORTS):
         for parent in reversed(relative.parents):
             if parent != Path(".") and os.path.lexists(root / parent):
                 _check_folder(root / parent, device)
@@ -89,7 +90,7 @@ def retrieve(job: Downloader, qid: str, execute: bool) -> tuple[dict, dict, byte
         record = manifest.cached(private_folder(root, "manifests", create=False, wikidata=True),
                                  private_folder(root, "objects", create=False, wikidata=True), item)
         require(record, "Missing cached item")
-    obj = root / record["local_path"]
+    obj = root / current_path(record["local_path"])
     manifest.verify_object(obj, item)
     if execute and obj.stat().st_mode & 0o777 == 0o600:
         obj.chmod(0o400)
@@ -117,10 +118,11 @@ def run(job: Downloader, *, execute: bool = False) -> Path:
             key = entity["id"]
             require(key not in rows, "Repeated returned ID")
             row = describe(entity, record, dates)
-            target = root / BRONZE / row["kind"] / (key.lower() + ".json")
+            # The pinned reference and competition reports share this original evidence key.
+            row["path"] = f"data/bronze/historical_references/wikidata/{row['kind']}/{key.lower()}.json"
+            target = root / current_path(row["path"])
             _publish(target, raw, record["sha256"], root / "data/bronze", not execute)
             expected.add(target)
-            row["path"] = str(target.relative_to(root))
             rows[key] = row
         require({p for p in (root / BRONZE).rglob("*") if p.is_file()} == expected,
                 "Unexpected reference file")
@@ -129,7 +131,7 @@ def run(job: Downloader, *, execute: bool = False) -> Path:
         require(len(raw) <= 850_000, "Review report size")
         reserve(root)
         digest = hashlib.sha256(raw).hexdigest()
-        path = root / REPORTS / digest / "coverage.json"
+        path = root / report_path("coverage", digest, wikidata=True)
         _publish(path, raw, digest, root / "data", not execute)
         require(allocated(root) <= LIMIT, "Pilot allocation exceeded")
         return path

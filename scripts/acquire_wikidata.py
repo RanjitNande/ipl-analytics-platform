@@ -8,9 +8,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ingestion.download import Downloader, Policy
-from ingestion.sources import AcquisitionError
-from ingestion.wikidata import run
+from data_collection.download import Downloader, Policy
+from data_collection.sources import AcquisitionError
+from data_collection.wikidata import run
 
 
 def main() -> int:

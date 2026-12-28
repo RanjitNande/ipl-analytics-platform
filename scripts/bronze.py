@@ -6,9 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ingestion.bronze import catalogue, read_dataset, verify_files
-from ingestion.download import Downloader
-from ingestion.sources import AcquisitionError
+from data_collection.bronze import catalogue, read_dataset, verify_files
+from data_collection.download import Downloader
+from data_collection.sources import AcquisitionError
 
 
 def main() -> int:

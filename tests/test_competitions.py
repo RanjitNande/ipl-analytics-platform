@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from ingestion import competitions as c
-from ingestion.sources import AcquisitionError
+from data_collection import competitions as c
+from data_collection.sources import AcquisitionError
 
 
 def game(name="The Ashes", number=1, **changes):
@@ -152,8 +152,8 @@ def test_offline_replay(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
-    monkeypatch.setattr("ingestion.storage.shutil.disk_usage", lambda path: SimpleNamespace(free=50 * c.GIB))
-    monkeypatch.setattr("ingestion.storage.available_memory", lambda: 3 * c.GIB)
+    monkeypatch.setattr("data_collection.storage.shutil.disk_usage", lambda path: SimpleNamespace(free=50 * c.GIB))
+    monkeypatch.setattr("data_collection.storage.available_memory", lambda: 3 * c.GIB)
 
     (tmp_path / "data").mkdir(mode=0o700)
     monkeypatch.setattr(c, "read_private", lambda *args: {"restrictions": {}})

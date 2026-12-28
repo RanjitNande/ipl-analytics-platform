@@ -7,10 +7,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ingestion.download import Downloader
-from ingestion.history import reconcile, run
-from ingestion.sources import AcquisitionError
-from ingestion.years import run as run_years
+from data_collection.download import Downloader
+from data_collection.history import reconcile, run
+from data_collection.sources import AcquisitionError
+from data_collection.years import run as run_years
 
 
 def main() -> int:

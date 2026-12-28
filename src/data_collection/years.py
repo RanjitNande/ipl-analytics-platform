@@ -19,6 +19,7 @@ from .bronze import LEAGUES, match_filename, team_name
 from .download import Downloader
 from .formats import READABLE, inspect_match
 from .inventory import registers, require
+from .paths import EVENTS, current_path
 from .sources import ROOT, AcquisitionError, Source
 from .storage import CHUNK, GIB, available_memory, preflight, private_folder, worker_lock
 from .year_index import check_index, checkpoint, inventory, record
@@ -61,31 +62,32 @@ def location(row: dict) -> Path:
     else:
         group = {"multi_day": "first_class", "one_day": "one_day", "t20": "t20"}
         folder = Path("domestic", group.get(row["format"], "unclassified"))
-        folder /= team_name(event) if event else "unclassified"
+        label = team_name(event) if event else "unclassified"
+        folder /= EVENTS.get(label, label)
     return folder / gender / row["dates"][0][:4] / match_filename(row, {})
 
 
-def _seed(db: sqlite3.Connection, baseline: dict, verify: bool) -> set[str]:
+def index_pilot(db: sqlite3.Connection, baseline: dict, verify: bool) -> set[str]:
     with db:
-        states = {aid: checkpoint(db, aid, dict(summary, registers=baseline["registers"]), verify)
-                  for aid, summary in baseline["archives"].items()}
+        states = {archive_id: checkpoint(db, archive_id, dict(summary, registers=baseline["registers"]), verify)
+                  for archive_id, summary in baseline["archives"].items()}
         for match in baseline["matches"].values():
             for digest, version in match["versions"].items():
                 row = version.copy()
-                for aid, name in row.pop("members"):
-                    record(db, aid, name, digest, row, states[aid])
-        for aid, summary in baseline["archives"].items():
-            _count(db, aid, summary["members"])
+                for archive_id, name in row.pop("members"):
+                    record(db, archive_id, name, digest, row, states[archive_id])
+        for archive_id, summary in baseline["archives"].items():
+            check_member_count(db, archive_id, summary["members"])
     return set(states)
 
 
-def _count(db: sqlite3.Connection, aid: str, count: int) -> None:
-    require(db.execute("SELECT count(*) FROM members WHERE archive=?", (aid,)).fetchone()[0]
+def check_member_count(db: sqlite3.Connection, archive_id: str, count: int) -> None:
+    require(db.execute("SELECT count(*) FROM members WHERE archive=?", (archive_id,)).fetchone()[0]
             == count, "Inventory membership mismatch")
 
 
-def _member(db: sqlite3.Connection, root: Path, raw: bytes, digest: str, mid: str,
-            masters: dict, baseline: dict, verify: bool) -> dict:
+def read_match(db: sqlite3.Connection, root: Path, raw: bytes, digest: str, mid: str,
+               masters: dict, baseline: dict, verify: bool) -> dict:
     require(hashlib.sha256(raw).hexdigest() == digest, "Member digest changed")
     pilot = baseline.get(mid, {}).get("versions", {}).get(digest)
     if pilot is not None:
@@ -114,10 +116,10 @@ def _member(db: sqlite3.Connection, root: Path, raw: bytes, digest: str, mid: st
     return row
 
 
-def _process(db: sqlite3.Connection, job: Downloader, obs: manifest.Record, expected: int,
-             masters: dict, baseline: dict, verify: bool) -> dict:
+def process_year(db: sqlite3.Connection, job: Downloader, record_info: manifest.Record, expected: int,
+                 masters: dict, baseline: dict, verify: bool) -> dict:
     root = job.workspace
-    archive = root / obs["local_path"]
+    archive = root / current_path(record_info["local_path"])
     require(archive.stat().st_nlink == 1, "Unexpected year object alias")
     if not verify and archive.stat().st_mode & 0o777 != 0o400:
         archive.chmod(0o400)
@@ -127,31 +129,31 @@ def _process(db: sqlite3.Connection, job: Downloader, obs: manifest.Record, expe
     notices = {k: v for k, v in hashes.items() if not k.lower().endswith(".json")}
     count = len(hashes) - len(notices)
     require(count == expected, "Year count differs from reviewed catalogue")
-    aid = obs["acquisition_id"]
+    archive_id = record_info["acquisition_id"]
     statuses = Counter()
     publication = validation = 0.0
     with zipfile.ZipFile(archive) as package, db:
         expanded = sum(item.file_size for item in package.infolist())
         preflight(root, CHUNK if verify else expanded + count * CHUNK + 64 * 1024**2)
-        summary = dict(source_id=obs["source_id"], sha256=obs["sha256"], expanded=expanded,
+        summary = dict(source_id=record_info["source_id"], sha256=record_info["sha256"], expanded=expanded,
                        notices=notices, members=count)
         validation += time.monotonic() - start
-        new = checkpoint(db, aid, summary, verify)
+        new = checkpoint(db, archive_id, summary, verify)
         for name, digest in sorted(hashes.items()):
             if name in notices:
                 continue
             require(available_memory() >= 2 * GIB + GIB // 2, "Year memory reserve")
             before = time.monotonic()
-            row = _member(db, root, package.read(name), digest, Path(name).stem,
-                          masters, baseline, verify)
+            row = read_match(db, root, package.read(name), digest, Path(name).stem,
+                             masters, baseline, verify)
             elapsed = row.pop("_publication", 0.0)
             publication += elapsed
             validation += time.monotonic() - before - elapsed
-            record(db, aid, name, digest, row, new)
+            record(db, archive_id, name, digest, row, new)
             statuses[row["status"]] += 1
-        _count(db, aid, count)
+        check_member_count(db, archive_id, count)
         preflight(root, CHUNK)
-    return dict(source=obs["source_id"], compressed=obs["file_size"], expanded=expanded,
+    return dict(source=record_info["source_id"], compressed=record_info["file_size"], expanded=expanded,
                 statuses=dict(statuses), validation=round(validation, 3),
                 publication=round(publication, 3), index=round(time.monotonic() - start
                                                               - validation - publication, 3))
@@ -172,10 +174,13 @@ def run(job: Downloader, mode: str, *, through: int | None = None) -> None:
         saved = sorted(manifest.observations(folder),
                        key=lambda x: (x["completed_at_utc"], x["acquisition_id"]))
         active = [m for m in saved if m["status"] != "failed"]
-        masters, _ = registers({m["source_id"].removeprefix("cricsheet-"): root / m["local_path"]
-                                for m in active if m["acquisition_id"] in baseline["registers"].values()})
+        register_files = {
+            item["source_id"].removeprefix("cricsheet-"): root / current_path(item["local_path"])
+            for item in active if item["acquisition_id"] in baseline["registers"].values()
+        }
+        masters, _ = registers(register_files)
         with inventory(root / "data/bronze", verify) as db:
-            seen = _seed(db, baseline, verify)
+            seen = index_pilot(db, baseline, verify)
             for source, expected in plans:
                 records = [m for m in active if m["source_id"] == source.source_id]
                 year = int(source.source_id.split("-")[-1])
@@ -190,10 +195,10 @@ def run(job: Downloader, mode: str, *, through: int | None = None) -> None:
                     before = time.monotonic()
                     records = [job._acquire(source, False)]  # already holding worker_lock
                     download = time.monotonic() - before
-                for obs in records:
-                    require(manifest.verified_record(obs, objects, source), "Invalid year provenance")
-                    stats = _process(db, job, obs, expected, masters, baseline["matches"], verify)
-                    seen.add(obs["acquisition_id"])
+                for record_info in records:
+                    require(manifest.verified_record(record_info, objects, source), "Invalid year provenance")
+                    stats = process_year(db, job, record_info, expected, masters, baseline["matches"], verify)
+                    seen.add(record_info["acquisition_id"])
                     seconds = time.monotonic() - start
                     stats.update(download=round(download, 3), seconds=round(seconds, 3),
                                  cpu=round(100 * (time.process_time() - cpu) / seconds, 1),

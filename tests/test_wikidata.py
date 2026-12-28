@@ -6,9 +6,9 @@ from dataclasses import replace
 
 import pytest
 
-from ingestion import references as refs
-from ingestion import wikidata as wd
-from ingestion.sources import AcquisitionError, WIKIDATA_IDS
+from data_collection import references as refs
+from data_collection import wikidata as wd
+from data_collection.sources import AcquisitionError, WIKIDATA_IDS
 from test_download import net, response, worker
 
 Q = WIKIDATA_IDS[0]
@@ -170,7 +170,7 @@ def test_resume(worker, service, monkeypatch):
     (root / "data").mkdir(mode=0o700)
     (root / "data/bronze").mkdir(mode=0o700)
     monkeypatch.setattr(wd, "WIKIDATA_IDS", WIKIDATA_IDS[:2])
-    monkeypatch.setattr("ingestion.year_index.inventory", lambda *args: nullcontext())
+    monkeypatch.setattr("data_collection.year_index.inventory", lambda *args: nullcontext())
     monkeypatch.setattr(refs, "catalogue", lambda db: ({}, {}))
     service.queue.extend(reply(body(qid)) for qid in wd.WIKIDATA_IDS)
     with monkeypatch.context() as patch:

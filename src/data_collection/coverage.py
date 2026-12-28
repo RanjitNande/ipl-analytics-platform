@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .history import _publish
 from .inventory import require
+from .paths import report_path
 from .storage import CHUNK, GIB, available_memory, preflight
 
 
@@ -167,6 +168,6 @@ def publish(db: sqlite3.Connection, root: Path, masters: dict) -> Path:
     raw = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
     preflight(root, len(raw) + CHUNK)
     digest = hashlib.sha256(raw).hexdigest()
-    target = root / "data/reports" / digest / "coverage.json"
+    target = root / report_path("coverage", digest)
     _publish(target, raw, digest, root / "data", False)
     return target

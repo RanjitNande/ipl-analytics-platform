@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from ingestion import storage
-from ingestion.archives import ZipLimits, extract_zip, validate_zip
-from ingestion.sources import AcquisitionError
+from data_collection import storage
+from data_collection.archives import ZipLimits, extract_zip, validate_zip
+from data_collection.sources import AcquisitionError
 
 RAW = b'{"unknown":[{"nested":[1,null]}]}\n'
 
@@ -49,7 +49,7 @@ def test_unsafe_names(workspace: Path, name: str) -> None:
     path = build(workspace / "sample", "ok.json", name)
     with pytest.raises(AcquisitionError):
         extract_zip(path, "run", workspace=workspace)
-    assert not list((workspace / "data/acquisition/extracted").iterdir())
+    assert not list((workspace / "data/downloads/extracted").iterdir())
 
 
 @pytest.mark.parametrize("names", [
@@ -92,7 +92,7 @@ def test_corruption_during_extraction_cleans_stage(workspace: Path) -> None:
     path.write_bytes(payload)
     with pytest.raises(AcquisitionError, match="Corrupt"):
         extract_zip(path, "run", workspace=workspace)
-    assert not list((workspace / "data/acquisition/extracted").iterdir())
+    assert not list((workspace / "data/downloads/extracted").iterdir())
     path.write_bytes(payload[:-22])
     with pytest.raises(AcquisitionError):
         validate_zip(path)
@@ -105,7 +105,7 @@ def test_destination_and_parent_symlink(workspace: Path) -> None:
     (workspace / "data").symlink_to(workspace)
     with pytest.raises(AcquisitionError, match="directory"):
         extract_zip(path, "run", workspace=workspace)
-    assert not (workspace / "acquisition").exists()
+    assert not (workspace / "downloads").exists()
 
 
 def test_underreported_size_with_matching_prefix_crc(tmp_path: Path) -> None:

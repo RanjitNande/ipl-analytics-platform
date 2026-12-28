@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ingestion.sources import load_sources
+from data_collection.sources import load_sources
 
 
 def main() -> None:

@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.bronze import WPL_ALIASES, catalogue, match_path, read_dataset, verify_files
-from ingestion.download import Downloader
-from ingestion.pilot import PILOT, collect, reconcile
-from ingestion.sources import ROOT, AcquisitionError
-from ingestion.storage import worker_lock
+from data_collection.bronze import WPL_ALIASES, catalogue, match_path, read_dataset, verify_files
+from data_collection.download import Downloader
+from data_collection.pilot import PILOT, collect, reconcile
+from data_collection.sources import ROOT, AcquisitionError
+from data_collection.storage import worker_lock
 from test_download import Network, net, worker
 from test_pilot import bodies, csvs, example
 
@@ -31,7 +31,7 @@ def snapshot(worker: Downloader, net: Network) -> Path:
 def originals(root: Path) -> dict:
     return {path: (path.stat().st_ino, path.stat().st_nlink, path.stat().st_mode,
                    hashlib.sha256(path.read_bytes()).hexdigest())
-            for path in (root / "data/acquisition").rglob("*") if path.is_file()}
+            for path in (root / "data/downloads").rglob("*") if path.is_file()}
 
 
 def test_verified_access_and_cached_rerun(worker: Downloader, snapshot: Path, net: Network) -> None:
@@ -117,7 +117,7 @@ def test_duplicate_match_id_blocks_publication(worker: Downloader, net: Network)
 
 def test_exact_lookup_and_tamper_rejection(worker: Downloader, snapshot: Path) -> None:
     catalogue(worker, build=True)
-    for key in ("/etc/passwd", "data/bronze/../acquisition", MATCH.replace("/", "//"), "123.json"):
+    for key in ("/etc/passwd", "data/bronze/../downloads", MATCH.replace("/", "//"), "123.json"):
         with pytest.raises(AcquisitionError, match="Unknown Bronze"):
             read_dataset(worker, key)
     saved, = worker.workspace.glob("data/bronze/manifests/*.json")
@@ -151,7 +151,7 @@ def test_no_redirected_storage(worker: Downloader, snapshot: Path, target: str) 
                                      "extracted/*/123.json"])
 def test_damaged_inputs_block_access(worker: Downloader, snapshot: Path, pattern: str) -> None:
     catalogue(worker, build=True)
-    path = next((worker.workspace / "data/acquisition").glob(pattern))
+    path = next((worker.workspace / "data/downloads").glob(pattern))
     path.chmod(0o600)
     path.write_bytes(b"{}")
     path.chmod(0o400)
@@ -334,7 +334,7 @@ def test_copy_rejects_stale_revision(worker: Downloader, entries: dict, net: Net
 
 def test_copy_requires_lock_and_headroom(worker: Downloader, entries: dict,
                                          monkeypatch: pytest.MonkeyPatch) -> None:
-    from ingestion import storage
+    from data_collection import storage
 
     with worker_lock(worker.workspace), pytest.raises(AcquisitionError, match="busy"):
         verify_files(worker, materialize=True)
@@ -342,3 +342,21 @@ def test_copy_requires_lock_and_headroom(worker: Downloader, entries: dict,
     with pytest.raises(AcquisitionError, match="budget"):
         verify_files(worker, materialize=True)
     assert not (worker.workspace / PLAYERS).exists()
+
+
+def test_archived_paths_still_verify(worker, net):
+    """A legacy observation keeps its bytes while callers receive current file locations."""
+    root = worker.workspace
+    net.queue.extend(bodies(csvs(root)))
+    records = collect(worker, PILOT, execute=True)
+    for record in records.values():
+        record["local_path"] = record["local_path"].replace("data/downloads/", "data/acquisition/")
+        path = root / "data/downloads/manifests" / (record["acquisition_id"] + ".json")
+        path.write_text(json.dumps(record))
+    snapshot = reconcile(worker, records)
+    before = originals(root)
+    entries = catalogue(worker, build=True)
+    assert all(row["path"].startswith("data/downloads/") for row in entries.values())
+    assert json.loads(read_dataset(worker, MATCH)) == example()
+    assert json.loads(snapshot.read_bytes())["inputs"] == records
+    assert originals(root) == before and len(net.requests) == 5

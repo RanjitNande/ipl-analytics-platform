@@ -11,6 +11,7 @@ from .archives import validate_zip
 from .download import Downloader
 from .formats import MATCH_ID, MAX_JSON, READABLE
 from .inventory import invalid_constant, require, unique_fields
+from .paths import current_path, report_path
 from .quality import Quality
 from .sources import ROOT
 from .storage import CHUNK, GIB, available_memory, preflight, private_folder, worker_lock
@@ -73,7 +74,7 @@ def _match(db: sqlite3.Connection, root: Path, aid: str, year: str,
 def _annual(job: Downloader, db: sqlite3.Connection, record: dict, listing: dict,
             audit: Quality, registers: dict) -> None:
     root = job.workspace
-    archive = root / record["local_path"]
+    archive = root / current_path(record["local_path"])
     aid = record["acquisition_id"]
     require(archive.stat().st_nlink == 1 and archive.stat().st_mode & 0o777 == 0o400
             and record["file_size"] == listing["size"]
@@ -90,7 +91,7 @@ def _annual(job: Downloader, db: sqlite3.Connection, record: dict, listing: dict
         if listing["year"] in ("2001", "2003"):
             summary["registers"] = registers
         checkpoint(db, aid, summary, True)
-        years._count(db, aid, count)
+        years.check_member_count(db, aid, count)
         for name, digest in sorted(hashes.items()):
             if name in notices:
                 continue
@@ -119,7 +120,7 @@ def run(job: Downloader) -> Path:
                 "Unaccounted source objects")
         audit = Quality(bronze)
         with inventory(bronze, True) as db:
-            archives = years._seed(db, baseline, True)
+            archives = years.index_pilot(db, baseline, True)
             archives.update(active[k]["acquisition_id"] for k in annual)
             count = verify_index(db, root, archives)
             for key, entry in annual.items():
@@ -143,7 +144,7 @@ def run(job: Downloader) -> Path:
         raw = (json.dumps(report, indent=2, sort_keys=True) + "\n").encode()
         preflight(root, len(raw) + CHUNK)
         digest = hashlib.sha256(raw).hexdigest()
-        target = root / "data/reports" / digest / "quality.json"
+        target = root / report_path("quality", digest)
         history._publish(target, raw, digest, root / "data", False)
         preflight(root, CHUNK)
         return target

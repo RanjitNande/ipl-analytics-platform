@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.download import Downloader
-from ingestion.inventory import HEADERS, Match, inventory, registers
-from ingestion.pilot import PILOT, collect, reconcile
-from ingestion.sources import ROOT, AcquisitionError
+from data_collection.download import Downloader
+from data_collection.inventory import HEADERS, Match, inventory, registers
+from data_collection.pilot import PILOT, collect, reconcile
+from data_collection.sources import ROOT, AcquisitionError
 from test_download import Network, net, response, worker  # reuse isolated HTTP fixtures
 
 
@@ -199,14 +199,14 @@ def test_snapshot_reconciliation(worker: Downloader, net: Network) -> None:
     second = reconcile(worker, collect(worker, PILOT, execute=True, refresh=True))
     assert json.loads(second.read_bytes())["coverage"]["revisions"] == {"2": 1}
     assert second != output and output.read_bytes() == original
-    assert len(list((worker.workspace / "data/acquisition/objects").iterdir())) == 6
+    assert len(list((worker.workspace / "data/downloads/objects").iterdir())) == 6
 
 
 def test_reject_changed_extraction(worker: Downloader, net: Network) -> None:
     net.queue.extend(bodies(csvs(worker.workspace)))
     records = collect(worker, PILOT, execute=True)
     reconcile(worker, records)
-    member, = worker.workspace.glob("data/acquisition/extracted/*/123.json")
+    member, = worker.workspace.glob("data/downloads/extracted/*/123.json")
     member.unlink()
     member.symlink_to(worker.workspace / "people.csv")
     with pytest.raises(AcquisitionError, match="Linked"):

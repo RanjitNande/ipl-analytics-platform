@@ -28,6 +28,10 @@ The [1988 final](phase3c5a_acceptance.md) adds evidence of one earlier match wit
 
 I checked each [delivery identifier](phase3c6_acceptance.md) against the match, revision and array positions. That gave 23,661 matches with play. The verified 1988 women's final predates all of them, so it raises the identity count to 23,662. It supplies no deliveries. I kept the three uncertain finals outside both totals.
 
+## How did you rename data without losing provenance?
+
+I checked the [move plan](../README.md#move-an-older-checkout) for collisions, recorded each original hash and moved files without copying them. I updated the SQLite paths in one transaction. I could then compare both historical manifests after translating paths and show that the analytical decisions stayed the same.
+
 ## How do overlapping archives and scoring anomalies affect counts?
 
 One match may appear in a year and a competition archive. I retain both memberships, compare byte hashes and select a unique revision only when evidence agrees. The [first multi-format pilot](phase3c1_acceptance.md) had no overlapping IDs. The [calendar years](phase3c2_acceptance.md) overlap with WPL and The Hundred. I can explain the gap between the number of ZIP members and unique matches from the membership table. I still test disputed revisions synthetically. The Hundred uses five-ball sets. A wide can repeat a ball label, so I identify an event by its position within a specific match revision.

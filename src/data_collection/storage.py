@@ -16,7 +16,7 @@ BUDGET = 55 * GIB
 
 
 @contextmanager
-def worker_lock(workspace: Path) -> Iterator[None]:
+def worker_lock(workspace: Path, *, migrating: bool = False) -> Iterator[None]:
     """One nonblocking Linux lock on the checkout inode, including preflight."""
     fd = os.open(workspace, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -24,6 +24,8 @@ def worker_lock(workspace: Path) -> Iterator[None]:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise AcquisitionError("Acquisition workspace busy") from None
+        if not migrating and os.path.lexists(workspace / "data/.moving"):
+            raise AcquisitionError("Finish or roll back the data move first")
         yield
     finally:
         os.close(fd)
@@ -78,10 +80,10 @@ def private_folder(workspace: Path, name: str, *, create: bool = True, wikidata:
     path = workspace.resolve(strict=True)
     device = path.stat().st_dev
     provider = ("wikidata",) if wikidata else ()
-    for part in ("data", "acquisition", *provider, name):
+    for part in ("data", "downloads", *provider, name):
         path = path / part
         if create and not os.path.lexists(path):
             path.mkdir(mode=0o700)
         if path.is_symlink() or not path.is_dir() or path.stat().st_dev != device:
-            raise AcquisitionError("Unsafe acquisition directory")
+            raise AcquisitionError("Unsafe downloads directory")
     return path

@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from ingestion import history, storage
-from ingestion.bronze import catalogue, verify_files
-from ingestion.download import Downloader
-from ingestion.formats import delivery_id, inspect_match
-from ingestion.history import match_location, run, select
-from ingestion.inventory import registers
-from ingestion.pilot import PILOT, collect, reconcile
-from ingestion.sources import AcquisitionError
+from data_collection import history, storage
+from data_collection.bronze import catalogue, verify_files
+from data_collection.download import Downloader
+from data_collection.formats import delivery_id, inspect_match
+from data_collection.history import match_location, run, select
+from data_collection.inventory import registers
+from data_collection.pilot import PILOT, collect, reconcile
+from data_collection.sources import AcquisitionError
 from test_download import Network, net, response, worker
 from test_pilot import bodies, csvs, example
 
@@ -284,7 +284,7 @@ def test_text_miscount_including_final_over(count: str) -> None:
 
 
 def test_event_keys_for_repeated_labels() -> None:
-    from ingestion.formats import delivery_ids
+    from data_collection.formats import delivery_ids
     row = inspect(game())
     assert list(delivery_ids(row)) == [f"cricsheet:51:1:0:0:{i}" for i in range(3)]
 

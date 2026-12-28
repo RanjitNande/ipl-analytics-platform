@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 import test_pilot
 
-from ingestion import history, storage, years
-from ingestion.formats import delivery_ids
-from ingestion.sources import AcquisitionError
-from ingestion.year_index import choice, inventory, record
+from data_collection import history, storage, years
+from data_collection.formats import delivery_ids
+from data_collection.sources import AcquisitionError
+from data_collection.year_index import choice, inventory, record
 from test_download import net, worker
 from test_history import archive, game, inspect, prepared
 
@@ -193,7 +193,7 @@ def test_report_counts_canonical_members_and_missing_id(pilot, net):
     net.queue.extend([archive({"51.json": game()}), archive({"81.json": obj})])
     years.run(pilot, "execute")
     years.run(pilot, "report")
-    path, = pilot.workspace.rglob("coverage.json")
+    path, = pilot.workspace.rglob("coverage_*.json")
     summary = json.loads(path.read_bytes())
     assert summary["memberships"] == 7 and summary["canonical"] == 5
     assert summary["repeat_memberships"] == 2 and summary["extra_versions"] == 0
@@ -205,7 +205,7 @@ def test_report_counts_canonical_members_and_missing_id(pilot, net):
         assert summary["identities"][group]["missing_id_references"] == 1
     assert summary["identities"]["officials"]["resolved"] == 1
     years.run(pilot, "report")
-    assert list(pilot.workspace.rglob("coverage.json")) == [path]
+    assert list(pilot.workspace.rglob("coverage_*.json")) == [path]
 
 
 def test_unnamed_substitute_preserved():
@@ -267,7 +267,7 @@ def test_disputed_player_held_out_of_attribution():
 
 
 def test_prefixed_match_ids_and_traversal():
-    from ingestion.formats import delivery_id, inspect_match
+    from data_collection.formats import delivery_id, inspect_match
     from test_history import MASTERS
 
     raw = json.dumps(game("T20")).encode()
@@ -283,7 +283,7 @@ def test_prefixed_match_ids_and_traversal():
 def test_pilot_cli_after_expansion(pilot, net, monkeypatch):
     import runpy
     import sys
-    from ingestion.sources import ROOT
+    from data_collection.sources import ROOT
 
     net.queue.extend([archive({"91.json": game("IT20")}), archive({"92.json": game("ODM")})])
     years.run(pilot, "execute")

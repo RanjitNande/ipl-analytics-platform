@@ -14,6 +14,7 @@ from .archives import ZipLimits, extract_zip, validate_zip
 from .download import Downloader
 from .inventory import inventory, registers, require
 from .manifest import Record
+from .paths import current_path, wpl_folder
 from .sources import AcquisitionError
 from .storage import check_disk, preflight, private_folder, worker_lock
 
@@ -79,10 +80,13 @@ def _verify_members(directory: Path, archive: Path, limits: ZipLimits) -> tuple[
     return members, {k: p for k, p in actual.items() if k.lower().endswith(".json")}
 
 
+def snapshot_key(report: dict) -> str:
+    return hashlib.sha256(json.dumps(report["observations"], sort_keys=True).encode()).hexdigest()
+
+
 def _snapshot(parent: Path, inputs: dict[str, Path], report: dict, *, publish: bool) -> Path:
     # Group by observation IDs, allowing identical refreshed bytes to share inodes.
-    key = hashlib.sha256(json.dumps(report["observations"], sort_keys=True).encode()).hexdigest()
-    target = parent / key
+    target = parent / wpl_folder(snapshot_key(report))
     payload = (json.dumps(report, sort_keys=True, indent=2) + "\n").encode()
     if os.path.lexists(target):
         require(not target.is_symlink() and target.is_dir(), "Unsafe pilot snapshot")
@@ -128,7 +132,7 @@ def _cached_inputs(job: Downloader) -> tuple[dict[str, Record], dict[str, Path]]
         if not verified or not verified["local_path"]:
             raise AcquisitionError("Observation changed or missing")
         records[key] = verified
-        inputs[key.removeprefix("cricsheet-")] = root / verified["local_path"]
+        inputs[key.removeprefix("cricsheet-")] = root / current_path(verified["local_path"])
     return records, inputs
 
 
@@ -139,7 +143,7 @@ def inspect_snapshot(job: Downloader, *, publish: dict[str, Record] | None = Non
     writing = publish is not None
     require(not writing or records == publish, "Observation changed or missing")
     archive = inputs["wpl"]
-    directory = private_folder(root, "extracted", create=False) / archive.name
+    directory = private_folder(root, "extracted", create=False) / wpl_folder(archive.name)
     members, files = _verify_members(directory, archive, job.limits)
     masters, csvs = registers(inputs)
     result = inventory(files, masters)
@@ -165,7 +169,7 @@ def reconcile(job: Downloader, records: dict[str, Record]) -> Path:
         cached, inputs = _cached_inputs(job)
         require(cached == records, "Observation changed or missing")
         archive = inputs["wpl"]
-        name = archive.name
+        name = wpl_folder(archive.name)
         directory = private_folder(root, "extracted") / name
     # The extraction API owns its lock. Check the observations again after the gap.
     if not os.path.lexists(directory):

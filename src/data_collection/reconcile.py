@@ -10,21 +10,23 @@ from . import competitions, history, manifest, wikidata, years
 from .archives import validate_zip
 from .audit import verify_index
 from .bronze import REGISTERS
-from .competitions import LIMIT, PILOT, QUALITY, read_private
+from .competitions import LIMIT, read_private
 from .download import Downloader
 from .eligibility import POLICY, Readiness, eligibility, restrictions
 from .formats import MATCH_ID, MAX_JSON
 from .inventory import require
+from .paths import COVERAGE, PILOT, QUALITY, current_path, report_path
 from .sources import ROOT
 from .storage import GIB, available_memory, preflight, private_folder, worker_lock
 from .year_index import inventory
 
-COVERAGE = "a1aa127332edd3bd6a1999f783c8791f4e85c4713b890ad4cf9ceb16f45a75a1"
-
 
 def provenance(record: dict) -> dict:
-    return {k: record[k] for k in ("source_id", "source_url", "acquired_at_utc", "local_path",
-                                    "sha256", "license_id", "license_url", "source_revision")}
+    fields = ("source_id", "source_url", "acquired_at_utc", "sha256", "license_id",
+              "license_url", "source_revision")
+    source = {field: record[field] for field in fields}
+    source["local_path"] = current_path(record["local_path"])
+    return source
 
 
 def originals(job: Downloader, db: sqlite3.Connection, audit: dict, coverage: dict) -> dict:
@@ -48,7 +50,7 @@ def originals(job: Downloader, db: sqlite3.Connection, audit: dict, coverage: di
         require(aid not in receipts and inputs[key] == record["sha256"]
                 and manifest.verified_record(record, objects, sources[key]), "Invalid original")
         receipts[aid] = provenance(record)
-        path = root / record["local_path"]
+        path = root / current_path(record["local_path"])
         if key in registers:
             copy = bronze / registers[key]
             history._publish(copy, path.read_bytes(), inputs[key], bronze, True)
@@ -98,10 +100,11 @@ def references(job: Downloader, coverage: dict) -> dict:
         require(entity["id"] == key == item["returned"] and entity["lastrevid"] == item["revision"]
                 and item["observation"] == record["acquisition_id"] and item["sha256"] == record["sha256"],
                 "Reference provenance mismatch")
-        history._publish(job.workspace / item["path"], raw, item["sha256"],
+        path = current_path(item["path"])
+        history._publish(job.workspace / path, raw, item["sha256"],
                          job.workspace / "data/bronze", True)
         link = reference_identity(item, first)
-        result[key] = dict(item, canonical=link, analytics="excluded", source=provenance(record))
+        result[key] = dict(item, path=path, canonical=link, analytics="excluded", source=provenance(record))
     require(Counter(k for e in coverage["editions"].values() for k in e["references"])
             == Counter(k for k, ref in result.items() if ref["canonical"]) == Counter(["Q96365120"]),
             "Reference scope mismatch")
@@ -210,7 +213,7 @@ def publish(root: Path, report: dict, verify: bool) -> Path:
     require(len(raw) <= LIMIT, "Review manifest allocation")
     preflight(root, len(raw) + 65536)
     digest = hashlib.sha256(raw).hexdigest()
-    target = root / "data/reports" / digest / "historical_manifest.json"
+    target = root / report_path("historical_manifest", digest)
     history._publish(target, raw, digest, root / "data", verify)
     return target
 
@@ -219,9 +222,9 @@ def run(root: Path = ROOT, verify: bool = False) -> Path:
     job = Downloader(workspace=root)
     with worker_lock(root):
         preflight(root, LIMIT)
-        audit = read_private(root, f"data/reports/{QUALITY}/quality.json", QUALITY, LIMIT)
-        pilot = read_private(root, f"data/reports/wikidata/{PILOT}/coverage.json", PILOT, LIMIT)
-        coverage = read_private(root, f"data/reports/{COVERAGE}/competitions.json", COVERAGE, LIMIT)
+        audit = read_private(root, str(report_path("quality", QUALITY)), QUALITY, LIMIT)
+        pilot = read_private(root, str(report_path("coverage", PILOT, wikidata=True)), PILOT, LIMIT)
+        coverage = read_private(root, str(report_path("competitions", COVERAGE)), COVERAGE, LIMIT)
         require(coverage["quality"] == QUALITY and coverage["pilot"] == PILOT
                 and coverage["restrictions"] == audit["restrictions"], "Evidence changed")
         scope = scopes(coverage, pilot)

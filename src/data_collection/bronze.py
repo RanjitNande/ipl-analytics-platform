@@ -12,7 +12,8 @@ from pathlib import Path
 from .download import Downloader
 from .formats import MATCH_ID
 from .inventory import require
-from .pilot import inspect_snapshot, path_name
+from .paths import current_path, wpl_folder
+from .pilot import inspect_snapshot, path_name, snapshot_key
 from .storage import CHUNK, check_disk, preflight, worker_lock
 
 REGISTERS = {
@@ -69,7 +70,7 @@ def match_path(match: dict, competition: str, aliases: dict[str, str]) -> str:
     return f"data/bronze/matches/leagues/{competition}/{match['dates'][0][:4]}/{filename}"
 
 
-def _entries(report: dict) -> dict[str, dict]:
+def catalogue_entries(report: dict) -> dict[str, dict]:
     coverage = report["coverage"]
     require(coverage["valid"] and not coverage["rejected"]
             and not any(coverage[key]["unresolved"] for key in ("players", "participants", "venues")),
@@ -84,13 +85,17 @@ def _entries(report: dict) -> dict[str, dict]:
 
     archive = report["inputs"]["cricsheet-wpl"]
     require(archive["competition_id"] == "wpl", "Unexpected pilot competition")
+    # Reproduce immutable, pre-migration catalogue bytes before resolving physical paths.
+    folder = f"data/downloads/extracted/{wpl_folder(archive['sha256'])}"
+    if archive["local_path"].startswith("data/acquisition/"):
+        folder = f"data/acquisition/extracted/{archive['sha256']}"
     for match in coverage["matches"]:
         name = match_path(match, archive["competition_id"], WPL_ALIASES)
         member = match["member"]
         require(name not in entries, "Duplicate Bronze path")
         entries[name] = dict(
             source_id=archive["source_id"], original=member,
-            path=f"data/acquisition/extracted/{archive['sha256']}/{member}",
+            path=f"{folder}/{member}",
             sha256=report["members"][member]["sha256"], revision=match["revision"])
     return entries
 
@@ -98,8 +103,11 @@ def _entries(report: dict) -> dict[str, dict]:
 def _catalogue(job: Downloader, build: bool) -> dict[str, dict]:
     root = job.workspace
     inventory, report = inspect_snapshot(job)
-    entries = _entries(report)
-    document = dict(inventory=str(inventory.relative_to(root)), files=entries)
+    entries = catalogue_entries(report)
+    inventory_key = str(inventory.relative_to(root))
+    if report["inputs"]["cricsheet-wpl"]["local_path"].startswith("data/acquisition/"):
+        inventory_key = f"data/acquisition/pilot/{snapshot_key(report)}/inventory.json"
+    document = dict(inventory=inventory_key, files=entries)
     payload = (json.dumps(document, sort_keys=True, indent=2) + "\n").encode()
     if build:
         preflight(root, len(payload) + 65536)
@@ -128,7 +136,7 @@ def _catalogue(job: Downloader, build: bool) -> dict[str, dict]:
             os.fchmod(stage.fileno(), 0o400)
             os.fsync(stage.fileno())
             os.link(stage.name, target)
-    return entries
+    return {key: dict(row, path=current_path(row["path"])) for key, row in entries.items()}
 
 
 def catalogue(job: Downloader, *, build: bool = False) -> dict[str, dict]:

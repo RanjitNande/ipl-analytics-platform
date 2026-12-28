@@ -10,12 +10,12 @@ from collections import Counter
 import pytest
 import test_pilot
 
-from ingestion import audit as offline
-from ingestion import history, quality, years
-from ingestion.audit import verify_index
-from ingestion.bronze import REGISTERS
-from ingestion.sources import AcquisitionError
-from ingestion.year_index import inventory
+from data_collection import audit as offline
+from data_collection import history, quality, years
+from data_collection.audit import verify_index
+from data_collection.bronze import REGISTERS
+from data_collection.sources import AcquisitionError
+from data_collection.year_index import inventory
 from test_download import net, response, worker
 from test_history import archive, game, hundred, inspect, prepared
 from test_pilot import csvs
@@ -207,7 +207,7 @@ def test_audit_offline_restart_and_preservation(snapshot, prepared, net, monkeyp
     requests = list(net.requests)
     report = offline.run(prepared)
     assert report == offline.run(prepared)
-    assert report.parent.name == hashlib.sha256(report.read_bytes()).hexdigest()
+    assert report.stem == "quality_" + hashlib.sha256(report.read_bytes()).hexdigest()[:16]
     assert report.stat().st_mode & 0o777 == 0o400
     result = json.loads(report.read_bytes())
     assert result["inventory"]["overlaps"] == 2
@@ -215,7 +215,7 @@ def test_audit_offline_restart_and_preservation(snapshot, prepared, net, monkeyp
     assert result["counts"]["global"]["matches"] == 4
     assert all(path.read_bytes() == body for path, body in inputs.items())
     assert net.requests == requests
-    (root / "data/acquisition/objects/orphan").write_text("fixture")
+    (root / "data/downloads/objects/orphan").write_text("fixture")
     with pytest.raises(AcquisitionError, match="Unaccounted"):
         offline.run(prepared)
 

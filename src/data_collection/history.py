@@ -15,6 +15,7 @@ from .bronze import _catalogue, _check_folder, _missing_copies, match_filename, 
 from .download import Downloader
 from .formats import READABLE, inspect_match
 from .inventory import registers, require
+from .paths import current_path, short_key
 from .pilot import PILOT
 from .sources import AcquisitionError, Source
 from .storage import CHUNK, GIB, available_memory, check_disk, preflight, private_folder, worker_lock
@@ -117,7 +118,7 @@ def _ingest(job: Downloader, record: manifest.Record, masters: dict[str, set[str
             pilot: dict[str, Path], matches: dict, verify: bool) -> dict:
     root = job.workspace
     bronze = root / "data/bronze"
-    archive = root / record["local_path"]
+    archive = root / current_path(record["local_path"])
     hashes = validate_zip(archive, job.limits)
     if record["source_id"] != "cricsheet-wpl":
         require(archive.stat().st_nlink == 1, "Unexpected archive alias")
@@ -182,7 +183,7 @@ def _reconcile_locked(job: Downloader, *, verify: bool, check_tree: bool) -> Pat
         record = manifest.cached(folder, objects, job.sources[key])
         require(record, "Missing pilot observation")
         records[key] = record
-    masters, _ = registers({key.removeprefix("cricsheet-"): root / record["local_path"]
+    masters, _ = registers({key.removeprefix("cricsheet-"): root / current_path(record["local_path"])
                             for key, record in records.items()})
     history = []
     for record in manifest.observations(folder):
@@ -208,7 +209,7 @@ def _reconcile_locked(job: Downloader, *, verify: bool, check_tree: bool) -> Pat
     preflight(root, len(raw) + CHUNK)
     identity = json.dumps(sorted([*archives, *inputs.values()])).encode()
     key = hashlib.sha256(identity).hexdigest()
-    output = bronze / "manifests" / f"history_v2_{key}.json"
+    output = bronze / "manifests" / f"history_v2_{short_key(key)}.json"
     _publish(output, raw, hashlib.sha256(raw).hexdigest(), bronze, verify)
     print(f"History {output.relative_to(root)}")
     print(dict(Counter(item["status"] for item in summary.values())))
