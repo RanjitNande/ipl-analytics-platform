@@ -1,5 +1,7 @@
 # Project progress
 
+**28 December 2026 · Phase 3C.5C conditional pass locally.** Verified published `41c178b`. All 26 annual header comparisons matched. The [bounded review](phase3c5c_acceptance.md) kept three finals unresolved and the tournament ID on hold. Zero imports. Two offline replays agreed and 336 tests passed with HTTPS. Publication and Phase 3C.5D await separate approval.
+
 **27 December 2026 · Phase 3C.5B conditional pass locally.** Verified published `4200e27`. [Screened nine more routes](phase3c5b_acceptance.md), retained 13 permission holds and prepared four unsent drafts. No new dataset authorized. All 336 HTTPS-enabled tests passed.
 
 **27 December 2026 · Phase 3C.5A conditional pass locally.** Started at published `3bea372`. The [pilot](phase3c5a_acceptance.md) retained ten structured items, one corroborated L4 reference and three match leads. No canonical additions. All 336 tests passed with HTTPS. Publication and Phase 3C.5B await separate decisions.
@@ -157,7 +159,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. 3C.5B permissions review complete. Additional historical acquisition and reconciliation precede enrichment and the final acquisition audit |
+| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. 3C.5C fallback complete. Coverage expansion and reconciliation precede enrichment and the final acquisition audit |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -171,4 +173,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3C.5C separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve Phase 3C.5D separately. GitHub publication also requires explicit approval.

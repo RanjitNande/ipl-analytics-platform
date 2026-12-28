@@ -227,3 +227,33 @@ Map seasons to tournament years. Men's labels are `ICC World Cup`, `ICC Cricket 
 | Domestic, franchise and shorter formats | County Championship 750, Indian Premier League 1,243, The Hundred Men's Competition 201, The Hundred Women's Competition 188 | IPL Q396412 discovery only. No confirmed new first-class, List A, T10 or other domestic match |
 
 The targeted searches and ten structured responses are a sample. Search leads, parent links and series are excluded from fixture counts. No worldwide coverage percentage or absence claim follows.
+
+## Phase 3C.5C acquisition backlog
+
+**28 December 2026.** [Offline review](phase3c5c_acceptance.md) found no additional authorized records. Count each accepted match once at its deepest available independent evidence level. These counts exclude derived summaries, context entities and unconfirmed leads.
+
+| Level | Added | Retained | Interpretation |
+| --- | ---: | ---: | --- |
+| L1 deliveries | 0 | 23,661 | Cricsheet canonical matches. Preserve all [3C.3 restrictions](phase3c3_acceptance.md) |
+| L2 scorecard only | 0 | 0 | No independent complete cards cleared |
+| L3 summary only | 0 | 0 | No independent summaries cleared |
+| L4 reference only | 0 | 1 | Q96365120, 1988 women's final. Existence only, outside the canonical match index |
+
+Three men's finals remain possible, six items remain context and no overlap was found with the four match candidates. No new overlap rate can be estimated from zero imports. The tournament ID hold continues. Keep official and non-official internationals, unknown status, warm-ups, age groups and development teams separate. No changes to disputed assignments, missing fielding credit or scoring holds.
+
+### Resume conditions
+
+Use the [source IDs and permission register](historical_sources.md#permission-register) and [existing edition inventory](#preliminary-competition-inventory). Every row is pending. Reopen only with separate approval, verified rights for the intended use and a changed release or new evidence. Prefer deliveries, complete cards, summaries and then corroborated references. Preserve the previous version and compare provider ID, revision and content hash before crediting additions.
+
+| Scope and checkpoint | Source routes and evidence needed |
+| --- | --- |
+| 2001–26 annual history, 388 withheld | 01. Require a legitimate release signal, reviewed limits and new manifests. Compare changed members individually. No alternative search for withheld records |
+| Men's Tests, Ashes, Border-Gavaskar and World Test Championship | 28 and 18 remain blocked. Seek numbered cards with series, ground and dates for the 1,727-number shortfall in the first 2,000 and separate later series rosters |
+| Women's Tests since 1934 and first 999 women's ODIs | 06 and 18. Seek authoritative Ashes cards and numbered results for the 915-number ODI shortfall. Keep the 1988 L4 separate |
+| Men's 1975–99 World Cups and women's editions from 1973 | 02 holds and official results needed. Reconcile 202 men's programme slots against played status. Require edition fixture lists, including group, knockout and final stages. See [three final decisions](phase3c5c_acceptance.md#offline-identity-review) |
+| 2023 men's World Cup, other ODI and T20 World Cups, Champions Trophy and qualifiers | 01 or separately licensed official exports. Compare the nine-record 2023 count difference to published IDs and stages. Obtain separate qualifying and warm-up lists |
+| International bilateral Tests, ODIs, T20Is and tri- or quadrangular series across genders | Seek sanctioned tour schedules and played results with series IDs, dated sides and official class. The 1,724 two-side groups remain provisional. Separate IT20 and unnumbered ODM |
+| Asia Cup, associates, U19 World Cups, youth and A teams | 11 and 15 for regional leads. Require separate organizers' fixture IDs and squad classes for both genders and each age group |
+| Domestic first-class, List A, women's regional cricket, franchise leagues, T10 and discontinued events | 07–09, 13–16. Obtain approval before outreach for season-level results. Require scoring rules, format support, dated names, actual play and archive rights before import |
+
+All [benchmark differences](#independent-benchmarks) remain count comparisons. Do not sum them with team subsets or the 2,934 omission entries (2,932 comparison keys). No complete worldwide denominator is available.
