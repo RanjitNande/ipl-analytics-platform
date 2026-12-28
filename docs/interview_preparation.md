@@ -24,6 +24,10 @@ I compared two official [numbered windows](global_coverage.md#historical-gaps) w
 
 The [1988 final](phase3c5a_acceptance.md) adds evidence of one earlier match without changing either numbered window. It would still take a scorecard to support batting figures and delivery evidence for ball-level analysis.
 
+## Why are there more verified identities than ball-by-ball matches?
+
+I checked each [delivery identifier](phase3c6_acceptance.md) against the match, revision and array positions. That gave 23,661 matches with play. The verified 1988 women's final predates all of them, so it raises the identity count to 23,662. It supplies no deliveries. I kept the three uncertain finals outside both totals.
+
 ## How do overlapping archives and scoring anomalies affect counts?
 
 One match may appear in a year and a competition archive. I retain both memberships, compare byte hashes and select a unique revision only when evidence agrees. The [first multi-format pilot](phase3c1_acceptance.md) had no overlapping IDs. The [calendar years](phase3c2_acceptance.md) overlap with WPL and The Hundred. I can explain the gap between the number of ZIP members and unique matches from the membership table. I still test disputed revisions synthetically. The Hundred uses five-ball sets. A wide can repeat a ball label, so I identify an event by its position within a specific match revision.

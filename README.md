@@ -63,7 +63,7 @@ A full run prints the ignored inventory path. Inspect rejection and unresolved-I
 
 ## Worldwide historical scope
 
-The local calendar archives cover the released Cricsheet snapshot. See the [historical gaps](docs/global_coverage.md#historical-gaps), [rights matrix](docs/historical_sources.md) and [Phase 3C.4 decision](docs/phase3c4_acceptance.md). Additional acquisition and cross-source review precede player and venue enrichment. The research catalogue enables no downloads.
+The local calendar archives cover the released Cricsheet snapshot. See the [historical gaps](docs/global_coverage.md#historical-gaps), [rights matrix](docs/historical_sources.md) and [Phase 3C.4 decision](docs/phase3c4_acceptance.md). The [reconciliation report](docs/phase3c6_acceptance.md) sets the baseline for separately approved enrichment. The research catalogue enables no downloads.
 
 ### Verify Wikidata references offline
 
@@ -79,6 +79,17 @@ Run these in the private checkout with the accepted Cricsheet, quality and Wikid
 ```
 
 The first command builds or checks a local `data/reports/<sha256>/competitions.json`. The second requires the identical report without writing. Use [sections and fixture IDs](docs/data_dictionary.md#competition-inventory) to navigate it. See [coverage and limits](docs/phase3c5d_acceptance.md) before using totals.
+
+### Reconcile history offline
+
+With the accepted private inputs and all three pinned reports present, run these sequentially.
+
+```bash
+.conda/cricintel/bin/python -I scripts/reconcile_history.py
+.conda/cricintel/bin/python -I scripts/reconcile_history.py --verify
+```
+
+The first command creates or verifies the private [historical manifest](docs/data_dictionary.md#historical-manifest). The second requires the identical file. Neither fetches data. Use the [accepted digest and eligibility rules](docs/phase3c6_acceptance.md) before selecting records. A fresh Git checkout lacks the local evidence.
 
 ## Calendar-year history
 

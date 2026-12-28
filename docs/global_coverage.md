@@ -262,6 +262,8 @@ All [benchmark differences](#independent-benchmarks) remain count comparisons. D
 
 28 December 2026 · [Reproduction and denominator evidence](phase3c5d_acceptance.md). Counts below are distinct L1 IDs within that view. The [earlier single-label examples](#preliminary-competition-inventory) remain useful for comparison. This pass adds aliases and series links without adding matches. Nulls in the [inventory](data_dictionary.md#competition-inventory) preserve uncertainty. A zero below means no linked L1 item.
 
+The [final reconciliation](phase3c6_acceptance.md#competition-and-backlog) checked all six World Cup rows below against the linked L1 IDs. The 2,302 open scope keys include the five partial comparisons. Their 17 numbered leads may overlap provider and historical gaps. No combined missing-match count is supportable.
+
 ### World Cups and ICC events
 
 | Scope | Edition year (L1 count), in chronological order |
