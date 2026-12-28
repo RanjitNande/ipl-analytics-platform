@@ -17,6 +17,10 @@ Discover competitions from authorised provider catalogues. Use one retrieval pro
 5. Within a confirmed match select fields individually using documented corrections, applicable scoring authority and supporting detail. Keep conflicts visible. A richer record may fill gaps but cannot silently displace a corrected score. Preserve both L1 sequences if alignment is uncertain. Never append two providers' deliveries or add L2 totals to L1. Select one verified sequence per innings or hold it.
 6. Carry [all 3C.3 restrictions](phase3c3_acceptance.md) by original match, revision, person and delivery key through every link. Include uncertain aliases, unnamed fielders, wide credits, legal-ball exceptions and missing data. Require explicit review to lift a hold. On correction invalidate dependent selections and recount affected groups, preserving previous decisions. Replay must yield the same accepted keys, held counts and hashes before release.
 
+### Offline competition reporting
+
+The [competition audit](phase3c5d_acceptance.md) locks the workspace, checks reserves and pins the accepted quality and Wikidata reports by digest. It validates SQLite read-only, checks archive observation IDs against manifests and hashes each physical canonical match before reading its event fields. One fixture index supports several overlapping views. No second match tree or database. The report uses the existing immutable publication helper. On interruption rerun offline. If verification rejects changed evidence, preserve both versions and check the upstream year and pilot inventories. Review any new snapshot and its scope rules before updating the pins.
+
 ## Historical acquisition
 
 Phase 3A implements a serial [Python library](../src/ingestion/download.py) and an [offline planner](../scripts/plan_acquisition.py). The separate [Phase 3B runner](../scripts/acquire_pilot.py) permits execution only for the five reviewed pilot URLs. The Python standard library supplies certificate validation, HTTP, hashing, ZIP and JSON support. No extra dependencies or services are needed.

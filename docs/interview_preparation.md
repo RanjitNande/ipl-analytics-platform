@@ -20,7 +20,9 @@ No. Catalogue counts tell us what a provider lists. The pilot reconciled 88 WPL 
 
 ## How much history is still missing?
 
-I compared two official [numbered windows](global_coverage.md#historical-gaps) with distinct numbers in the local metadata. The shortfall was 1,727 men's Tests and 915 women's ODIs. The [1988 final](phase3c5a_acceptance.md) adds evidence of one earlier match without changing either numbered window. It would still take a scorecard to support batting figures and delivery evidence for ball-level analysis.
+I compared two official [numbered windows](global_coverage.md#historical-gaps) with distinct numbers in the local metadata. The shortfall was 1,727 men's Tests and 915 women's ODIs. In the [competition inventory](phase3c5d_acceptance.md) I found that counting just the trophy label missed the first Test of the 2016–17 Border-Gavaskar series. I verified the series scope before linking the specific Test IDs and kept the original labels.
+
+The [1988 final](phase3c5a_acceptance.md) adds evidence of one earlier match without changing either numbered window. It would still take a scorecard to support batting figures and delivery evidence for ball-level analysis.
 
 ## How do overlapping archives and scoring anomalies affect counts?
 

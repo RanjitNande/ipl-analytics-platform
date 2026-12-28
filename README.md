@@ -69,6 +69,17 @@ The local calendar archives cover the released Cricsheet snapshot. See the [hist
 
 Run `.conda/cricintel/bin/python -I scripts/acquire_wikidata.py` with the private cache and Cricsheet inventory present. It checks ten items and prints the coverage report path. Read the [pilot record](docs/phase3c5a_acceptance.md) before recovery. The separate `--execute` switch can contact Wikidata for missing items and requires acquisition approval.
 
+### Audit competitions offline
+
+Run these in the private checkout with the accepted Cricsheet, quality and Wikidata snapshots present.
+
+```bash
+.conda/cricintel/bin/python -I scripts/audit_competitions.py
+.conda/cricintel/bin/python -I scripts/audit_competitions.py --verify
+```
+
+The first command builds or checks a local `data/reports/<sha256>/competitions.json`. The second requires the identical report without writing. Use [sections and fixture IDs](docs/data_dictionary.md#competition-inventory) to navigate it. See [coverage and limits](docs/phase3c5d_acceptance.md) before using totals.
+
 ## Calendar-year history
 
 The [year runner](scripts/acquire_years.py) uses the [reviewed endpoints](configs/years.json), the existing pilots and a private SQLite index. Start in the repository root. The default prints the remaining year routes relative to the pilots. Verification checks original archives, inventories and readable files offline. Reporting repeats verification and writes an immutable local summary under `data/reports/<sha256>/coverage.json`.

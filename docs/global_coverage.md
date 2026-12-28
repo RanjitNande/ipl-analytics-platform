@@ -257,3 +257,50 @@ Use the [source IDs and permission register](historical_sources.md#permission-re
 | Domestic first-class, List A, women's regional cricket, franchise leagues, T10 and discontinued events | 07–09, 13–16. Obtain approval before outreach for season-level results. Require scoring rules, format support, dated names, actual play and archive rights before import |
 
 All [benchmark differences](#independent-benchmarks) remain count comparisons. Do not sum them with team subsets or the 2,934 omission entries (2,932 comparison keys). No complete worldwide denominator is available.
+
+## Phase 3C.5D competition inventory
+
+28 December 2026 · [Reproduction and denominator evidence](phase3c5d_acceptance.md). Counts below are distinct L1 IDs within that view. The [earlier single-label examples](#preliminary-competition-inventory) remain useful for comparison. This pass adds aliases and series links without adding matches. Nulls in the [inventory](data_dictionary.md#competition-inventory) preserve uncertainty. A zero below means no linked L1 item.
+
+### World Cups and ICC events
+
+| Scope | Edition year (L1 count), in chronological order |
+| --- | --- |
+| Men's ODI | 1975, 1979, 1983, 1987, 1992, 1996 and 1999 (0 each), 2003 (49), 2007 (50), 2011 (49), 2015 (42), 2019 (36), 2023 (39) |
+| Women's ODI | 1973, 1978, 1982, 1988, 1993, 1997, 2000 and 2005 (0 each), 2009 (1), 2013 (10), 2017 (30), 2022 (31), 2025 (30) |
+| Men's T20 | 2007 (26), 2009 (27), 2010 (25), 2012 (25), 2014 (32), 2016 (27), 2021 (40), 2022 (39), 2024 (44), 2026 (49) |
+| Women's T20 | 2009 (2), 2010 (3), 2012 (16), 2014 (23), 2016 (23), 2018 (22), 2020 (21), 2023 (23), 2024 (23), 2026 (33) |
+| Men's U19 | 1988 and every even year 1998–2026 (0 each) |
+| Women's U19 T20 | 2023 and 2025 (0 each) |
+| Champions Trophy including early KnockOut | 1998, 2000 and 2002 (0 each), 2004 (14), 2006 (21), 2009 (15), 2013 (15), 2017 (15), 2025 (10) |
+| World Test Championship | 2019–21, 2021–23 and 2023–25 (one final each). Bilateral Tests keep their own series. No cycle percentage |
+| Men's ODI qualifier | 1979, 1982, 1986, 1990, 1994, 1997, 2001 and 2005 (0 each), 2009 (2), 2014 (4), 2018 (26), 2023 (34) |
+| Women's ODI qualifier | 2003 (0), 2008 (3), 2011 (0), 2017 (30), 2021 (10), 2025 (15) |
+| Men's global T20 qualifier | 2008 (3), 2010 (4), 2012 (6), 2013 (54), 2015 (36), 2019 (51), 2022 (20 labelled A and 19 with no letter) |
+| Women's global T20 qualifier | 2013 (11), 2015 (16), 2018 (19), 2019 (17), 2022 (19), 2024 (23), 2026 (29) |
+| Intercontinental Cup | 2004 (0), 2005 (0), 2006–07 (1), 2007–08 (2), 2009–10 (0), 2011–13 (3), 2015–17 (9) |
+| World Cricket League Championship | 2011–13 (25), 2015–17 (36). Retain individual divisions and regional qualifiers separately |
+
+World T20 aliases account for 31 additional label hits in 2014 and 26 in 2016 for men, plus 23 in each edition for women. The 2018 women's qualifier used the shorter label ICC Women's T20 Qualifier. These are reclassifications of existing records. The regional and qualification search view contains 137 candidate scopes across 1,869 IDs, some outside ICC events. Preserve the original official categories inside qualifiers. Other indexed labels include the Intercontinental Shield, Women's Emerging Nations Trophy, World XI tours, Afro-Asia Cup, League 2 and Super League.
+
+### International series
+
+| Provider type | International IDs | Earlier two-side groups | IDs in those groups |
+| --- | ---: | ---: | ---: |
+| Test | 934 | 394 | 915 |
+| ODI | 3,289 | 613 | 1,913 |
+| T20, standard international category | 5,954 | 694 | 2,030 |
+| IT20, non-official | 320 | 6 | 9 |
+| ODM | 506 | 9 | 14 |
+| MDM | 17 | 8 | 8 |
+| Total | 11,020 | 1,724 | 4,889 |
+
+The 1,724 groups are a subset of the original 2,598 partitions. After grouping formats and label variants, 1,368 named international scopes show two sides. This filter also catches single finals and incomplete tournaments. The 92 triangular, tri-series and quadrangular label leads contain 581 matches. Use exact team labels and dates to investigate associate tours. Team labels alone cannot establish membership status or historical national identities.
+
+The Ashes family covers 61 Tests across 13 seasons. Women's Ashes covers 44 matches in eight seasons. Keep July 2019 provisional because ODI 1168024 lacks an event ordinal. Border-Gavaskar covers 47 Tests across 13 seasons, including only the reviewed Test slices of mixed tours. The 2023 World Test Championship final stays separate. Men's Asia Cup labels yield 96 matches in ten seasons and women's labels 75 in seven. East Asia and Rising Stars remain distinct. See the [reviewed series](phase3c5d_acceptance.md#denominator-evidence) before making completeness claims.
+
+### Domestic and league coverage
+
+The domestic view has 33 competition families and 161 season scopes with 7,507 matches (2,246 MDM, 1,591 ODM, 3,670 T20). County Championship sponsor labels combine to 1,483 and Sheffield Shield labels to 227. Syed Mushtaq Ali Trophy contributes 828. No exact label was found for Ranji, Duleep or Vijay Hazare. Do not infer first-class or List A status from duration alone.
+
+The league view has 21 families and 141 season scopes with 5,134 matches. IPL 1,243, WPL 88, BBL 670, WBBL 562, PSL 357, CPL 445, WCPL 33, BPL 469, SA20 130, ILT20 168 and MLC 109 are label-based counts. The Hundred retains 201 men's and 188 women's records under its own rules. These counts use the local event fields rather than provider menu totals. No supported T10 coverage. Other examples include Nepal Premier League, Mzansi Super League, FairBreak and Women's Cricket Super League. All source labels, season bounds and teams are available in the private report.
