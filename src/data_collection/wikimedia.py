@@ -26,7 +26,8 @@ PHOTOS = Path("data/bronze/images/players")
 THUMBS = Path("data/silver/images/players")
 MANIFESTS = Path("data/bronze/manifests/players")
 REPORTS = Path("data/reports/players")
-HOSTS = {"query.wikidata.org": "/sparql", "commons.wikimedia.org": "/w/api.php"}
+HOSTS = {"query.wikidata.org": "/sparql", "commons.wikimedia.org": "/w/api.php",
+         "en.wikipedia.org": "/w/api.php"}
 
 
 def now() -> str:
@@ -92,6 +93,10 @@ def endpoint(url: str, image: bool) -> tuple[str, str]:
     return host, parts.path + ("?" + parts.query if parts.query else "")
 
 
+class Busy(AcquisitionError):
+    """The Commons search service asked clients to try again later."""
+
+
 class Client:
     """One worker. No redirects, cookies, credentials, proxies or compressed transfer."""
 
@@ -150,7 +155,7 @@ class Client:
             finally:
                 connection.close()
 
-    def metadata(self, url: str, name: str) -> tuple[dict, dict]:
+    def metadata(self, url: str, name: str, *, paginate: bool = False) -> tuple[dict, dict]:
         endpoint(url, False)
         require(re.fullmatch("[a-z0-9_]+", name), "Unsafe cache key")
         path = CACHE / (name + "_" + sha(url.encode())[:12] + ".json")
@@ -158,7 +163,9 @@ class Client:
         if raw is None:
             body, receipt = self.request(url)
             doc = parse(body)
-            require("error" not in doc and "errors" not in doc and "continue" not in doc,
+            if doc.get("error", {}).get("code") == "cirrussearch-too-busy-error":
+                raise Busy("Commons search busy")
+            require("error" not in doc and "errors" not in doc and (paginate or "continue" not in doc),
                     "Incomplete Wikimedia response")
             save(self.root, path, encode(dict(receipt=receipt, body=body.decode("utf-8"))))
         else:
@@ -167,7 +174,7 @@ class Client:
             require(receipt["url"] == url and sha(body) == receipt["sha256"]
                     and len(body) == receipt["file_size"], "Changed player cache")
             doc = parse(body)
-            require("error" not in doc and "errors" not in doc and "continue" not in doc,
+            require("error" not in doc and "errors" not in doc and (paginate or "continue" not in doc),
                     "Incomplete cached response")
             self.hits += 1
         return doc, dict(path=str(path), sha256=receipt["sha256"], retrieved=receipt["retrieved"])

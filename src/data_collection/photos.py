@@ -87,6 +87,19 @@ def media_url(url: str, title: str, thumb: bool, width: int = 500) -> str:
     return url
 
 
+def rights_issue(info: dict, link: str | None, creator: str, revision: int | None) -> str | None:
+    """Check permission independently of subject, file size and thumbnail availability."""
+    if not link or not creator or not metadata(info, "Credit") or not revision:
+        return "unverified licence or credit"
+    if metadata(info, "Restrictions") or metadata(info, "NonFree").lower() in ("true", "1"):
+        return "additional rights review"
+    categories = metadata(info, "Categories")
+    if re.search("deletion|copyright violation|permission pending|unidentified (people|person)|disputed|no permission",
+                 categories, re.I):
+        return "Commons warning"
+    return None
+
+
 def decision(player: dict, title: str, page: dict, shared: bool) -> dict:
     item = dict(player_id=player["player_id"], title=title, evidence=page["evidence"],
                 status="review", reason="missing or changed file", category="player")
@@ -104,14 +117,10 @@ def decision(player: dict, title: str, page: dict, shared: bool) -> dict:
                 str(page["pageid"]), file_revision=info["timestamp"], original_sha1=info["sha1"],
                 license_name=grant, license_url=link, creator=creator or None,
                 copyright_holder=metadata(info, "Copyright") or None, wikidata=player["wikidata"])
-    if not link or not creator or not metadata(info, "Credit") or not item["page_revision"]:
-        return dict(item, status="restricted", reason="unverified licence or credit")
-    if metadata(info, "Restrictions") or metadata(info, "NonFree").lower() in ("true", "1"):
-        return dict(item, status="restricted", reason="additional rights review")
+    issue = rights_issue(info, link, creator, item["page_revision"])
+    if issue:
+        return dict(item, status="restricted", reason=issue)
     categories = metadata(info, "Categories")
-    if re.search("deletion|copyright violation|permission pending|unidentified (people|person)|disputed|no permission",
-                 categories, re.I):
-        return dict(item, status="restricted", reason="Commons warning")
     description = metadata(info, "ImageDescription")
     label = words(name.split(" (")[0])
     # P18 and Register IDs are required upstream. Also require subject evidence on Commons.

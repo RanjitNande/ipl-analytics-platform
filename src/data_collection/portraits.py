@@ -199,17 +199,26 @@ def release(root: Path, people: dict, matches: dict, verify: bool) -> tuple[list
         digest = transfer["sha256"]
         blocked.add(digest)
         owners.add(pid)
-        item["frame"] = FRAMES.get(pid, (100, 0))
-        small = decode(raw, item)
-        thumb = THUMBS / (path.stem + ".jpg")
-        save(root, thumb, small, verify)
-        item.update(status="available", is_primary=True, match_confidence="verified",
-                    subject_evidence=note, team_evidence=team, visual_review=SAMPLES if sample else REVIEW,
-                    local_path=str(path), thumbnail_path=str(thumb), thumbnail_sha256=sha(small),
-                    thumbnail_bytes=len(small), size_bytes=len(raw), sha256=digest, image_id=digest,
-                    attempts=transfer["attempts"], retrieved_at_utc=transfer["retrieved"])
-        published.append(item)
+        published.append(finish(root, item, path, raw, transfer, FRAMES.get(pid, (100, 0)),
+                                note, team, SAMPLES if sample else REVIEW, verify))
     return published, excluded_pages
+
+
+def finish(root: Path, item: dict, path: Path, raw: bytes, transfer: dict,
+           frame: tuple[int, int], note: str, team: list | None, review: str, verify: bool) -> dict:
+    """Create or verify the reviewed display crop without changing the original."""
+    digest = transfer["sha256"]
+    item["frame"] = frame
+    small = decode(raw, item)
+    thumb = THUMBS / (path.stem + ".jpg")
+    save(root, thumb, small, verify)
+    item.update(status="available", is_primary=True, match_confidence="verified",
+                subject_evidence=note, team_evidence=team, visual_review=review,
+                local_path=str(path), thumbnail_path=str(thumb), thumbnail_sha256=sha(small),
+                thumbnail_bytes=len(small), size_bytes=len(raw), sha256=digest, image_id=digest,
+                attempts=transfer["attempts"], retrieved_at_utc=transfer["retrieved"])
+    return item
+
 
 def gallery(people: dict, accepted: list, stats: dict) -> bytes:
     """Private static review page. Only user-selected credit links can leave the checkout."""
@@ -221,9 +230,10 @@ def gallery(people: dict, accepted: list, stats: dict) -> bytes:
         name = escape(person["profile"]["name"][0])
         zoom, top = row["frame"]
         path = escape(str(Path(row["local_path"]).relative_to("data")))
+        position = f"object-position:50% {top}%;" if top and row["height_px"] * 3 > row["width_px"] * 4 else ""
         cards.append(f"""<article>
 <a class="frame" href="../../{path}"><img src="../../{path}" alt="{name}"
- style="transform:scale({zoom / 100});transform-origin:50% {top}%"></a>
+ style="{position}transform:scale({zoom / 100});transform-origin:50% {top}%"></a>
 <h2>{name}</h2><small>{row['player_id']} · {row['width_px']} × {row['height_px']} px</small>
 <p><a href="{escape(row['source_page_url'])}">{escape(row['title'])}</a><br>
 {escape(row['creator'])}<br><a href="{escape(row['license_url'])}">{escape(row['license_name'])}</a></p>

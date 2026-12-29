@@ -170,13 +170,13 @@ The first [acquisition pilot](docs/phase3_readiness.md) covered the **Women's Pr
 
 ## Player portraits offline
 
-[Phase 3D](docs/phase3d_acceptance.md) covers 14,137 roster players. Open `data/reports/players/players.html` locally for all 20 reviewed jersey portraits, per-file credits and coverage by citizenship and gender. The private snapshot and its inputs are excluded from Git.
+[Phase 3D.1](docs/phase3d1_acceptance.md) covers 14,137 roster players. Open `data/reports/players/expanded.html` locally for all 25 reviewed jersey portraits, per-file credits and coverage by citizenship and gender. The [original 20](docs/phase3d_acceptance.md) remain in `players.html`. The private snapshot and its inputs are excluded from Git.
 
 ```bash
-.conda/cricintel/bin/python -I scripts/players.py
+.conda/cricintel/bin/python -I scripts/expand_players.py
 ```
 
-This compares the private snapshot offline. Use `--build` to create missing derived outputs from the same verified evidence. Conflicts stop the run. `--pilot` checks only the early 14-person discovery sample. The decoder uses the existing Ubuntu Pillow installation in a separate process. Keep [venue work](docs/phase3_readiness.md) and future acquisition subject to separate approval.
+This compares both private snapshots offline. Use `--build` to create missing derived outputs from the same verified evidence. Conflicts stop the run. The original `scripts/players.py --pilot` checks only the early 14-person discovery sample. The decoder uses the existing Ubuntu Pillow installation in a separate process. Keep [venue work](docs/phase3_readiness.md) and future acquisition subject to separate approval.
 
 ## Project guide
 

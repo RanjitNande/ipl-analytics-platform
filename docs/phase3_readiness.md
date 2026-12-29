@@ -19,7 +19,7 @@ All steps remain within major Phase 3. Each next step and publication require se
 | 3C.5C | Authorized historical data acquisition | [Conditional pass](phase3c5c_acceptance.md) |
 | 3C.5D | Tournament, edition and series coverage expansion | [Conditional pass](phase3c5d_acceptance.md) |
 | 3C.6 | Cross-source reconciliation and coverage audit | [Conditional pass](phase3c6_acceptance.md) |
-| 3D | Player metadata and photographs | [Conditional pass](phase3d_acceptance.md) · partial coverage |
+| 3D | Player metadata and photographs | [Conditional pass](phase3d1_acceptance.md) · 25 verified portraits, partial coverage |
 | 3E | Stadium metadata and photographs | Pending |
 | 3F | Final acquisition audit | Pending |
 

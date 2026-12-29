@@ -4,7 +4,7 @@ Phase 1 established the design. Phase 2 verified a local Python environment. Pha
 
 ## Why are there so few portraits?
 
-[Phase 3D](phase3d_acceptance.md) found many valid profile links without suitable portraits. An identifier confirms a link. A separate Commons licence check and visual review establish whether I can use a specific file. I kept 20 portraits, showed explicit gaps and excluded photo availability from recruitment features. The private offline verifier rebuilds the same display crops and refuses changed evidence.
+[Phase 3D](phase3d_acceptance.md) found many valid profile links without suitable portraits. An identifier confirms a link. A separate Commons licence check and visual review establish whether I can use a specific file. I kept the original 20, [verified five more](phase3d1_acceptance.md) through article and file evidence, showed explicit gaps and excluded photo availability from recruitment features. The private offline verifier rebuilds the same display crops and refuses changed evidence.
 
 ## How can another developer reproduce your environment?
 
