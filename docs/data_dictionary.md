@@ -207,6 +207,18 @@ At each grain report source totals, required-field completeness, field validity,
 
 Check duplicate matches and deliveries, required types, player and team membership, match and innings relationships, sequence gaps, score equations, wicket counts, competition mappings and schema changes. Separate invalid records from optional gaps. Preserve rain revisions, miscounts, retirements, substitutions, forfeits, multiple wickets and unusual but legal events. Quarantine unresolvable critical errors with a rule, safe pointer and reason. Reconcile Bronze observations to distinct dispositions, accepted Silver totals to Gold at matched grain and Gold to MySQL. Hold publication on unexplained differences.
 
+## Player snapshot
+
+[Phase 3D](phase3d_acceptance.md) pins the historical input, API responses and private review decisions. Treat only the following as the current outputs. Keep the earlier pilot, removal and candidate records for evidence.
+
+| Local file under `data/` | Grain and meaning |
+| --- | --- |
+| `bronze/profiles/players.json` | One `profiles` entry per Register ID, with roster or other participant group, source role counts, match holds, external keys and identity status. Only `linked` entries receive a Wikidata ID and profile claims. Keep conflicting candidates in `identity_review`. Missing links remain `unlinked`. |
+| `bronze/manifests/players/images.json` | One outcome per subject and candidate, or one gap when there is no candidate. Use only `available` rows. Match SHA-256 to the profile's `primary_image`. The same digest serves as `image_id`. `frame` gives percent zoom and vertical anchor for a 3:4 crop. Keep creator, licence, revision, exact evidence, transfer, thumbnail hash and subject checks. Excluded or review rows may describe discovery sizes only. |
+| `reports/players/coverage.json` | Distinct roster IDs, separate substitute-only totals, candidate outcomes and retained bytes. Count linked claims by citizenship and gender with unknown buckets. Category, decade and provisional competition IDs reflect observed cricket appearances and can overlap. Never sum overlapping buckets. |
+
+Citizenship is the source's P27 label. Gender is P21. Position claims can relate to another sport. Neither cricket roles nor team representation can be inferred from these claims. Keep all source values and revisions for later review. The position, birth year, identity resolution and photo data are independent of match eligibility. Hold unconfirmed facts. Replace a snapshot only after review of changed sources, terms and decisions.
+
 ## Photograph metadata
 
 Proposed MySQL design for Phase 6. Store only metadata and relative paths in MySQL. Keep all image bytes on disk. Separate the file from its source and subject so identical bytes can retain different provenance without duplicating storage.

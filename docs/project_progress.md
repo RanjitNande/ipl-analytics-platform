@@ -1,5 +1,11 @@
 # Project progress
 
+**29 December 2026 · [Phase 3D conditional pass](phase3d_acceptance.md).** Ranjit approved the 12 examples and professional jersey standard. All 60 Cricinfo batches were reused. Across 14,137 roster IDs the stricter join linked 7,320 profiles. Twenty portraits passed visual and licence checks. No removed binary returned. The [private gallery](../README.md#player-portraits-offline) includes citizenship, gender and cricket category coverage. Offline replay matched. All 441 tests passed, including HTTPS. The previous pause below is historical. No publication or Phase 3E work.
+
+**29 December 2026 · Phase 3D paused for visual approval.** The old worker was idle. Retired 505 player images and 505 thumbnails after checking receipts, SHA-256 and single links. Kept licensing evidence and cached responses. All 60 Cricinfo batches replayed offline. The old bulk command is disabled. Review the local `data/reports/players/portraits.html` and `portraits.png` against `data/bronze/manifests/players/portraits.json` (SHA-256 `046169754249836fd69be8f4e4cec0489b2951c083d006b70f3f6399268fc42f`). Twelve review files, zero assignments. Recheck visual evidence before further use. The earlier candidate decisions are discovery evidence only.
+
+The player tests passed 24 cases. The gallery check caught an incorrect relative path. After correction all 12 links, image decodes, checksums and Git exclusions passed. After approval reconcile stricter identity holds with the retained profile snapshot, implement the approved portrait batches, finish coverage, security and full-suite verification before any commit. No Phase 3E or publication approval.
+
 **28 December 2026 · Local naming migration passed.** Started from published `64b0d98`. The [reversible move](../README.md#move-an-older-checkout) changed 1,026 file locations, including 821 domestic match paths and both corresponding SQLite fields. Map SHA-256 `17fcf799a61d6b985d6d848f976bb60f4cbb5ef24e2c558384eeecfc8ea2dd11`. All 23,870 other original data files retained hashes, inodes, modes and link counts. SQLite integrity, foreign keys and all non-path values matched. The [new manifest](phase3c6_acceptance.md#accepted-snapshot) differs only in 873 path values. No change to coverage, rights or eligibility.
 
 - The move took 5.11 s and verification 1.01 s. Bronze verified 92 pilot files. Offline Wikidata replay reproduced the pinned report. The year runner verified 23,661 matches in 156.30 s and reproduced the coverage report. Historical reconciliation took 67.24 s and independent verification 67.50 s, peaking at 273,932 KiB RSS. Checkout 4.6 GiB, 90 GiB free. No new raw copies or dependencies.
@@ -182,4 +188,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3D separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve Phase 3E separately. GitHub publication also requires explicit approval.

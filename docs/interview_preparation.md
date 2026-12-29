@@ -2,6 +2,10 @@
 
 Phase 1 established the design. Phase 2 verified a local Python environment. Phase 3B verified the [historical acquisition pilot](phase3b_acceptance.md). Models and dashboards remain planned.
 
+## Why are there so few portraits?
+
+[Phase 3D](phase3d_acceptance.md) found many valid profile links without suitable portraits. An identifier confirms a link. A separate Commons licence check and visual review establish whether I can use a specific file. I kept 20 portraits, showed explicit gaps and excluded photo availability from recruitment features. The private offline verifier rebuilds the same display crops and refuses changed evidence.
+
 ## How can another developer reproduce your environment?
 
 The [manifest](../environment.yml) names the direct tools and versions. The [Linux lock](../conda-linux-64.lock) also records the exact builds of their dependencies. The [setup script](../scripts/setup_environment.sh) creates a separate environment and checks it on subsequent runs. I tested a clean rebuild from the package cache and verified that a deliberate lock mismatch was detected. On native Ubuntu 26.04.1, the default channels triggered a terms prompt. I selected conda-forge explicitly, verified all 34 archive checksums against its indexes and ran the initial nine-test migration suite. The [final review](project_progress.md) adds failure cases and pre-install verification. System Python stayed unchanged. The [audit](native_acceptance.md) records the results.

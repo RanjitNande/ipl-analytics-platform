@@ -23,6 +23,8 @@ Future authorised enrichment includes player biographies, nationality, playing s
 
 ## Worldwide photographs
 
+Use only visually checked professional individual player portraits in cricket jerseys, with a clear face and upper body. Require at least 600 × 800 pixels. Prefer authorised media-day photos and clean backgrounds. Frame at 3:4 without stretching. Reject casual clothing, groups, blur and match action. Keep the source file unchanged and use `player_name_id.ext`. Ranjit approved the [twelve examples](docs/phase3d_acceptance.md) as the visual standard. Review every additional file individually. Keep deleted files excluded.
+
 Seek maximum verified photographic coverage at ₹0 for every player and cricket venue represented in the acquired data. Include international, domestic, franchise and associate cricket worldwide, women and men, active, retired and historical players, and current, renamed and historical grounds. Support multiple authorised photos per subject, including exterior, interior, playing surface and aerial venue views. Track gaps without promising complete coverage.
 
 Require stable identity evidence and per-file reuse permission. Show required credits with each use. Use a neutral placeholder when evidence is missing or ambiguous. Never substitute another person's or ground's image. Photographs must have no influence on rankings or selection. Follow the [image design](docs/architecture.md#photograph-enrichment) and [coverage rules](docs/business_requirements.md#photograph-coverage).

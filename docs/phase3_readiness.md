@@ -19,7 +19,7 @@ All steps remain within major Phase 3. Each next step and publication require se
 | 3C.5C | Authorized historical data acquisition | [Conditional pass](phase3c5c_acceptance.md) |
 | 3C.5D | Tournament, edition and series coverage expansion | [Conditional pass](phase3c5d_acceptance.md) |
 | 3C.6 | Cross-source reconciliation and coverage audit | [Conditional pass](phase3c6_acceptance.md) |
-| 3D | Player metadata and photographs | Pending |
+| 3D | Player metadata and photographs | [Conditional pass](phase3d_acceptance.md) · partial coverage |
 | 3E | Stadium metadata and photographs | Pending |
 | 3F | Final acquisition audit | Pending |
 
@@ -52,11 +52,12 @@ Use provider and match ID as the logical identity. Link identical digests to all
 - [x] **Ranjit approved Phase 3C.5C** locally. The bounded fallback closed with no imports.
 - [x] **Ranjit approved Phase 3C.5D** for the local inventory.
 - [x] **Ranjit approved Phase 3C.6** for local reconciliation.
-- [ ] **Ranjit approves Phase 3D and further phases individually.** GitHub publication needs separate approval.
+- [x] **Ranjit approved local Phase 3D** and the twelve portrait examples.
+- [ ] Phase 3E and GitHub publication each need approval.
 
 ## Photograph enrichment boundary
 
-Both pilots and their storage estimates exclude photographs. The [photograph workflow](architecture.md#photograph-enrichment) can follow within Phase 3 when explicitly included in scope. Complete these checks before image retrieval.
+The historical pilot estimates exclude photographs. The [player checks](phase3d_acceptance.md) cover Phase 3D. Repeat these checks separately before any venue retrieval.
 
 - [ ] Verify stable subject IDs and resolve namesakes, historical aliases and changed grounds. Check [per-file rights](data_sources.md#photograph-sources) and required attribution.
 - [ ] Agree on byte and pixel limits, rate limits, retry policy, storage headroom and permitted thumbnail sizes. Confirm asset paths are ignored. Evaluate Pillow only if needed and approved.
@@ -79,4 +80,4 @@ Use the [bounded runner](../README.md#wpl-pilot) for acquisition and validation.
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The next decision concerns Phase 3D using the [verified player inventory](phase3c6_acceptance.md#identity-readiness). No approval for expansion, photographs or Phase 4 is implied.
+The next proposed decision concerns Phase 3E. No approval for expansion, venue photographs or Phase 4 is implied.

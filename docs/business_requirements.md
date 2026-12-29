@@ -34,6 +34,8 @@ Use the [competition matrix](global_coverage.md) to prioritise gaps and the [fie
 
 ## Photograph coverage
 
+The [approved player standard](phase3d_acceptance.md) requires individual professional portraits, cricket jerseys, clear faces and upper bodies, source renditions of at least 600 × 800 pixels and a 3:4 display. Reject action, casual, group and blurred photos. Prefer clean studio or media-day backgrounds. Quality, verified identity and reuse rights take priority over coverage.
+
 For each release report players and venues separately. Count distinct stable IDs in the accepted records, including entities never searched. Exclude officials who did not play. Count an entity once if it has at least one verified, authorised and displayable photo with the required credit. Multiple views and thumbnails never increase the entity count. Report unresolved identities separately.
 
 - **Without a photo** = total unique entities minus covered entities. **Coverage percentage** = 100 × covered / total. Report unavailable for an empty denominator. Break out gaps by competition, category and era where known.

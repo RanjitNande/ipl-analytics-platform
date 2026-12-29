@@ -168,9 +168,15 @@ Use one small, licensed Cricsheet competition to demonstrate a repeatable path f
 
 The first [acquisition pilot](docs/phase3_readiness.md) covered the **Women's Premier League**. The [source review](docs/data_sources.md) explains attribution, missing coverage and why historical replay is the dependable ₹0 option for demonstrating streaming. Pricing and eligibility data remain open dependencies for budget optimization.
 
-## Planned photographs
+## Player portraits offline
 
-Player and venue dashboards will use [verified, reusable photographs](docs/architecture.md#photograph-enrichment) from worldwide cricket, with attribution and neutral placeholders for gaps. Image acquisition and dashboard integration are future work.
+[Phase 3D](docs/phase3d_acceptance.md) covers 14,137 roster players. Open `data/reports/players/players.html` locally for all 20 reviewed jersey portraits, per-file credits and coverage by citizenship and gender. The private snapshot and its inputs are excluded from Git.
+
+```bash
+.conda/cricintel/bin/python -I scripts/players.py
+```
+
+This compares the private snapshot offline. Use `--build` to create missing derived outputs from the same verified evidence. Conflicts stop the run. `--pilot` checks only the early 14-person discovery sample. The decoder uses the existing Ubuntu Pillow installation in a separate process. Keep [venue work](docs/phase3_readiness.md) and future acquisition subject to separate approval.
 
 ## Project guide
 
