@@ -170,6 +170,8 @@ The first [acquisition pilot](docs/phase3_readiness.md) covered the **Women's Pr
 
 ## Player portraits offline
 
+Run `.conda/cricintel/bin/python -I scripts/photo_review.py` for the [final coverage review](docs/photo_review.md), including the original verifiers. It checks match hashes, coverage by competition and the private backlog. Add `--batch check_category` to list a batch of missing player IDs offline. Resume with `--after` and the last completed ID.
+
 [Phase 3D.1](docs/phase3d1_acceptance.md) covers 14,137 roster players. Open `data/reports/players/expanded.html` locally for all 25 reviewed jersey portraits, per-file credits and coverage by citizenship and gender. The [original 20](docs/phase3d_acceptance.md) remain in `players.html`. The private snapshot and its inputs are excluded from Git.
 
 ```bash

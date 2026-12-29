@@ -1,5 +1,7 @@
 # Project progress
 
+**30 December 2026 · [Final player coverage review](photo_review.md).** Preserved 25 portraits, reconciled 1,354 titles and retained 368 rights holds and six busy searches. Verified all match and Register hashes. The private backlog covers 14,112 roster IDs. Offline replay and 461 tests including HTTPS passed. No acquisition, publication or Phase 3E work.
+
 **29 December 2026 · [Phase 3D.1 conditional pass](phase3d1_acceptance.md).** Reconciled 768 prior candidates. Reused 6,760 article links and screened 1,265 new titles plus 89 regional leads. Five more portraits passed review, bringing the total to 25 of 14,137. Six Commons searches remain busy. Offline verification and 453 tests including HTTPS passed. Publication and Phase 3E await separate approval.
 
 **29 December 2026 · [Phase 3D conditional pass](phase3d_acceptance.md).** Ranjit approved the 12 examples and professional jersey standard. All 60 Cricinfo batches were reused. Across 14,137 roster IDs the stricter join linked 7,320 profiles. Twenty portraits passed visual and licence checks. No removed binary returned. The [private gallery](../README.md#player-portraits-offline) includes citizenship, gender and cricket category coverage. Offline replay matched. All 441 tests passed, including HTTPS. The previous pause below is historical. No publication or Phase 3E work.
