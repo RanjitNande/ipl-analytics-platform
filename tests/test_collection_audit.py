@@ -56,3 +56,12 @@ def test_unlisted_stadium_photo_fails(tmp_path):
     (folder / "extra.jpg").write_bytes(b"fixture")
     with pytest.raises(AcquisitionError, match="Unexpected stadium"):
         check_media(tmp_path, [], [])
+
+
+@pytest.mark.parametrize("layer", ["silver", "gold"])
+def test_data_layers_reject_images(tmp_path, layer):
+    folder = tmp_path / "data" / layer / "nested"
+    folder.mkdir(parents=True)
+    (folder / "portrait.JPEG").write_bytes(b"fixture")
+    with pytest.raises(AcquisitionError, match="image in a data layer"):
+        check_media(tmp_path, [], [])

@@ -235,6 +235,8 @@ Under ignored `data/bronze/manifests/stadiums/`, `venues.json` separates 550 mat
 
 ## Photograph metadata
 
+`local_path` points to the unchanged Bronze photo. For players, `thumbnail_path` points to `data/previews/players/<original_stem>.jpg`. Check `thumbnail_sha256` against that 120 × 160 JPEG. Stadium previews are generated in memory. Reserve `data/previews/stadiums/` for future files.
+
 The [current player review](photo_review.md) stores one approved portrait per Register ID in `data/bronze/manifests/players/portraits_current.json`. Its `missing` list identifies players who need placeholders. The private `jerseys.json` review in the same folder records one decision per candidate page.
 
 SHA-256 checks the exact bytes. The 64-bit `dhash` compares brightness across the full image. Hold pairs that differ in five or fewer bits for review. A similar image cannot prove identity. Check player IDs, original and resized URLs, page IDs and checksums separately.

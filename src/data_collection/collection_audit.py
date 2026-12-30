@@ -6,10 +6,11 @@ from pathlib import Path
 from . import discovery, jerseys, photos, players, stadiums, venue_coverage
 from .competitions import read_private
 from .inventory import require
+from .portraits import preview_path
 from .storage import preflight, worker_lock
 from .wikimedia import MANIFESTS, MIB, encode, read, sha
 
-PORTRAITS = "d7fee996fe32372178d93be87ff10480d15af86bd9093971d511590b7d829fd7"
+PORTRAITS = "c418371f00d48cbd20310dddb6d9b478b6f6532df6bf80cfb2912ed1d364b73a"
 STADIUMS = "34397eabf6529de2d44f1520c4d796205afaea686e6fe40dea606627232a2aed"
 PREVIEWS = "d0f5e09c5dd117e23941b34b8222cf4bdcd978e6536a06eb0f0226db96d7a81d"
 
@@ -55,6 +56,13 @@ def check_venues(venues: dict, images: list, matches: Counter) -> dict:
 
 def check_media(root: Path, portraits: list, views: list) -> str:
     """Hash regenerated previews in page order, including transient stadium previews."""
+    for layer in ("silver", "gold"):
+        folder = root / "data" / layer
+        require(not folder.is_symlink(), "Linked data layer")
+        for path in folder.rglob("*"):
+            require(not path.is_symlink() and path.suffix.lower() not in {
+                ".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".svg", ".tif", ".tiff", ".bmp"
+            }, "Unexpected link or image in a data layer")
     images = portraits + views
     for key in ("page_id", "original_image_url", "url", "original_sha1", "sha256", "local_path"):
         require(len({row[key] for row in images}) == len(images), "Repeated photo " + key)
@@ -74,7 +82,8 @@ def check_media(root: Path, portraits: list, views: list) -> str:
         require(raw and sha(raw) == image["sha256"], "Changed image bytes")
         preview = photos.decode(raw, image)
         if "player_id" in image:
-            require(preview == read(root, Path(image["thumbnail_path"]), 2 * MIB)
+            path = preview_path(Path(image["local_path"]))
+            require(image["thumbnail_path"] == str(path) and preview == read(root, path, 2 * MIB)
                     and sha(preview) == image["thumbnail_sha256"], "Changed portrait thumbnail")
         previews[image["page_id"]] = sha(preview)
     require(len(set(previews.values())) == len(images), "Repeated preview")

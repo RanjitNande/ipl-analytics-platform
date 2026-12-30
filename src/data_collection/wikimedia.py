@@ -23,7 +23,7 @@ from .storage import GIB, available_memory, check_disk, preflight
 MIB = 1024**2
 CACHE = Path("data/downloads/players")
 PHOTOS = Path("data/bronze/images/players")
-THUMBS = Path("data/silver/images/players")
+THUMBS = Path("data/previews/players")
 MANIFESTS = Path("data/bronze/manifests/players")
 REPORTS = Path("data/reports/players")
 HOSTS = {"query.wikidata.org": "/sparql", "commons.wikimedia.org": "/w/api.php",

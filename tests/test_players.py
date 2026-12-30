@@ -307,6 +307,7 @@ def test_rate_limit_and_retry(tmp_path, monkeypatch):
 def test_gallery_escapes_provider_text():
     people = {PID: player()}
     asset = dict(player_id=PID, frame=[100, 0], local_path="data/bronze/images/players/example.jpg",
+                 thumbnail_path="data/previews/players/example.jpg",
                  width_px=600, height_px=800, license_url="https://creativecommons.org/licenses/by/4.0/",
                  license_name="CC BY 4.0", title="<script>alert(1)</script>", creator="A & B",
                  source_page_url="https://commons.wikimedia.org/?curid=1")
@@ -314,7 +315,11 @@ def test_gallery_escapes_provider_text():
                  gender={}, citizenship={}, category={})
     html = portraits.gallery(people, [asset], stats).decode()
     assert "<script>" not in html and "A &amp; B" in html
-    assert 'src="../../bronze/images/players/example.jpg"' in html
+    assert 'href="../../bronze/images/players/example.jpg"' in html
+    assert 'src="../../previews/players/example.jpg"' in html
+    assert "transform:scale" not in html
+    with pytest.raises(AcquisitionError, match="Unexpected portrait preview"):
+        portraits.gallery(people, [dict(asset, thumbnail_path=asset["local_path"])], stats)
     assert asset["license_url"] in html and asset["source_page_url"] in html
 
 

@@ -11,8 +11,8 @@ from .storage import preflight, worker_lock
 from .wikimedia import MANIFESTS, MIB, REPORTS, encode, read, save, sha
 from .year_index import inventory
 
-SNAPSHOT = "d7fedbbc09be433355f4b7036705da70106d48eeff9f55493eed638049006fc5"
-BACKLOG = "67a0c9f832830ac187e97793cbac87526c6faa0b8ed80495182d5beb7176af8c"
+SNAPSHOT = "7125a6e5c1232a40ed3e816256d17c750cfad810b12e8fd365da0ba7a3d060bc"
+BACKLOG = "162ffbb47943a75640f5694dc78ddb4b7873355799c1b437618e8ea7985923ad"
 # Fixed membership comparison for the observed international team labels, not historical status.
 # See docs/photo_review.md for the regional directories and source aliases.
 ASSOCIATES = set((

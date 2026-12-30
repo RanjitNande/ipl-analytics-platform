@@ -23,6 +23,8 @@ Future authorised enrichment includes player biographies, nationality, playing s
 
 ## Worldwide photographs
 
+Keep approved photos in `data/bronze/images/` and player thumbnails in `data/previews/players/`. Reserve `data/previews/stadiums/` for future venue thumbnails. Never store image files in Silver or Gold.
+
 Use only visually checked professional individual player portraits in cricket jerseys, with a clear face and upper body. Require at least 600 × 800 pixels. Prefer authorised media-day photos and clean backgrounds. Frame at 3:4 without stretching. Reject casual clothing, groups, blur and match action. Keep the source file unchanged and use `player_name_id.ext`. Ranjit approved the [twelve examples](docs/phase3d_acceptance.md) as the visual standard. Review every additional file individually. Keep deleted files excluded.
 
 Seek maximum verified photographic coverage at ₹0 for every player and cricket venue represented in the acquired data. Include international, domestic, franchise and associate cricket worldwide, women and men, active, retired and historical players, and current, renamed and historical grounds. Support multiple authorised photos per subject, including exterior, interior, playing surface and aerial venue views. Track gaps without promising complete coverage.
@@ -74,7 +76,7 @@ Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#develop
 | Root, `scripts/`, `tests/`, `docs/` | Working rules, brief, setup pins, Linux lock, commands, tests and evidence. Add scoped requirements, example configuration and Compose files only with their consumers. |
 | `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe configuration, ingestion, streaming, ETL, data quality, analytics, ML, optimisation, utilities, warehouse SQL and workflows. |
 | `api/`, `dashboard/`, `grafana/`, `superset/`, `nginx/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
-| Ignored local storage | `data/{downloads,bronze,silver,gold,quarantine,reports}/`, `models/`, `logs/`, `artifacts/`, exports, checkpoints, scratch, environments, credentials and databases. Never commit raw data or generated private outputs. |
+| Ignored local storage | `data/{downloads,bronze,previews,silver,gold,quarantine,reports}/`, `models/`, `logs/`, `artifacts/`, exports, checkpoints, scratch, environments, credentials and databases. Never commit raw data or generated private outputs. |
 
 Only `src/data_collection/` is implemented under `src/`. Add `streaming/`, `cleaning/`, `validation/`, `analytics/`, `ml/`, `optimization/` and `utils/` as needed. Retain the root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Defer `docker-compose.yml`, `.env.example`, CI, service and other unused folders until their approved phase.
 

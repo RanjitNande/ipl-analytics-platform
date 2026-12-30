@@ -201,7 +201,8 @@ def test_cli(worker: Downloader, snapshot: Path, monkeypatch: pytest.MonkeyPatch
 
 def test_ignore_bronze() -> None:
     paths = [MATCH, PLAYERS, "data/bronze/manifests/example.json", "data/bronze/images/test.jpg",
-             "data/silver/images/test.png", "data/gold/player_stats/test.csv"]
+             "data/previews/players/test.jpg", "data/previews/stadiums/test.jpg",
+             "data/gold/player_stats/test.csv"]
     result = subprocess.run(["git", "check-ignore", "--no-index", *paths], cwd=ROOT,
                             check=True, text=True, capture_output=True)
     assert result.stdout.splitlines() == paths

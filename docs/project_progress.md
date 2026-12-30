@@ -1,5 +1,13 @@
 # Project progress
 
+## Player preview migration
+
+Moved 29 JPEG thumbnails (174,284 bytes) to `data/previews/players/`. Every filename, file identity and SHA-256 checksum matched. The 162 approved Bronze photos stayed in place. The stadium preview folder is empty. Removed 18 empty legacy folders and the unused Silver image path after verification.
+
+Updated 14 private manifests, reports and galleries. The current galleries display previews and link to the original files. The original approval gallery remains evidence. The [offline checks](../README.md#final-collection-audit) reproduced the historical records, both photo releases and the combined preview checksum. The migration took 0.75 seconds and used 112,016 KiB of peak memory. A repeat plan found no pending changes.
+
+A synthetic test hit the disk reserve on the temporary filesystem. The fixture now isolates that check. Production limits are unchanged. All 515 tests passed with HTTPS in 9.13 seconds. No new downloads or phase changes.
+
 ## Phase 3F final collection audit
 
 **Conditional pass · 30 December 2026.** The verified local snapshot is ready for Phase 4 Bronze preservation once approved. Keep the original files private and carry every restriction forward. No Phase 4 work or publication has started.

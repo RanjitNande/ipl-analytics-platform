@@ -187,6 +187,12 @@ The first [acquisition pilot](docs/phase3_readiness.md) covered the **Women's Pr
 
 ## Player portraits offline
 
+### Move previews from an older checkout
+
+Only use this migration with the private player snapshot from `378c9e4`. Run `.conda/cricintel/bin/python -I scripts/move_previews.py` to check the plan offline. Add `--apply` to move the 29 previews and update the linked manifests, reports and galleries.
+
+The command uses same-filesystem renames and refuses conflicting files. After an interruption, rerun the plan and resume with `--apply`. Restore missing evidence from a trusted backup. Never overwrite a conflict. A completed plan shows zero pending changes. Then run the [final collection audit](#final-collection-audit).
+
 Run `.conda/cricintel/bin/python -I scripts/photo_review.py --jerseys` for the current 29 portraits. Open `data/reports/players/jerseys.html` for credits and coverage. The commands below reproduce the earlier snapshots.
 
 Run `.conda/cricintel/bin/python -I scripts/photo_review.py` for the [earlier coverage review](docs/photo_review.md), including the original verifiers. It checks match hashes, coverage by competition and the private backlog. Add `--batch check_category` to list a batch of missing player IDs offline. Resume with `--after` and the last completed ID.

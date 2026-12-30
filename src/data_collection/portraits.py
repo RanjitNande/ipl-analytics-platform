@@ -8,6 +8,8 @@ from .inventory import require
 from .photos import decode, media_url, metadata, license_url, words
 from .wikimedia import (Client, MANIFESTS, MIB, PHOTOS, THUMBS, encode, parse, read, save, sha)
 
+LEGACY_THUMBS = Path("data/silver/images/players")
+
 
 def source(person: dict, page: dict, evidence: dict) -> dict:
     """Check the exact Commons revision again, including non-P18 club photographs."""
@@ -98,7 +100,7 @@ def collect(client: Client, person: dict, page: dict, evidence: dict, blocked: s
 SAMPLES = "046169754249836fd69be8f4e4cec0489b2951c083d006b70f3f6399268fc42f"
 REVIEW = "d23c640c206a1de9f08642f89d52329f098b9b6478bc48617228723529b56a59"
 REMOVED = "e31db8d51cd3ea273c5ca6c60c0fe0881023e397d57d3cac691190432f365cd5"
-JERSEYS = "fafb1cf518932262b5c40a106e5dc42bf39b204a634b64f3e22c2dc57ebed9b0"
+JERSEYS = "7b65188b1b690e3c8ec9f330a6b20c573e326130ff1927b2fb3fb8b997252cc2"
 EXCLUDED = "fb0870e3b37436cb5799c2f23fef249eacf29842f3adbfb46264d180708e4cf7"
 TEAMS = "b4ad46140dc243e52cb11a1b7e85c99becb6fce34b4afbd8194f0fec8acdd524"
 # Percent zoom and vertical offset of the three tighter crops in the approved gallery.
@@ -221,13 +223,22 @@ def release(root: Path, people: dict, matches: dict, verify: bool) -> tuple[list
     return published, excluded_pages
 
 
+def preview_path(original: Path) -> Path:
+    """Keep the readable Bronze stem for each player preview."""
+    require(original.is_relative_to(PHOTOS) and ".." not in original.parts, "Invalid portrait path")
+    return THUMBS / (original.stem + ".jpg")
+
+
 def finish(root: Path, item: dict, path: Path, raw: bytes, transfer: dict,
            frame: tuple[int, int], note: str, team: list | None, review: str, verify: bool) -> dict:
     """Create or verify the reviewed display crop without changing the original."""
+    thumb = preview_path(path)
+    if not verify:
+        require(read(root, LEGACY_THUMBS / thumb.name, MIB) is None,
+                "Move the existing preview with scripts/move_previews.py before rebuilding")
     digest = transfer["sha256"]
     item["frame"] = frame
     small = decode(raw, item)
-    thumb = THUMBS / (path.stem + ".jpg")
     save(root, thumb, small, verify)
     item.update(status="available", is_primary=True, match_confidence="verified",
                 subject_evidence=note, team_evidence=team, visual_review=review,
@@ -245,12 +256,13 @@ def gallery(people: dict, accepted: list, stats: dict) -> bytes:
     for row in sorted(accepted, key=lambda item: item["local_path"].split("/")[-1]):
         person = people[row["player_id"]]
         name = escape(person["profile"]["name"][0])
-        zoom, top = row["frame"]
-        path = escape(str(Path(row["local_path"]).relative_to("data")))
-        position = f"object-position:50% {top}%;" if top and row["height_px"] * 3 > row["width_px"] * 4 else ""
+        original = Path(row["local_path"])
+        preview = preview_path(original)
+        require(row["thumbnail_path"] == str(preview), "Unexpected portrait preview")
+        path = escape(str(original.relative_to("data")))
+        small = escape(str(preview.relative_to("data")))
         cards.append(f"""<article>
-<a class="frame" href="../../{path}"><img src="../../{path}" alt="{name}"
- style="{position}transform:scale({zoom / 100});transform-origin:50% {top}%"></a>
+<a class="frame" href="../../{path}"><img src="../../{small}" alt="{name}"></a>
 <h2>{name}</h2><small>{row['player_id']} · {row['width_px']} × {row['height_px']} px</small>
 <p><a href="{escape(row['source_page_url'])}">{escape(row['title'])}</a><br>
 {escape(row['creator'])}<br><a href="{escape(row['license_url'])}">{escape(row['license_name'])}</a></p>
