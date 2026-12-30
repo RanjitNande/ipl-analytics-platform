@@ -6,6 +6,7 @@ A manifest records what a run collected and how to verify it. Match a file to it
 | --- | --- |
 | Where did the bytes come from? | [Download manifest](#acquisition-manifest) and [path map](#file-locations) |
 | Which Cricsheet version counts? | [Calendar-year index](#calendar-year-index) and [revision rules](#history-inventory) |
+| Which files may the next stage read? | [Bronze processing](#bronze-processing) |
 | Which records have restrictions? | [Quality report](#quality-report) and [historical manifest](#historical-manifest) |
 | What do the other reports measure? | [Wikidata](#wikidata-reference-inventory), [competitions](#competition-inventory), [players](#player-snapshot) and [venues](#stadium-pilot) |
 
@@ -22,6 +23,25 @@ The owner-only `data/path_map.json` lists each move. It records project-relative
 The 16-digit suffixes distinguish snapshots, including alternative reports. Verify full hashes or complete payloads on read and refuse collisions. The unsuffixed reports are reserved for explicitly pinned digests.
 
 The old and current historical manifests have different hashes because their path fields differ.
+
+## Bronze processing
+
+[Run the offline checks](commands.md#process-bronze-offline) before reading any output. Version 1 writes private metadata under `data/bronze/manifests/processing/`. It leaves the originals in place. A successful run records the following files.
+
+| File or field | Meaning |
+| --- | --- |
+| `ready_<key>.json` | Written last. Lists all batch paths, sizes, row counts and hashes. Includes version, totals, historical levels and input pointers. The full file hash identifies the run and must match the reviewed checksum in [the processor](../src/data_collection/processing.py). |
+| `matches/batch_<key>.jsonl` | Up to 500 matches in provider ID order. Each line is one JSON object. The batch key depends on the validation version, Register metadata and exact rows. Bump the version when validation rules change. |
+| `evidence` | Paths and hashes for [history](#historical-manifest), quality, competitions and Wikidata coverage. Join archive IDs to `originals.receipts` in history for the original source, time, licence and checksum. Keep all memberships. |
+| `registers` | Four CSV paths with their acquisition IDs, hashes, column names and counts. Read as UTF-8 strings. Keep leading zeros and empty values. |
+| `profiles` | Read the player file’s `profiles` map and the stadium file’s `venues` map by Register ID. Keep roles and identity holds. Use the current portrait list and stadium images for links and credits. Preserve placeholders. |
+| `data/quarantine/bronze/issue_<key>.json` | One distinct input failure by source, snapshot, version, expected hash when known and reason. Repeated identical failures share a record. No source bytes move. |
+
+For a future PySpark reader, use string IDs, integer revisions and delivery counts, a Boolean `missing_fields` and string arrays for `archives`, `warnings` and `schema_warnings`. Other batch fields are strings. Read the original match as one JSON document. Preserve nested arrays and source order.
+
+Each row identifies one selected Cricsheet `match_id`, `revision`, `sha256` and project-relative `path`. The index keeps the version details checked by `details_sha256`. The original member is `<match_id>.json`. Count it once even if several archives contain it. Unreviewed revisions block the run.
+
+Keep both warning lists. Parse `holds_json` as the exact record-level restrictions before analysis. Apply the [historical rules](archive/phase3c6_acceptance.md#analytical-eligibility) and the pinned policy even when the lists are empty. A ready file grants no analytical clearance. The historical reference stays outside the match batches.
 
 ## Acquisition manifest
 

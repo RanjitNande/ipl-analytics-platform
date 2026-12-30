@@ -41,6 +41,11 @@ data/
     manifests/wpl_<snapshot_key>.json
     manifests/history_v2_<key>.json
     manifests/global.sqlite
+    manifests/processing/ready_<key>.json
+    manifests/processing/matches/batch_<key>.jsonl
+    profiles/players.json
+    manifests/players/portraits_current.json
+    manifests/stadiums/stadiums.json
     wikidata/<subject>_<qid>.json
     matches/international/<format>/<gender>/<year>/
     matches/domestic/<format>/<event>/<gender>/<year>/
@@ -52,6 +57,7 @@ data/
   reports/{quality,coverage,competitions}.json
   reports/wikidata/coverage.json
   reports/historical_manifest_<key>.json
+  quarantine/bronze/issue_<key>.json  (on failure)
   path_map.json
 ```
 
@@ -107,7 +113,7 @@ flowchart LR
 
 | Step | Action | Before continuing |
 | --- | --- | --- |
-| Preserve | Use verified match files, Register snapshots and manifests. Phase 4 formalises work beyond the pilot. | Check the source revision and run ID. |
+| Preserve | [Process Bronze offline](commands.md#process-bronze-offline). Check matches, Register files, profiles and image evidence in place. | Verify the [processing manifest](manifests.md#bronze-processing) and use its full checksum as the run ID. |
 | Validate | Local PySpark reads small batches. Check the JSON version, resolve IDs with the matching Register and keep delivery order. | Keep invalid material or a source pointer and reason in `data/quarantine/`. Withhold a match if scoring data is invalid. |
 | Store | Write typed rows to local Delta tables in `data/silver/`. Use one writer per table. Delta records changes to Parquet files so readers can select a committed version. | Store the input revision and run ID. Check the [keys and rules](data_dictionary.md). |
 | Summarise | Spark SQL groups by player, team, competition, format, season and gender. Write only required summaries to `data/gold/`. Compact CSVs with a schema and manifest per pilot run let Spark exit before loading. | Reconcile keys, counts and sums with Silver. Copy deliveries into MySQL only if a measured query requires it. |

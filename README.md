@@ -10,7 +10,7 @@ The [local snapshot](docs/project_progress.md) includes 23,661 Cricsheet matches
 - Review [29 licensed player portraits](docs/photo_review.md) and 133 stadium photos across 90 venues.
 - See [coverage gaps](docs/global_coverage.md) before comparing players or competitions.
 
-The [Phase 3 audit](docs/project_progress.md#phase-3f-final-collection-audit) passed with limits. Phase 4 needs separate approval. The SQL reports, live feeds, dashboards, predictions and squad recommendations are planned.
+The [Phase 3 audit](docs/project_progress.md#phase-3f-final-collection-audit) passed with limits. [Bronze processing](docs/commands.md#process-bronze-offline) checks the files and prepares a list of inputs for the next phase. Silver processing needs separate approval. The SQL reports, live feeds, dashboards, predictions and squad recommendations are planned.
 
 ## Run the checks
 

@@ -68,6 +68,10 @@ Group by start year, season, competition edition, gender, format, official statu
 - Keep supplied DLS methods, revised targets and rain reductions. Avoid inferring the winner from raw totals. Exclude Super Overs from ordinary season totals by default and publish the policy. A Test can have more than one innings per team.
 - Reconcile input, accepted, duplicate, superseded and quarantined counts at the same grain. Treat gaps in optional fields as explicit unknowns. Quarantine malformed keys, conflicting revisions, invalid sequences or irreconcilable figures. If no independent score is available, record that check as unverified. See [recovery](architecture.md).
 
+## Bronze inputs
+
+The [processing manifest](manifests.md#bronze-processing) selects one verified version per Cricsheet match ID. Join its archive IDs to the historical receipts to recover every source. Preserve all Register keys as text. A profile row may still lack a verified identity link or photograph.
+
 ## Planned warehouse and metrics
 
 The following tables and calculations describe future releases. Apply the [historical restrictions](archive/phase3c6_acceptance.md#analytical-eligibility) first.

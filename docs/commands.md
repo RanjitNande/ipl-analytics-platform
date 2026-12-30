@@ -32,6 +32,21 @@ Run these checks in order with the private snapshot. Stop on the first error. Th
 
 The last command compares the verified releases. It checks participant roles, venue counts, missing photos, duplicate files and credits. It hashes the previews in Commons page order. If the checksum changes, inspect the source files and decoder before trusting any new output. Keep the earlier evidence intact.
 
+## Process Bronze offline
+
+Use the private snapshot after the [collection checks](#final-collection-audit). Run the [processor](../scripts/process_bronze.py) from the project root. The first command builds or resumes the run. The second checks it without writing.
+
+```bash
+.conda/cricintel/bin/python -I scripts/process_bronze.py
+.conda/cricintel/bin/python -I scripts/process_bronze.py --verify
+```
+
+Both commands must succeed and return the same path and full SHA-256. This checksum identifies one complete [input list](manifests.md#bronze-processing). Never select files by modification time or load all batches in the folder.
+
+- **Interrupted run.** Check free space and memory. Repeat the first command. It checks every file again and reuses complete batches.
+- **Invalid input.** A build stops at the first failure. Inspect the private issue record in `data/quarantine/bronze/` if present. Leave the source and earlier runs intact. Follow [Bronze recovery](acquisition.md#recover-bronze-files) or restore verified evidence for the exact snapshot. Recheck the affected source before retrying.
+- **Missing or conflicting output.** Rebuild a missing manifest from verified inputs. Preserve conflicting files for review. Never overwrite them or trust an earlier success after a failure. Changed source releases and competing revisions need a separate review.
+
 ## Plan historical acquisition offline
 
 The [planner](../scripts/plan_acquisition.py) prints one JSON object per selected source. Omit the filters to list the entire [catalogue](../configs/sources.json). It has no download mode and creates no acquisition files.

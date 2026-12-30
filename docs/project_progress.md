@@ -1,5 +1,27 @@
 # Project progress
 
+## Phase 4 Bronze processing
+
+The [offline processor](commands.md#process-bronze-offline) prepared 48 batches for the approved snapshot. The 24,138 memberships represent 23,661 match versions and 477 overlaps. All 11,904,372 delivery records stayed in their original files. The 1988 reference remains separate.
+
+Verified all four Register files, 14,137 roster players, 60 other participants and 598 venues. Checked 29 portraits, 133 stadium views and 29 player previews. No image files entered Silver or Gold.
+
+Compared every batch row with the historical manifest. All 4,955 warning records, 2,852 missing-field flags and [analytical restrictions](#phase-3f-final-collection-audit) matched. No inputs needed quarantine. The [manifest](manifests.md#bronze-processing) pins this release. Changed inputs require review. Phase 5 needs separate approval.
+
+### Verification results
+
+The [collection checks](commands.md#final-collection-audit) passed. All 25,091 pre-existing data files kept the same paths, file identities, sizes, modification times, permissions and SHA-256 checksums. The 49 new private manifest files used 17,449,513 bytes. No raw data was copied. The release checksum was `f5a93f24e544116671279c9687100614fad9e4625f6192bd3ace9d572a18866d`.
+
+| Offline run | Seconds | CPU | Peak memory |
+| --- | ---: | ---: | ---: |
+| Full schema check | 122.63 | 90% | 172,136 KiB |
+| Repeat | 48.34 | 84% | 172,216 KiB |
+| Read-only verification | 49.82 | 83% | 171,876 KiB |
+
+All three returned the same checksum. The last two left every manifest unchanged. The checkout used 4.74 GiB of 55 GiB. Free disk was 88.51 GiB. Available memory stayed above 3.02 GiB in one-second samples. Additional cost was ₹0.
+
+All 34 package archives and installed builds passed verification. The [full suite](commands.md#test-the-environment) passed 538 tests in 13.26 seconds with both HTTPS checks enabled. The 23 new tests include recovery, corrupt files, competing revisions, identity restrictions and resource checks.
+
 ## Player preview migration
 
 Moved 29 JPEG thumbnails (174,284 bytes) to `data/previews/players/`. Every filename, file identity and SHA-256 checksum matched. The 162 approved Bronze photos stayed in place. The stadium preview folder is empty. Removed 18 empty legacy folders and the unused Silver image path after verification.
@@ -10,7 +32,7 @@ A synthetic test hit the disk reserve on the temporary filesystem. The fixture n
 
 ## Phase 3F final collection audit
 
-**Conditional pass · 30 December 2026.** The verified local snapshot is ready for Phase 4 Bronze preservation once approved. Keep the original files private and carry every restriction forward. No Phase 4 work or publication has started.
+**Conditional pass · 30 December 2026.** The local snapshot passed the collection checks. Keep the original files private and carry every restriction forward.
 
 - **History.** All 28 archives (26 calendar years plus WPL and The Hundred) and four Register files matched their receipts. The 24,138 archive memberships include 477 identical overlaps. The 23,661 distinct matches contain 11,904,372 deliveries with unique IDs. The 1988 final adds one reference only. Exclude it from score and delivery totals.
 - **Players.** Of 14,137 roster IDs, 7,320 link to profiles, 220 await identity review and 6,597 lack a link. Keep 60 other participants and 1,493 officials without playing roles separate. The 29 portraits cover 0.205% of the roster. Use placeholders for 14,108 players.
@@ -62,7 +84,7 @@ These steps belong to Phase 3. An earlier pilot’s counts describe its own inpu
 | 3D and 3D.1 | [Profiles](archive/phase3d_acceptance.md), [portrait expansion](archive/phase3d1_acceptance.md) and [final review](photo_review.md) | Conditional pass. Coverage remains partial. |
 | 3E | [Stadium profiles and photos](archive/phase3e_acceptance.md) | Conditional pass. All 12 approved samples preserved. |
 | 3D.2 | [Four more jersey portraits](photo_review.md) | 29 licensed portraits. Earlier snapshots preserved. |
-| 3F | [Final collection audit](#phase-3f-final-collection-audit) | Conditional pass. Phase 4 needs approval. |
+| 3F | [Final collection audit](#phase-3f-final-collection-audit) | Conditional pass. Keep scoring and identity holds. |
 
 ## Before expanding coverage
 
@@ -76,14 +98,14 @@ Keep results with warnings separate from unrestricted results. A photo cannot re
 
 ## Development roadmap
 
-Phases 1 and 2 are complete. Phase 3 passed with limits. Phases 4–15 describe planned work. Each phase requires approval and evidence before the next one can start.
+Phases 1 and 2 are complete. Phase 3 passed with limits. Phase 4 preserved those limits. Phases 5–15 are planned. Each phase requires approval and evidence before the next one can start.
 
 | Phase | Objective | Exit evidence |
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
 | 3 · Conditional pass | Acquire licensed historical data | [Final audit](#phase-3f-final-collection-audit) verified history, provenance, identities and photographs. Keep all analytical restrictions and placeholders. |
-| 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
+| 4 · Complete | Preserve Bronze inputs | [Verified batches](#phase-4-bronze-processing), provenance, image manifests, repeat runs, interrupted jobs, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
 | 7 | Stream real records | Isolated replay topic, KRaft and Structured Streaming restart, correction, duplicate and latency tests. Authorized feeds only if available |

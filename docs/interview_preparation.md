@@ -4,6 +4,10 @@ Start with the decision a recruiter needs to make. Show the [verified results](p
 
 ## What I can show today
 
+### How do you restart a Bronze job?
+
+I [run the same command](commands.md#process-bronze-offline). It checks the original bytes again and reuses verified batches. Each match keeps all its source links. Only a successful run returns a complete input list. I tested an interruption and confirmed that the first completed batch survived.
+
 ### How did you measure stadium coverage?
 
 I counted each ground once. Among the 550 match venues, 85 have photos (15.45%). I also checked the full Register, including 48 grounds with no match in this snapshot. [The release](archive/phase3e_acceptance.md) has 133 photos for 90 of 598 venues. Several images depict the same site.
