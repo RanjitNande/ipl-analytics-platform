@@ -1,20 +1,30 @@
-# Business requirements
+# What the project must deliver
 
-**Owner:** Ranjit Nande · **Budget:** ₹0 incremental · **Review:** 20 December 2026
+Ranjit Nande defined these goals on 20 December 2026. The budget is ₹0. These are acceptance criteria. [Progress](project_progress.md) shows which checks have passed.
 
 ## Who makes which decision?
 
-A scout needs a shortlist of comparable players. A recruitment lead needs to understand the performance, price and role trade-offs within a fixed budget. A match analyst needs to explain how context changed a result. Each should see the sample size, source coverage and date of the evidence.
+- Scouts need a shortlist of players with comparable opportunities.
+- Recruiters need to compare price, performance and squad roles under a fixed budget.
+- Match analysts need to explain how the conditions affected a result.
 
-The first question is practical. **Which batters scored most for each team and season in one covered competition, and which matches contributed those runs?** The first deliverable is a reproducible SQL report, with the player's stable ID, display name, format, competition, season, gender, team, matches played, innings batted and runs. A user must be able to check a figure against an innings and its deliveries. A total alone is insufficient evidence for a recruitment decision.
+Show each reader the source, dates, sample size and gaps.
+
+### First planned report
+
+Which batters scored the most runs for each team and season? Start with one competition. Return player ID, name, format, competition, season, gender, team, matches played, innings batted and runs.
+
+Make every SQL total traceable to its innings and deliveries. Include context before drawing any recruitment conclusion.
 
 ## Global objectives
 
-Maximise authorised worldwide historical coverage from the earliest evidenced games to the present. Report separate [levels of evidence](data_dictionary.md#historical-evidence) and [measured gaps](global_coverage.md#historical-gaps). Require additional acquisition and cross-source review before individual enrichment. An accepted reference can improve historical visibility without qualifying for player comparisons.
+Measure [coverage](global_coverage.md) for each season, format and category. Include dates, uncertainty and the [level of evidence](data_dictionary.md#historical-evidence).
 
-Consolidate fragmented historical evidence into a global scouting and squad optimisation platform. Cover all authorised seasons of men's and women's international, associate, domestic and franchise cricket. Support opponents, venues, home and away, career progression, playing styles, pressure, fielding, availability and recruitment where evidence permits. Preserve each original field. Distinguish source observations, calculated metrics, predictions and hypothetical decisions.
+Compare men’s and women’s international, associate, domestic and franchise cricket separately. Combining leagues or conditions requires a validated adjustment.
 
-Use the [competition matrix](global_coverage.md) to prioritise gaps and the [field matrix](microdata_availability.md) to explain what each source supports. The WPL pilot validates a reusable process. Report observed counts, date ranges and uncertainty separately for each season, format and category. Do not pool leagues or playing conditions into a single ranking without a validated adjustment.
+Support comparisons by opponent, venue, home or away, career stage, style, pressure, fielding and availability where the [fields](microdata_availability.md) allow. Distinguish observations, calculations, predictions and hypothetical choices.
+
+Preserve original values. A reference alone cannot support a player comparison.
 
 ## Acceptance criteria by capability
 
@@ -34,9 +44,15 @@ Use the [competition matrix](global_coverage.md) to prioritise gaps and the [fie
 
 ## Photograph coverage
 
-Measure [expanded coverage](phase3d1_acceptance.md) by distinct roster ID. Count file outcomes and temporary search failures separately. The [approved player standard](phase3d_acceptance.md) requires individual professional portraits, cricket jerseys, clear faces and upper bodies, source renditions of at least 600 × 800 pixels and a 3:4 display. Reject action, casual, group and blurred photos. Prefer clean studio or media-day backgrounds. Quality, verified identity and reuse rights take priority over coverage.
+Measure [expanded coverage](archive/phase3d1_acceptance.md) by distinct roster ID. Count file outcomes and temporary search failures separately.
 
-For each release report players and venues separately. Count distinct stable IDs in the accepted records, including entities never searched. Exclude officials who did not play. Count an entity once if it has at least one verified, authorised and displayable photo with the required credit. Multiple views and thumbnails never increase the entity count. Report unresolved identities separately.
+The [approved player standard](archive/phase3d_acceptance.md) requires individual professional portraits, cricket jerseys, clear faces and upper bodies, source renditions of at least 600 × 800 pixels and a 3:4 display.
+
+Reject action, casual, group and blurred photos. Prefer clean studio or media-day backgrounds. Quality, verified identity and reuse rights take priority over coverage.
+
+For each release report players and venues separately. Count distinct stable IDs in the accepted records, including entities never searched. Exclude officials who did not play.
+
+Count an entity once if it has at least one verified, authorised and displayable photo with the required credit. Multiple views and thumbnails never increase the entity count. Report unresolved identities separately.
 
 - **Without a photo** = total unique entities minus covered entities. **Coverage percentage** = 100 × covered / total. Report unavailable for an empty denominator. Break out gaps by competition, category and era where known.
 - Report distinct restricted source files, failed downloads after retries and duplicate files detected per run. Measure total image storage in bytes across retained files and thumbnails, counting each physical file once. Never count placeholders as photos.
@@ -46,12 +62,12 @@ For each release report players and venues separately. Count distinct stable IDs
 
 - **Interview acceptance.** Demonstrate the full historical workflow and clearly labelled replay on native Ubuntu with external connectivity off after local preparation. Test unified navigation, protected routes, offline assets, restart and resource limits. Genuine live data and external updates may require internet access. Windows, CSV handoff and cloud hosting are outside the acceptance criteria. Local deployment suffices.
 
-- **Phase 3A.** Demonstrate offline planning, controlled HTTPS transfer, safe ZIP handling, verifiable provenance, repeatability and recovery using synthetic tests. Real downloads and coverage claims require a separately approved [Phase 3B pilot](phase3_readiness.md).
-- **Readable evidence.** In [Bronze](../README.md#browse-bronze-offline), open each pilot match directly in a file manager by teams, date and provider ID and each Register by a plain name. Verify original bytes and locate the matching source, rights and revision without another download.
-- **Historical coverage.** Reconcile [calendar-year history](phase3c2_acceptance.md) by provider match and version across every archive membership. Require verified evidence before crediting a player in a disputed roster. Separate unsupported, conflicting and warning records. Never count a directory listing as the current match population.
-- **First release path, phases 3–6.** Use the [verified WPL acquisition](phase3b_acceptance.md), immutable raw files, validated matches and deliveries, then player and team totals in MySQL. Expand to men's and women's international, domestic and franchise cricket by source availability. Measure Tests, ODI, T20, other formats and coverage gaps separately. T10 coverage is unverified.
+- **Phase 3A.** Demonstrate offline planning, controlled HTTPS transfer, safe ZIP handling, verifiable provenance, repeatability and recovery using synthetic tests. The [Phase 3B pilot](archive/phase3b_acceptance.md) was the first approved download.
+- **Readable evidence.** In [Bronze](commands.md#browse-bronze-offline), open each pilot match directly in a file manager by teams, date and provider ID and each Register by a plain name. Verify original bytes and locate the matching source, rights and revision without another download.
+- **Historical coverage.** Reconcile [calendar-year history](archive/phase3c2_acceptance.md) by provider match and version across every archive membership. Require verified evidence before crediting a player in a disputed roster. Separate unsupported, conflicting and warning records. Never count a directory listing as the current match population.
+- **First release path, phases 3–6.** Use the [verified WPL acquisition](archive/phase3b_acceptance.md), immutable raw files, validated matches and deliveries, then player and team totals in MySQL. Expand to men's and women's international, domestic and franchise cricket by source availability. Measure Tests, ODI, T20, other formats and coverage gaps separately. T10 coverage is unverified.
 - **Analysis and application.** Plan Global Cricket Overview, Player Intelligence, Team Intelligence, Global Talent Scouting, Venue Intelligence and Player Matchup Analysis. Offer format, competition, season, country, team, player, venue, gender and date filters where supported. Unknown values remain visible. Provide responsive layouts and empty states.
-- **Data-dependent modules.** Live Match Center requires replay or authorized events. Auction Intelligence and Squad Optimizer require licensed player prices, rule versions and eligibility. ML Intelligence Lab requires genuine evaluation. Data Operations Center requires measured pipeline events.
+- **Data-dependent modules.** Live Match Center requires replay or authorised events. Auction Intelligence and Squad Optimizer require licensed player prices, rule versions and eligibility. ML Intelligence Lab requires genuine evaluation. Data Operations Center requires measured pipeline events.
 - **Limits.** Rankings, transfers, weather, profiles and photos require individual source review. An auction price is an observed transaction, distinct from a salary, retention fee, reserve price or estimate. Missing or unsold players have no known sale price. Do not claim financial savings, full global coverage or uninterrupted live service.
 
 ## Analytical plan
@@ -67,13 +83,31 @@ For each release report players and venues separately. Count distinct stable IDs
 | Emerging talent | Transparent statistical ranking with sample-size controls | Simple rate ranking under the same eligibility criteria and subsequent performance |
 | Budget allocation | OR-Tools CP-SAT with integer costs and a documented contribution objective | Compare with a greedy feasible squad under identical constraints and report solver status |
 
-For each model, version its business question, target, eligibility, sources, missingness policy, features and fitted preprocessing. Use recent form, experience, opposition and venue only as known at the cutoff. Check overlap by player, match and season, including held-out player tests for claims about newcomers. Explain influential features, uncertainty, selection bias and excluded cases. Keep an entire match in one chronological split. Fit preprocessing on training data only. Use later validation dates for choices and reserve the last period for a single evaluation. Historical in-play states must exclude final outcomes, later target revisions and post-match statistics. Save seeds, input versions, feature definitions and model artifacts locally.
+### How to evaluate models
 
-Emerging talent uses an explainable statistical ranking. Publish the minimum observations, weights, comparison group, recent trend, consistency, role effectiveness, competition level and verified age if used. For CP-SAT, set dated bounds on batters, bowlers, all-rounders, keepers and squad size. Check team balance, availability, retained players and overseas status against that edition's rules. Recalculate feasible cost with integer minor units. When sale data is insufficient, offer role-matched comparisons and leave prices and real budget recommendations unavailable.
+Record the question, target, eligibility, source versions and how missing values were handled. Save the features and the transformations fitted to the training set. Use recent form, experience, opposition and venue only as known at the cutoff.
+
+Check overlap by player, match and season, including held-out player tests for claims about newcomers. Explain influential features, uncertainty, selection bias and excluded cases. Keep an entire match in one chronological split.
+
+Fit preprocessing on training data only. Use later validation dates for choices and reserve the last period for a single evaluation. Historical in-play states must exclude final outcomes, later target revisions and post-match statistics.
+
+Save seeds, input versions, feature definitions and model artifacts locally.
+
+### How to compare squads
+
+Explain how each emerging player ranks. Publish the minimum observations, weights, comparison group, recent trend, consistency, role effectiveness, competition level and verified age if used.
+
+For CP-SAT, set dated bounds on batters, bowlers, all-rounders, keepers and squad size. Check team balance, availability, retained players and overseas status against that edition's rules. Recalculate feasible cost with integer minor units.
+
+When sale data is insufficient, offer role-matched comparisons and leave prices and real budget recommendations unavailable.
 
 ## How success will be measured
 
-Report these per source, competition, format and time window where possible. No production values have been measured.
+MAE measures the average size of an error. RMSE gives larger errors more weight. R² measures how much variation a model explains. Calibration checks how often events happen at each predicted probability. The Brier score measures squared probability errors.
+
+Log loss penalises confident mistakes. ROC-AUC measures how well a model ranks the two classes. A silhouette score compares similarity within a group with similarity to nearby groups.
+
+Report results by source, competition, format and time window when possible. No production values have been measured.
 
 | Measure | Definition |
 | --- | --- |

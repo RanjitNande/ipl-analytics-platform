@@ -1,24 +1,36 @@
-# Proposed Phase 3C.2 acquisition plan
+# 3C.2 · Archive choices and estimates
 
-**Planning only, 26 December 2026.** Contains catalogue information from [Cricsheet](https://cricsheet.org/downloads/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Retain the source link, licence, README and attribution for each archive. CricIntel calculated the estimates. See the [Phase 3C.1 evidence](phase3c1_acceptance.md) for actual downloads.
+[Audit archive](README.md) · [Current status](../project_progress.md)
+
+**Planning only, 26 December 2026.** Contains catalogue information from [Cricsheet](https://cricsheet.org/downloads/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/).
+
+Retain the source link, licence, README and attribution for each archive. CricIntel calculated the estimates. See the [Phase 3C.1 evidence](phase3c1_acceptance.md) for actual downloads.
 
 ## Batch order and limits
 
 1. Recheck rights, listing dates, direct URLs, sizes, archive layout, schema and available resources. Verify the existing WPL, Hundred, 2001 and 2003 records first. Reuse unchanged inputs. No refresh is implied. The [coverage periods](https://cricsheet.org/coverage/) and [missing list](https://cricsheet.org/missing/) are partial. The 23,661 released matches (4,816 women, 18,845 men) exclude 388 withheld matches. Respect withholding. Do not infer universal coverage or try alternative routes to those records.
 2. After approval, process 2002, then 2004–2026 in ascending order. One calendar-year ZIP per batch, one worker, checkpoint after each verified batch. Review the oldest seasons first. Inspect the first instance of each new format and competition before expanding its validation. Keep original seasons across year boundaries. Track associate and national status only with dated evidence.
 3. The 26 listed years sum to 23,661. Equality does not prove disjoint membership. Expect overlaps with all four pilots, especially WPL in 2023–26 and The Hundred in 2021–26. Never add format, club, event or team views to year totals. Use alternate archives only for individually reviewed coverage gaps or bounded repairs. The combined all-match archive remains blocked.
-4. Compare every listed count with the actual ZIP membership. Reconcile provider plus match ID, all archive references, revision and SHA-256 using the [history rules](data_dictionary.md#history-inventory). Retain raw versions. Exclude unresolved conflicts. Report accepted, warning, unsupported, invalid and quarantined counts, overlaps, unique IDs and changes by competition, source season, gender and format. Reconcile delivery totals separately from official innings scores. Investigate withdrawals and delayed additions with overlapping recent-added windows and periodic yearly comparisons.
+4. Compare every listed count with the actual ZIP membership. Reconcile provider plus match ID, all archive references, revision and SHA-256 using the [history rules](../manifests.md#history-inventory). Retain raw versions. Exclude unresolved conflicts. Report accepted, warning, unsupported, invalid and quarantined counts, overlaps, unique IDs and changes by competition, source season, gender and format. Reconcile delivery totals separately from official innings scores. Investigate withdrawals and delayed additions with overlapping recent-added windows and periodic yearly comparisons.
 5. Revalidate cached bytes against manifests and ZIP checks. Recover completed files by digest. Restart interrupted transfers from zero, isolate suspect files, rebuild missing members from the original ZIP, then verify before advancing. Before the larger run, use a bounded on-disk index or partition the current in-memory reconciliation and test restart across batches. Store one readable extraction per distinct member version and retain a membership link for every observation.
 
 ## Storage forecast
 
-The ratios of the three new archives vary. Their weighted measured expansion was 23.90×. The plan uses 24× compressed bytes for rough comparisons only. The 24 remaining years total 150,329,642 compressed bytes. Budget about 3.36 GiB expanded plus 143.37 MiB compressed, approximately 3.50 GiB together before deduplication, filesystems, inventory, quarantine and versions. The largest year estimate is 354.04 MiB. These estimates are neither admission checks nor guaranteed maxima.
+The ratios of the three new archives vary. Their weighted measured expansion was 23.90×. The plan uses 24× compressed bytes for rough comparisons only. The 24 remaining years total 150,329,642 compressed bytes.
 
-Measure actual output while enforcing the 2 GiB ZIP limit, member and ratio caps. Account for existing storage, directory blocks, archives, manifests, prior releases, temporary files, retained failures and recovery space within 55 GiB. Reserve 20 GiB free disk and 2 GiB available RAM beyond the worker. Stop on any insufficient allowance. Split only through approved, verified smaller archives. Do not increase limits.
+Budget about 3.36 GiB expanded plus 143.37 MiB compressed, approximately 3.50 GiB together before deduplication, filesystems, inventory, quarantine and versions. The largest year estimate is 354.04 MiB.
+
+These estimates are neither admission checks nor guaranteed maxima.
+
+Measure actual output while enforcing the 2 GiB ZIP limit, member and ratio caps. Account for existing storage, directory blocks, archives, manifests, prior releases, temporary files, retained failures and recovery space within 55 GiB.
+
+Reserve 20 GiB free disk and 2 GiB available RAM beyond the worker. Stop on any insufficient allowance. Split only through approved, verified smaller archives. Do not increase limits.
 
 ## Verified archive menu
 
-The links below are the exact official JSON endpoints observed in the HTML listing. Source IDs are the linked keys. All HEAD responses returned 200 and ZIP MIME type. Times are UTC on 26 December 2026. Counts and sizes may change. Only the three approved additions were fetched in Phase 3C.1. These tables confer no execution permission.
+The links below are the exact official JSON endpoints observed in the HTML listing. Source IDs are the linked keys. All HEAD responses returned 200 and ZIP MIME type. Times are UTC on 26 December 2026. Counts and sizes may change.
+
+Only the three approved additions were fetched in Phase 3C.1. These tables confer no execution permission.
 
 ### Calendar years
 

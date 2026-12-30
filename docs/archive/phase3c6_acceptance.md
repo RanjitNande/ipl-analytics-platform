@@ -1,22 +1,38 @@
-# Phase 3C.6 · Historical reconciliation
+# 3C.6 · Historical reconciliation
 
-**28 December 2026 · CONDITIONAL PASS locally.** The reviewed snapshot reconciles. Worldwide history remains incomplete and individual credits remain restricted. No acquisition, permission requests, photographs, infrastructure changes or GitHub publication. Additional cost ₹0.
+[Audit archive](README.md) · [Current status](../project_progress.md)
+
+**28 December 2026 · CONDITIONAL PASS locally.** The reviewed snapshot reconciles. Worldwide history remains incomplete and individual credits remain restricted.
+
+No acquisition, permission requests, photographs, infrastructure changes or GitHub publication. Additional cost ₹0.
 
 Started on clean `main` at `e6be0cfad6ed89ed298eef608b13570c29cc3ec1`, preserving `dbcef03` and `e6be0cf`. Confirmed `origin/main` and GitHub at `41c178b8f3d6d91a393418de30b155feb108eeca`, two ahead and zero behind before this work.
 
 ## Accepted snapshot
 
-[Build and verify offline](../README.md#reconcile-history-offline). Use `data/reports/historical_manifest_f3627ae7cba99bda.json` after the [folder move](../README.md#move-an-older-checkout). Its SHA-256 is `f3627ae7cba99bda93bb56eb69d65a9f2ae4741f04a97110f44a15f8866b7872`. The original `historical_manifest_bb000e929efa9e68.json` remains evidence for the pre-move layout (SHA-256 `bb000e929efa9e6832d1305a804d6818cb1fa251a356ae7a92899f33043fad04`). Exactly 873 path values changed. All other fields agree. The [manifest](data_dictionary.md#historical-manifest) contains the backlog, role inventories and holds. Its inputs are the pinned [quality report](phase3c3_acceptance.md), [Wikidata evidence](phase3c5a_acceptance.md) and [competition inventory](phase3c5d_acceptance.md). On interruption rerun offline. Preserve mismatches for review. Never select a report by timestamp.
+[Build and verify offline](../commands.md#reconcile-history-offline). Use `data/reports/historical_manifest_f3627ae7cba99bda.json` after the [folder move](../commands.md#move-an-older-checkout).
+
+Its SHA-256 is `f3627ae7cba99bda93bb56eb69d65a9f2ae4741f04a97110f44a15f8866b7872`. The original `historical_manifest_bb000e929efa9e68.json` remains evidence for the pre-move layout (SHA-256 `bb000e929efa9e6832d1305a804d6818cb1fa251a356ae7a92899f33043fad04`).
+
+Exactly 873 path values changed. All other fields agree. The [manifest](../manifests.md#historical-manifest) contains the backlog, role inventories and holds.
+
+Its inputs are the pinned [quality report](phase3c3_acceptance.md), [Wikidata evidence](phase3c5a_acceptance.md) and [competition inventory](phase3c5d_acceptance.md). On interruption rerun offline. Preserve mismatches for review.
+
+Never select a report by timestamp.
 
 - **23,662 verified match identities.** L1 covers 23,661 matches. L2 and L3 add zero independent scorecards or summaries. L4 adds only the 18 December 1988 women's World Cup final, Q96365120, earlier than any L1 date. Exclude all ten Wikidata items from statistics. Keep the 1987, 1992 and 1996 men's final candidates unresolved. Six context records include the Q10761906 request that returned Q192202 under an identity hold.
 - **23,665 physical Cricsheet datasets.** The match files plus four Register CSVs trace to 32 inputs. The 26 year archives plus WPL and Hundred contain 24,138 match memberships. Exactly one annual membership per ID, 477 identical overlaps, no competing revisions. Preserve both observations. The 140 same-day comparison keys with two IDs each remain distinct.
 - **52,328 innings, 1,953,501 overs or sets, 11,904,372 deliveries.** Each generated key agreed with its unique provider ID, revision and three source array positions. No duplicate keys. The same physical match appeared exactly once in each grouping view.
 
-Contains data from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Credit Wikidata contributors for CC0 structured facts and ICC for [schedule comparisons](phase3c5d_acceptance.md#denominator-evidence). Preserve source notices and attribution on reuse.
+Contains data from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Credit Wikidata contributors for CC0 structured facts and ICC for [schedule comparisons](../phase3c5d_acceptance.md#denominator-evidence).
+
+Preserve source notices and attribution on reuse.
 
 ## Competition and backlog
 
-Replayed the exact provider labels, reviewed aliases, period rules and [series ID links](phase3c5d_acceptance.md#denominator-evidence). Of 2,598 original event partitions, 1,724 are two-side leads. These can include tournament fragments. The 45 unlisted buckets split into 89 singleton placeholders. The 1,204 family keys include 1,113 with observed labels, two youth families without linked matches and those 89 placeholders.
+Replayed the exact provider labels, reviewed aliases, period rules and [series ID links](../phase3c5d_acceptance.md#denominator-evidence). Of 2,598 original event partitions, 1,724 are two-side leads. These can include tournament fragments.
+
+The 45 unlisted buckets split into 89 singleton placeholders. The 1,204 family keys include 1,113 with observed labels, two youth families without linked matches and those 89 placeholders.
 
 | Exclusive edition or series status | Entries | L1 matches |
 | --- | ---: | ---: |
@@ -28,9 +44,15 @@ Replayed the exact provider labels, reviewed aliases, period rules and [series I
 | L4 only | 1 | 0 |
 | Total | 2,313 | 23,661 |
 
-Recounted every [World Cup edition](global_coverage.md#world-cups-and-icc-events) from the L1 links. Men's and women's ODI totals are 265 and 102 across 13 editions each. T20 totals are 334 and 189 across ten each. All 18 youth editions lack linked L1. Seven men's 1975–99 programmes total 202 entries without L1. These schedules cannot establish played counts. The 2022 women's benchmark is 31/31 and the 2023 men's benchmark is 39/48 (81.25%). They compare counts and positions, without independent identification of each missing game. All L1 records show play. The 502 no-results do not establish abandonment, and warm-up coverage and cancellations remain unknown.
+Recounted every [World Cup edition](../global_coverage.md#world-cups-and-icc-events) from the L1 links. Men's and women's ODI totals are 265 and 102 across 13 editions each. T20 totals are 334 and 189 across ten each. All 18 youth editions lack linked L1.
 
-**2,302 open scopes** equal 2,297 without comparable denominators plus five partial comparisons. Eleven other counts match their benchmarks. Next checks cover 2,199 schedules, 92 identity reviews, six programme reconciliations and five fixture checks. The last five contain **17 leads** keyed by scope, unit and ordinal.
+Seven men's 1975–99 programmes total 202 entries without L1. These schedules cannot establish played counts. The 2022 women's benchmark is 31/31 and the 2023 men's benchmark is 39/48 (81.25%).
+
+They compare counts and positions, without independent identification of each missing game. All L1 records show play. The 502 no-results do not establish abandonment, and warm-up coverage and cancellations remain unknown.
+
+**2,302 open scopes** equal 2,297 without comparable denominators plus five partial comparisons. Eleven other counts match their benchmarks. Next checks cover 2,199 schedules, 92 identity reviews, six programme reconciliations and five fixture checks.
+
+The last five contain **17 leads** keyed by scope, unit and ordinal.
 
 | Scope | Absent positions |
 | --- | --- |
@@ -38,19 +60,33 @@ Recounted every [World Cup edition](global_coverage.md#world-cups-and-icc-events
 | Ashes Tests 2002–03 and 2005 | 1, 2, 3 and separately 3 |
 | Border-Gavaskar Tests 2003–04 and 2004–05 | 2, 3 and separately 1, 3 |
 
-Independently recovered 273 of the first 2,000 men's Test numbers and 84 of the first 999 women's ODI numbers. The gaps of 1,727 and 915 are separate number comparisons. Retain the [prior observations](global_coverage.md#historical-gaps) of 2,934 omission entries, 2,932 comparison keys and 388 withheld matches. These are documented counts carried forward without a fresh enumeration. Domestic, associate, youth and earlier records remain open. The populations can overlap. No summed missing-match estimate.
+Independently recovered 273 of the first 2,000 men's Test numbers and 84 of the first 999 women's ODI numbers. The gaps of 1,727 and 915 are separate number comparisons.
 
-Resume only with permission and approved evidence. Look up the scope key in the pinned inventory, compare candidate IDs, dates, sides, stage and format, then check existing links and revisions before accepting any new identity. Preserve the previous decision and recalculate affected scopes. Keep all 13 [permission holds](historical_sources.md) and the combined archive block.
+Retain the [prior observations](../global_coverage.md#historical-gaps) of 2,934 omission entries, 2,932 comparison keys and 388 withheld matches.
+
+These are documented counts carried forward without a fresh enumeration. Domestic, associate, youth and earlier records remain open. The populations can overlap. No summed missing-match estimate.
+
+Resume only with permission and approved evidence. Look up the scope key in the pinned inventory, compare candidate IDs, dates, sides, stage and format, then check existing links and revisions before accepting any new identity.
+
+Preserve the previous decision and recalculate affected scopes. Keep all 13 [permission holds](../historical_sources.md) and the combined archive block.
 
 ## Identity readiness
 
-All 15,690 person IDs resolve to the Register. Of 14,197 participants, 14,137 have an undisputed roster appearance somewhere and 60 appear outside rosters, all with a substitute role. Of 1,579 officials, 86 overlap participants and 1,493 are official only. Across roles, 1,869 people have a named substitute or supersub appearance and 2,416 appear in replacement records. Never infer playing eligibility from a role count.
+All 15,690 person IDs resolve to the Register. Of 14,197 participants, 14,137 have an undisputed roster appearance somewhere and 60 appear outside rosters, all with a substitute role. Of 1,579 officials, 86 overlap participants and 1,493 are official only.
 
-Use stable IDs for later review. Hold the disputed assignments in 1130677 and 1229824 and the 12 unlisted person ID–label pairs across 391 matches. Preserve 211 shared labels. All 550 venue IDs resolve. Keep 11 similar-name groups separate and review the Delhi label for eef26f35 in 116 matches. The [alias discrepancies](phase3c3_acceptance.md#identities) remain unexplained. The saved page lists 8,846 person and 302 venue variations against 7,578 and 299 CSV pairs.
+Across roles, 1,869 people have a named substitute or supersub appearance and 2,416 appear in replacement records. Never infer playing eligibility from a role count.
+
+Use stable IDs for later review. Hold the disputed assignments in 1130677 and 1229824 and the 12 unlisted person ID–label pairs across 391 matches. Preserve 211 shared labels. All 550 venue IDs resolve.
+
+Keep 11 similar-name groups separate and review the Delhi label for eef26f35 in 116 matches. The [alias discrepancies](phase3c3_acceptance.md#identities) remain unexplained.
+
+The saved page lists 8,846 person and 302 venue variations against 7,578 and 299 CSV pairs.
 
 ## Analytical eligibility
 
-Keep original values immutable. Derived facts must retain source coordinates, rule version and hold reasons. Use null for unsupported measures. Apply the full [quality restrictions](phase3c3_acceptance.md) even where the summary below is shorter. The 4,955 matches with warnings and three scoring holds overlap in one match, giving 4,957 affected matches by this measure. Identity and missing-credit reviews can extend beyond it.
+Keep original values immutable. Derived facts must retain source coordinates, rule version and hold reasons. Use null for unsupported measures. Apply the full [quality restrictions](phase3c3_acceptance.md) even where the summary below is shorter.
+
+The 4,955 matches with warnings and three scoring holds overlap in one match, giving 4,957 affected matches by this measure. Identity and missing-credit reviews can extend beyond it.
 
 | Use | Conditions for downstream processing |
 | --- | --- |

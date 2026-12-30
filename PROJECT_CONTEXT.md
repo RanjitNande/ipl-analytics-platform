@@ -1,88 +1,101 @@
-# CricIntel — Real-Time Global Cricket Data Engineering & Business Intelligence Platform
+# CricIntel project brief
 
-**Owner** Ranjit Nande · Individual CDAC Big Data Analytics portfolio · **Additional budget** ₹0
+Ranjit Nande owns this individual CDAC portfolio project, **Real-Time Global Cricket Data Engineering & Business Intelligence Platform**. The additional budget is ₹0.
 
-This is the durable project brief. Read [AGENTS.md](AGENTS.md) for working rules, the [README](README.md) for entry points, [progress](docs/project_progress.md) for the current phase and evidence, and [decisions](docs/decision_log.md) for rationale. A requirement here is a goal. Only measured results in progress and its linked reports establish implementation.
+Use [progress](docs/project_progress.md) for measured results and the [15-phase roadmap](docs/project_progress.md#development-roadmap). Follow [AGENTS.md](AGENTS.md) for approvals, security and documentation. Keep the original VM and backups untouched.
+
+Work on `main` in [the existing repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
 ## The decision we want to improve
 
-Cricket organisations have scattered scorecards, inconsistent player identities and incomplete price histories. A scout needs to compare candidates who faced similar opportunities. A recruiter needs to know which replacements are eligible, available and affordable, what trade-offs they make, and which matches support that judgment.
+Scouts need to compare players who faced similar opportunities. Recruiters need eligible replacements and affordable squads under the rules for a particular season. The first planned SQL report will show runs by batter, team and season.
 
-The flagship deliverable is a scouting and squad selection system backed by global cricket history. Consolidate permitted evidence, standardise people, teams, competitions and venues, calculate comparable metrics, surface overlooked players and alternatives, and test feasible squads under dated rules. The first small result is a reconciled team-season batting report with a path back to each scoring delivery. See [requirements and acceptance criteria](docs/business_requirements.md).
+Each result must trace back to individual deliveries.
 
 ## Evidence and coverage
 
-The target is the maximum authorised worldwide history from the earliest evidenced play to the present. Cricsheet is one provider. Preserve [four evidence levels](docs/data_dictionary.md#historical-evidence), provider identities and field provenance. Keep official, non-official and unknown status separate. Complete [multi-source acquisition and reconciliation](docs/phase3_readiness.md#historical-sequence) before player and stadium enrichment. Keep the [Wikidata pilot](docs/phase3c5a_acceptance.md) within 16 MiB allocated inside the 55 GiB project budget. Defer documentation consolidation until Phase 15.
-
-- Seek every authorised season across men's and women's international, associate, domestic and franchise competitions. Include Tests, ODIs, T20s, The Hundred, shorter formats such as T10 and other formats where documented. Include qualifiers, youth cricket where appropriate, renamed competitions and defunct leagues. Discover additions from catalogues. The [coverage matrix](docs/global_coverage.md) separates desired scope from catalogue evidence. Recompute actual coverage from accepted records.
-- Start with a Women's Premier League (WPL) pilot and a contemporaneous register snapshot. Expand only after validation and separate approval. One acquisition design must handle multiple providers, competitions and revisions. Preserve the deepest permitted microdata, including unknown keys, arrays, ordering, reviews and replacements. The [field matrix](docs/microdata_availability.md) distinguishes observations, calculations, enrichment, gaps and restrictions.
-- Prefer Cricsheet JSON and the Register. Consult the [source review](docs/data_sources.md) before acquiring, retaining, transforming, exporting or publishing anything. Preserve owner, notices, licence, attribution, retrieval time, version and checksum. A public page or external ID grants no automatic reuse rights. Omit unnecessary personal details. Keep unknowns distinct from zeros. Never infer tracking signals from scores.
-- Support a common event contract for authorised live updates and separate historical replay. Include scorecards, match and innings state, deliveries, wickets, targets, corrections and results when supplied. Label mode, source, observation time, freshness and gaps through every layer. Only claim live service with measured latency and explicit rights. Never turn snapshots into invented deliveries.
-
-Future authorised enrichment includes player biographies, nationality, playing styles and team history, ground locations, coordinates, capacity and history, teams, squads, rankings, auctions, contracts, weather, geography and advanced tracking where available. Include authorised team and league visuals. Verify each source and get implementation approval before acquisition.
+- Seek authorised history worldwide from the earliest documented play. Cover men’s and women’s international, associate, domestic and franchise cricket. Include qualifiers, appropriate youth events, renamed and defunct leagues, Tests, ODIs, T20s, The Hundred, T10 and other documented formats. [Coverage](docs/global_coverage.md) depends on accepted records.
+- Start from the Women’s Premier League (WPL) pilot and its Register snapshot. Prefer Cricsheet JSON and the Register. Check other catalogues for gaps. Use one process for multiple providers and revisions. Reconcile sources before enrichment. Keep the historical Wikidata pilot within 16 MiB of the 55 GiB project budget.
+- Preserve [four evidence levels](docs/data_dictionary.md#historical-evidence). Keep official, non-official and unknown classifications separate. Record the source of every field. Retain unknown keys, order, arrays, reviews and replacements. Keep unknown values distinct from zero. Never infer tracking data from scores.
+- Check [rights](docs/data_sources.md) before collecting, storing, transforming, exporting or publishing. Preserve owner, notices, credit, licence, retrieval time, version and checksum. Public access and external IDs confer no reuse rights. Omit unnecessary personal details.
+- Review each proposed source for biographies, nationality, styles, team history, venue location, capacity and history, squads, rankings, auctions, contracts, weather, geography, advanced tracking and team or league visuals. Obtain approval before collection.
 
 ## Worldwide photographs
 
 Keep approved photos in `data/bronze/images/` and player thumbnails in `data/previews/players/`. Reserve `data/previews/stadiums/` for future venue thumbnails. Never store image files in Silver or Gold.
 
-Use only visually checked professional individual player portraits in cricket jerseys, with a clear face and upper body. Require at least 600 × 800 pixels. Prefer authorised media-day photos and clean backgrounds. Frame at 3:4 without stretching. Reject casual clothing, groups, blur and match action. Keep the source file unchanged and use `player_name_id.ext`. Ranjit approved the [twelve examples](docs/phase3d_acceptance.md) as the visual standard. Review every additional file individually. Keep deleted files excluded.
+Seek verified images for all identifiable players and grounds, including retired players and historical venues. Require a stable subject ID, visual review, permission for each file and visible credit. Use neutral placeholders when uncertain.
 
-Seek maximum verified photographic coverage at ₹0 for every player and cricket venue represented in the acquired data. Include international, domestic, franchise and associate cricket worldwide, women and men, active, retired and historical players, and current, renamed and historical grounds. Support multiple authorised photos per subject, including exterior, interior, playing surface and aerial venue views. Track gaps without promising complete coverage.
+Never substitute someone else’s photo. Exclude photos from ranking and selection.
 
-Require stable identity evidence and per-file reuse permission. Show required credits with each use. Use a neutral placeholder when evidence is missing or ambiguous. Never substitute another person's or ground's image. Photographs must have no influence on rankings or selection. Follow the [image design](docs/architecture.md#photograph-enrichment) and [coverage rules](docs/business_requirements.md#photograph-coverage).
+- **Players** need an individual professional portrait in a cricket jersey. Require a clear face and upper body, at least 600 × 800 pixels and a 3:4 view without stretching. Prefer clean media-day backgrounds. Reject groups, blur, casual clothing and match action. Follow the [12 approved examples](docs/archive/phase3d_acceptance.md). Never restore removed photos.
+- **Venues** can have several distinct high-quality views. Look for interiors, exteriors, playing surfaces, aerial shots, panoramas and night views. Check renamed and rebuilt grounds.
+- Keep originals unchanged. Use `player_name_id.ext` for player photos. Follow the [image paths](docs/acquisition.md#photograph-enrichment) and [coverage rules](docs/business_requirements.md#photograph-coverage). Report gaps without promising full coverage.
 
 ## Architecture and tools by purpose
 
-The stack below identifies design choices for their respective phases. Check compatibility, licensing and resources before installation. The [compatibility matrix](docs/environment_setup.md#technology-compatibility) records the evidence boundary.
+Develop on native dual-boot Ubuntu 26.04.1 LTS. Only the tools listed as tested in [the environment guide](docs/environment_setup.md) have verified compatibility. The following design covers future phases too.
 
-| Purpose | Design |
+| Area | Tools and responsibilities |
 | --- | --- |
-| Development | Native dual-boot Ubuntu, Miniconda, Python, Bash, SQL, Git, GitHub, VS Code and Codex. Use Jupyter for justified exploration, pytest and Python logging for evidence, Markdown and Draw.io for documentation. |
-| Batch | Python Requests, Pydantic and standard JSON, CSV and ZIP handling → immutable Bronze → local PySpark with compatible OpenJDK → validated Silver Delta Lake on Parquet → compact Gold marts → MySQL Community. Use BeautifulSoup only for permitted page parsing. |
-| Storage and processing | Keep original fields and provenance in Bronze, typed versioned facts and quarantine references in Silver, reconciled aggregates and as-of features in Gold. Serve selected dimensions and facts with Connector/Python, SQLAlchemy when useful, Connector/J only for justified Spark JDBC. See [grain and quality](docs/data_dictionary.md). |
-| Streaming and scheduling | Python producer → one Kafka KRaft broker → Spark Structured Streaming → Delta → MySQL → Grafana OSS and Dash. Validate order, late events, corrections, checkpoints and idempotent restarts. Airflow coordinates bounded jobs with its own compatible metadata store. |
-| Analytics and delivery | pandas, NumPy, SciPy, scikit-learn, Joblib, OR-Tools CP-SAT, Matplotlib, Seaborn and Plotly. FastAPI with Uvicorn and Bruno for API checks. Plotly Dash with Bootstrap and CSS for the main site and scouting, Apache Superset for SQL analytics and interactive MySQL reports, Grafana OSS for real-time scores and engineering monitoring. |
-| Deployment | Native Ubuntu, Docker Engine and Docker Compose profiles. NGINX is the proposed single local entry point. GitHub Actions runs CI and automated tests separately from the demonstration. Keep batch jobs independently runnable. |
+| Development | Miniconda, Python, Bash, SQL, Git, GitHub, VS Code and Codex. Use pytest, Python logs, Markdown and Draw.io. Use Jupyter for justified exploration. |
+| Collection | Python, JSON, CSV and ZIP. Use Requests and Pydantic where approved. Restrict BeautifulSoup to permitted pages. |
+| Batch | Run local PySpark with compatible OpenJDK. Use Delta Lake on Parquet and MySQL Community. Use Connector/Python, SQLAlchemy when useful and Connector/J only for justified Spark JDBC. |
+| Replay and streaming | Python producer, one Kafka KRaft broker, Spark Structured Streaming, Delta, MySQL, Grafana OSS and Dash. Schedule bounded jobs with Airflow and a separate compatible metadata store. |
+| Analysis | pandas, NumPy, SciPy, scikit-learn, Joblib, OR-Tools CP-SAT, Matplotlib, Seaborn and Plotly. |
+| Delivery | FastAPI, Uvicorn and Bruno for API checks. Plotly Dash with Bootstrap and CSS for scouting, Apache Superset for historical reports and Grafana OSS for monitoring. |
+| Deployment | Docker Engine and Compose profiles, NGINX as the proposed local entry point. Run GitHub Actions checks separately. Keep batch jobs independent. |
 
-Completion requires a reproducible end-to-end interview demonstration entirely on native Ubuntu. After staging permitted data, images, models, dependencies and web assets locally, historical analytics and labelled historical replay must work offline. Genuine live feeds and external updates may need internet access. The [unified website](docs/architecture.md#unified-local-website) must work without Windows, file transfers, hosted services or paid infrastructure.
+Prepare permitted data, photos, models, dependencies and web assets locally. Demonstrate historical analysis and labelled replay offline on Ubuntu. Live feeds and external updates may require internet access.
 
-Keep deployment settings portable. Cloud deployment is an optional future enhancement requiring an explicit request and separate approval. Do not provision accounts, public domains, servers or internet exposure. Power BI Desktop is an optional independent portfolio exercise outside CricIntel.
+Use the [same event fields](docs/architecture.md#streaming) for replay and authorised updates. Preserve order, timestamps, freshness, targets, corrections and gaps. Test restarts and late events.
+
+Never invent deliveries from snapshots or claim live service without rights and latency measurements.
+
+The [local website](docs/architecture.md#unified-local-website) must work without Windows, file transfers or hosted services. Power BI Desktop is an optional separate exercise. Keep settings portable.
+
+Do not provision cloud accounts, servers, domains or public access. Cloud deployment requires an explicit request and separate approval.
 
 ## Decision support
 
-1. Use separate random forest regressions for next-appearance batting runs and bowling wickets.
-2. Use gradient boosting for auction price only with sufficient licensed transactions. Otherwise show performance comparisons and disclose the gap.
-3. Use logistic regression for in-play win probability at recorded delivery states.
-4. Use random forest regression for final innings totals at defined cutoffs.
-5. Use K-means on scaled, role-appropriate features to identify comparable groups.
-6. Use cosine similarity for replacements among eligible peers. Explain distances and validate useful alternatives.
+Use the [analytical plan](docs/business_requirements.md#analytical-plan) for the six model choices, comparisons and evaluation rules. Keep predictions separate from observed and calculated statistics. Test against simple baselines in time order.
 
-Rank emerging talent separately using transparent statistics, sample size, improvement and context. Use CP-SAT to maximise a documented contribution objective with integer costs, budget, size, role bounds, balance, overseas limits, retained players, availability and competition-specific eligibility. Verify costs, dates, constraints and feasibility independently. Never assume one league's rules elsewhere. Report alternatives, remaining budget, bias and limitations. No invented prices, accuracy or savings.
+Record model versions, missing data, evaluation dates, bias and explanations.
 
-Use dated evidence, chronological validation, reproducible baselines and only information available at decision time. Record model versions, missing-data policy, evaluation windows and explanations. Keep predictions separate from observed and calculated statistics.
+Rank emerging players separately. Use CP-SAT to find squads that satisfy dated rules and maximise expected contribution. Check integer costs, budget, role balance, size, overseas limits, retained players, eligibility and availability independently.
+
+Show alternatives and remaining funds. Withhold unsupported prices, savings and predictions.
 
 ## Naming conventions
 
-Use short lowercase folder names and descriptive `snake_case` modules, functions, variables, configuration filenames and documentation. Use `PascalCase` classes, `UPPER_CASE` constants and `test_<module>.py`. Prefer `validate_match`, `total_matches` and `MatchDownloader` over unexplained abbreviations. Name SQL tables for what one row represents, as in `dim_player` and `fact_delivery`. Use clear columns like `player_id` and `match_date`. Give dashboard components descriptive IDs such as `player_comparison` and plain visible titles such as “Player comparison”. Keep established tooling, library conventions, provider IDs, abbreviations and system-generated names intact.
+Use short lowercase folders and `snake_case` for modules, functions, variables, configuration and Markdown. Use `PascalCase` for classes, `UPPER_CASE` for constants and `test_<module>.py` for tests.
 
-Keep **Bronze → Silver → Gold → MySQL → analytics and dashboards**. Use the exact [layer names and logical layout](docs/architecture.md#medallion-storage). Use `src/data_collection/` for local collection and verification. Keep immutable evidence in `data/downloads/` and a verified catalogue in `data/bronze/manifests/`. Resolve pre-move evidence keys through the [path rules](src/data_collection/paths.py). Expose [real read-only files](README.md#browse-bronze-offline) for direct browsing. Separate presentation copies are a WPL and Register exception. Keep one verified extraction per distinct new match version, retain every source observation and use the [revision policy](docs/data_dictionary.md#history-inventory). Reconcile calendar archives in the [local acquisition index](docs/data_dictionary.md#calendar-year-index). SQLite is limited to acquisition bookkeeping. MySQL remains the planned warehouse. Use the first playing date and provider match ID for display, stable IDs and revisions for identity, and the [image naming rules](docs/architecture.md#photograph-enrichment) for future assets.
+Keep established filenames, provider IDs, library conventions and generated names.
+
+Name tables for one row, such as `dim_player` or `fact_delivery`. Prefer names like `player_id`, `match_date` and `validate_match`. Use `total_matches` for a count and `MatchDownloader` for a class. Pair dashboard IDs like `player_comparison` with plain labels like “Player comparison”.
+
+Follow [Bronze, Silver and Gold](docs/architecture.md#medallion-storage). Keep immutable evidence in `data/downloads/` and the verified catalogue in `data/bronze/manifests/`. Resolve old paths through [the path map](src/data_collection/paths.py).
+
+WPL and Register files are the only separate presentation copies. Keep one verified extraction per distinct new match version and every source observation. Show teams, first playing date and provider match ID in filenames.
+
+Use stable IDs and revisions for identity. SQLite tracks acquisition. MySQL is the planned warehouse.
 
 ## Delivery map
 
-Follow the [15-phase roadmap and exit evidence](docs/project_progress.md#development-roadmap). The sequence is requirements (1), environment (2), acquisition (3), Bronze (4), Silver (5), Gold and MySQL (6), streaming (7), Airflow (8), analytics (9), models (10), optimisation (11), API (12), unified dashboards (13), local Linux integration and deployment (14), handover and interviews (15).
+Only `src/data_collection/` exists under `src/` today. Keep root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Add folders and configuration only when needed.
 
-| Location | Responsibility, created only when needed |
+| Location | Purpose |
 | --- | --- |
-| Root, `scripts/`, `tests/`, `docs/` | Working rules, brief, setup pins, Linux lock, commands, tests and evidence. Add scoped requirements, example configuration and Compose files only with their consumers. |
-| `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe configuration, ingestion, streaming, ETL, data quality, analytics, ML, optimisation, utilities, warehouse SQL and workflows. |
-| `api/`, `dashboard/`, `grafana/`, `superset/`, `nginx/`, `notebooks/`, `.github/workflows/` | Service code, safe reporting definitions, reviewed notebooks and CI. |
-| Ignored local storage | `data/{downloads,bronze,previews,silver,gold,quarantine,reports}/`, `models/`, `logs/`, `artifacts/`, exports, checkpoints, scratch, environments, credentials and databases. Never commit raw data or generated private outputs. |
-
-Only `src/data_collection/` is implemented under `src/`. Add `streaming/`, `cleaning/`, `validation/`, `analytics/`, `ml/`, `optimization/` and `utils/` as needed. Retain the root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Defer `docker-compose.yml`, `.env.example`, CI, service and other unused folders until their approved phase.
+| `scripts/`, `tests/`, `docs/` | Commands, checks, guides and dated evidence |
+| `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe settings, processing, warehouse SQL and scheduling |
+| Planned under `src/` | `streaming/`, `cleaning/`, `validation/`, `analytics/`, `ml/`, `optimization/`, `utils/` |
+| Planned services | `api/`, `dashboard/`, `grafana/`, `superset/`, `nginx/`, `notebooks/`, `.github/workflows/`, `docker-compose.yml`, `.env.example` |
+| Private storage | `data/{downloads,bronze,previews,silver,gold,quarantine,reports}/`, `models/`, `logs/`, `artifacts/`, exports, checkpoints, scratch, environments, credentials and databases |
 
 ## Operating boundaries and risks
 
-- Work on existing `main` tracking `origin/main` in `RanjitNande/ipl-analytics-platform`. Protect the original VM. Leave unrelated history, backup branches, storage and models untouched. Commit reviewed changes locally. Phase changes, pilot expansion, system changes and publication have separate approvals.
-- On the 18-thread, roughly 14.55 GiB laptop, size work from free memory and disk each time. Reserve at least 2 GiB memory for other activity and 20 GiB disk. Start with a proposed 55 GiB additional storage cap. Use disk-backed Spark scratch. Serialise heavy jobs. Follow the [resource plan](docs/environment_setup.md#native-resource-plan).
-- Require reproducible builds, explicit schemas, referential integrity, versioned keys, bounded retries, reconciliation, quarantine with reasons and lineage, unit and integration tests and recovery drills. Protect secrets, restrict local permissions, verify TLS, use least privilege and parameterised SQL, and redact logs. Keep labelled synthetic fixtures isolated from analytics.
-- Expect gaps in coverage, identity mappings, feed rights, tracking, prices, auction rules and eligibility. Withhold unsupported outputs. Future enhancements include new authorised feeds, historical revisions, tracking extensions, additional competitions and measured scaling. Consult the progress record for actual blockers.
+Check [current resources](docs/environment_setup.md#native-resource-plan) on the 18-thread, 14.55 GiB laptop. Keep 2 GiB RAM and 20 GiB disk free. Use disk-backed Spark scratch. Run heavy jobs separately.
+
+Verify TLS, restrict permissions, redact logs and use parameterised SQL. Require reproducible builds, explicit schemas, valid key relationships, bounded retries, reconciliation and recovery tests. Keep invalid records with reasons and source history.
+
+Keep synthetic fixtures out of analysis. Treat missing rights, identity links, tracking, prices and eligibility as limits on use.

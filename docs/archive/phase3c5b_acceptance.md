@@ -1,16 +1,28 @@
-# Phase 3C.5B · Permissions and open dataset review
+# 3C.5B · Permissions and open datasets
 
-**27 December 2026 · CONDITIONAL PASS.** Research and local drafts complete. No newly approved acquisition route. Nine [additional routes](historical_sources.md#additional-dataset-screening) yielded two unresolved leads and seven rejected paths. All 13 [permission cases](historical_sources.md#permission-register) remain pending. Four draft openings share one closing. No contact, account, agreement, sample or new dataset.
+[Audit archive](README.md) · [Current status](../project_progress.md)
+
+**27 December 2026 · CONDITIONAL PASS.** Research and local drafts complete. No newly approved acquisition route. Nine [additional routes](../historical_sources.md#additional-dataset-screening) yielded two unresolved leads and seven rejected paths.
+
+All 13 [permission cases](../historical_sources.md#permission-register) remain pending. Four draft openings share one closing. No contact, account, agreement, sample or new dataset.
 
 ## Scope and evidence
 
-Reviewed public metadata and indexed descriptions, including older Test and World Cup releases. Traced GitHub and Kaggle mirrors together. Checked Hugging Face, Zenodo, Mendeley and university deposits. Targeted Figshare, Harvard Dataverse, OSF, data.gov.uk and data.world searches yielded no further verifiable match export. [Tasmania](https://sparc.utas.edu.au/index.php/scoring-a-cricket-match) and [British Library](https://searcharchives.bl.uk/catalog/036-000673061) catalogue hits describe archival material without a verified fixture table. [CricketStatsHub](https://github.com/CooperDenny/CricketStatsHub) wraps Cricsheet. These negative searches establish no absence. No Parquet, XML or database release cleared the rights and provenance checks.
+Reviewed public metadata and indexed descriptions, including older Test and World Cup releases. Traced GitHub and Kaggle mirrors together. Checked Hugging Face, Zenodo, Mendeley and university deposits.
 
-The best prospects for a small free arrangement are ACS and CricketEurope because they curate identifiable historical collections and can be asked about a narrow extract. CWI and Cricket Australia could clarify official status and more detailed records. This prioritization reflects scope and contactability. No provider indicated likely approval. A depositor's licence cannot establish authority over all upstream fields by itself.
+Targeted Figshare, Harvard Dataverse, OSF, data.gov.uk and data.world searches yielded no further verifiable match export. [Tasmania](https://sparc.utas.edu.au/index.php/scoring-a-cricket-match) and [British Library](https://searcharchives.bl.uk/catalog/036-000673061) catalogue hits describe archival material without a verified fixture table. [CricketStatsHub](https://github.com/CooperDenny/CricketStatsHub) wraps Cricsheet.
+
+These negative searches establish no absence. No Parquet, XML or database release cleared the rights and provenance checks.
+
+The best prospects for a small free arrangement are ACS and CricketEurope because they curate identifiable historical collections and can be asked about a narrow extract. CWI and Cricket Australia could clarify official status and more detailed records.
+
+This prioritization reflects scope and contactability. No provider indicated likely approval. A depositor's licence cannot establish authority over all upstream fields by itself.
 
 ## Opportunity matrix
 
-IDs reference the catalogue and its terms. Priorities weigh incremental detail, upstream reliability, access barriers and normalization effort. Keep the [prior benchmark definitions](global_coverage.md#historical-gaps). Never sum rows, nested team windows, multiple editions or mirror counts. Zero confirmed additional unique matches.
+IDs reference the catalogue and its terms. Priorities weigh incremental detail, upstream reliability, access barriers and normalization effort. Keep the [prior benchmark definitions](../global_coverage.md#historical-gaps).
+
+Never sum rows, nested team windows, multiple editions or mirror counts. Zero confirmed additional unique matches.
 
 | Priority and routes | Scope and evidence sought | Overlap and possible gain | Feasibility and blocker |
 | --- | --- | --- | --- |

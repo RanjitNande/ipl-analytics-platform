@@ -1,46 +1,35 @@
-# Microdata availability
+# Fields available for analysis
+
+Use the first table for measured counts. The [field codes](#field-codes) below describe which values a source can provide. A field can be allowed by the format and missing in a particular match.
+
+See the [earlier pilots](archive/field_counts.md), [record definitions](data_dictionary.md) and [scoring restrictions](archive/phase3c3_acceptance.md#scoring).
 
 ## Phase 3C.2 observations
 
-The [global snapshot](phase3c2_acceptance.md) retains the full original JSON. All 23,661 matches have source schema 1.3.0. The 389 Hundred records use five-ball sets and the remaining 23,272 specify six balls. Counts include 234 Super Over innings.
+The [global snapshot](archive/phase3c2_acceptance.md) retains the full original JSON. All 23,661 matches have source schema 1.3.0. The 389 Hundred records use five-ball sets and the remaining 23,272 specify six balls. Counts include 234 Super Over innings.
 
 | Grain | Recorded or calculated totals |
 | --- | --- |
 | Innings | 52,328 including 1,758 declarations and 14 forfeitures. Pre/post innings penalties total 164 runs. |
 | Overs and sets | 1,953,501 entries. The source records 641 miscounts. |
-| Delivery events | 11,904,372 attempts. Excluding wides and no-balls yields a [legal-ball estimate](phase3c3_acceptance.md#scoring) of 11,635,520. Other exclusions can apply. |
+| Delivery events | 11,904,372 attempts. Excluding wides and no-balls yields a [legal-ball estimate](archive/phase3c3_acceptance.md#scoring) of 11,635,520. Other exclusions can apply. |
 | Delivery runs | 9,061,427 off the bat plus 574,127 extras equals 9,635,554. Innings penalties are separate. |
 | Wickets | 365,151 entries across 14 recorded kinds, including retirements. Do not credit all entries to bowlers. |
 | Fielding | 245,965 fielder entries, including 3,985 substitute appearances. Of these, 499 lack names. No identity was assigned to those 499 entries. Another 4,018 run-outs have no fielder entry. Preserve unknown credit. |
 | Reviews and changes | 17,664 reviews, 54,186 powerplay intervals and 3,053 replacement entries. |
 | Targets | 18,933 recorded targets. Of these, 1,000 occur in matches with a result method (993 D/L, four VJD, two awarded and one decided on fewer wickets lost). 1,590 targets have a limit below the scheduled length. These groups can overlap. |
 
-Do not infer a revision from a short chase alone. The data does not consistently identify an original and a revised target together. Keep recorded targets and method labels. Missing optional fields include city in 1,649 matches, event in 89, officials in 1,069 and player of the match in 6,447. Source-declared omissions and field absence are different measures. The [local report](../README.md#calendar-year-history) includes counts by season, team label, event, dismissal kind and missing field.
+Do not infer a revision from a short chase alone. The data does not consistently identify an original and a revised target together. Keep recorded targets and method labels.
 
-## Phase 3C.1 observations
+Missing optional fields include city in 1,649 matches, event in 89, officials in 1,069 and player of the match in 6,447. Source-declared omissions and field absence are different measures.
 
-The [combined local inventory](phase3c1_acceptance.md) retains complete Cricsheet JSON 1.3.0 members with all arrays, unknown fields and original order. Across 618 matches it recorded 680 reviews, 25 replacement entries, 14 declarations, four Super Over innings and 27 miscounted overs or sets. Five-ball sets in The Hundred appear in the source `overs` array. Twenty matches supplied numeric text for miscounts. No forfeiture or innings-level penalty was observed. Synthetic tests cover both. An absent tracking field is unavailable, never an inferred observation.
+The [local report](commands.md#calendar-year-history) includes counts by season, team label, event, dismissal kind and missing field.
 
-Provider labels, dismissals, runs, target adjustments and original identifiers remain distinct from calculated event positions and legal-ball counts. See [eligibility and delivery keys](data_dictionary.md#history-inventory).
+## Field codes
 
-## WPL observations
+**20 December 2026 · Documentation evidence only.** The [JSON 1.3.0 specification](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/) and [source review](data_sources.md) inform this plan.
 
-**25 December 2026.** Derived from [Cricsheet](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). The [pilot](phase3b_acceptance.md) measured these occurrences in JSON 1.3.0. Missing optional keys indicate no recorded value. Absence does not establish a universal zero.
-
-| Grain | Direct observations |
-| --- | --- |
-| Match | All 88 have version, creation date, revision, dates, season, event, teams, venue, rosters, registry, toss, officials and outcome. Event match number appears 80 times and stage eight times |
-| Innings | All 178 have team and overs. Powerplays in 176. Two Super Over flags. All 88 targets specify 20 overs and first-innings runs plus one. No changed-target candidate, recorded adjustment method or innings penalty key |
-| Delivery | All 20,656 have actual label, batter, non-striker, bowler and runs breakdown. One non-boundary flag. 914 have extras. Categories can coincide |
-| Extras | Wide events 592 for 787 runs, no-balls 64 for 64, byes 75 for 165, leg-byes 185 for 281. No penalty category observed |
-| Wicket | 1,079 events with kind and player out. Caught 589, bowled 219, lbw 88, run out 76, stumped 68, caught and bowled 36, retired out 2, retired hurt 1. Fielders on 733 events, 796 name entries and five substitute flags |
-| Review and replacement | 204 review records with team, umpire, batter and decision. 141 struck down, 63 upheld. Type present 155 times and umpire’s call flag 31 times. One match replacement with incoming and outgoing people, reason and team |
-
-Derived delivery runs reconcile to 26,081 batter runs plus 1,297 extras. Count [legal balls and events](data_dictionary.md#pilot-inventory) separately from scorecard wickets and bowler credit. Review records do not establish access to tracking coordinates or DRS footage.
-
-## Earlier field matrix
-
-**20 December 2026 · Documentation evidence only.** The [JSON 1.3.0 specification](https://cricsheet.org/format/json/), [Register](https://cricsheet.org/register/) and [source review](data_sources.md) inform this plan. At that date no population rates or match statistics had been measured. Keep every authorised original field, even one omitted below. Version the mapping by provider and schema.
+At that date no population rates or match statistics had been measured. Keep every authorised original field, even one omitted below. Version the mapping by provider and schema.
 
 | Code | Meaning |
 | --- | --- |
@@ -99,7 +88,11 @@ Derived delivery runs reconcile to 26,081 batter runs plus 1,297 extras. Count [
 
 ## Advanced tracking
 
-[Hawk-Eye](https://www.hawkeyeinnovations.com/data) describes tracking products. A [secondary collection](https://github.com/alittlefitness/HawkeyeStats) reports data from another provider. Neither establishes permission for this project to retain and redistribute those measurements. [ICC terms](https://www.icc-cricket.com/about/the-icc/legal-notices/website-terms-of-use) restrict reuse. No authorised free source with reliable delivery joins was verified. These gaps do not block historical scoring.
+[Hawk-Eye](https://www.hawkeyeinnovations.com/data) describes tracking products. A [secondary collection](https://github.com/alittlefitness/HawkeyeStats) reports data from another provider.
+
+Neither establishes permission for this project to retain and redistribute those measurements. [ICC terms](https://www.icc-cricket.com/about/the-icc/legal-notices/website-terms-of-use) restrict reuse.
+
+No authorised free source with reliable delivery joins was verified. These gaps do not block historical scoring.
 
 | Requested observations | Code | Reason |
 | --- | --- | --- |
@@ -109,4 +102,6 @@ Derived delivery runs reconcile to 26,081 batter runs plus 1,297 extras. Count [
 | Catch probability | U | Missing positions, flight, opportunities and validated model. A catch outcome alone cannot supply a probability. |
 | Video-linked events | R | No approved footage, event timecodes or rights to retain and show linked clips. |
 
-If authorised later, add a child observation keyed by delivery revision, provider, observation type and sample index. Record the source event ID, participant, time offset, unit, coordinate system, calibration, confidence, permitted uses and raw pointer. Keep an explicit match-quality flag. A new feed should leave scoring facts unchanged. Do not invent clock alignment or substitute generated tracking.
+If authorised later, add a child observation keyed by delivery revision, provider, observation type and sample index. Record the source event ID, participant, time offset, unit, coordinate system, calibration, confidence, permitted uses and raw pointer.
+
+Keep an explicit match-quality flag. A new feed should leave scoring facts unchanged. Do not invent clock alignment or substitute generated tracking.

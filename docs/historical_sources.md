@@ -1,20 +1,48 @@
-# Historical source catalogue and permissions
+# Historical source permissions
 
-**Checked 27 December 2026.** Each row represents one distinct supply route. Links lead to evidence, never to an executable allowlist. The linked organisation publishes the material unless otherwise specified. Third-party ownership remains unresolved unless identified. The dates describe the evidence seen. They do not guarantee continuous coverage. Counts describe the provider or stated example, never net additions.
+Use this register before proposing a new source. Check the [source decisions](#source-decisions), [additional datasets](#additional-dataset-screening) and [permission holds](#permission-register). The drafts at the end have never been sent.
+
+Sending them requires separate approval.
+
+**Checked 27 December 2026.** Each row represents one distinct supply route. Links lead to evidence, never to an executable allowlist.
+
+The linked organisation publishes the material unless otherwise specified. Third-party ownership remains unresolved unless identified. The dates describe the evidence seen. They do not guarantee continuous coverage.
+
+Counts describe the provider or stated example, never net additions.
 
 ## How to read the matrix
 
-- **A** approved for automated acquisition within existing scope. **B** approved with restrictions. Both still require phase approval. **M** manual access only. **P** permission required. **D** paid access for the historical scope. **U** unverified. **X** unsuitable or prohibited for this use. Only A and B may enter planning for a download.
-- **Seen** means a readable public page or document via the research browser, **index** means search evidence only, **blocked** means the target failed or yielded no usable data, **tested** means a bounded direct check. Site claims about depth and volumes remain unverified unless reconciled locally.
-- Unless stated, pages are public HTML reference material with no login observed, no verified data export, no reusable data licence or automated grant established and no verified update schedule, full range or match total. Index-only and blocked routes have unknown authentication and quotas. For those cases do not infer permission from an absence of terms. Seek explicit terms for automation, retention, transformation and display. No paywall, third-party site or linked media inherits another source's licence.
-- Levels 1–4 follow the [evidence rules](data_dictionary.md#historical-evidence). They also select the [storage and processing assumptions](phase3c4_acceptance.md#resource-estimates) for each row. Use the most detailed proposed level for sizing. Blocked routes allocate zero. Overlap refers to the existing Cricsheet snapshot. “Unknown” includes missing source inventories.
+| Code | Meaning |
+| --- | --- |
+| A | Approved for automated acquisition in the agreed scope |
+| B | Approved with restrictions |
+| M | Manual access only |
+| P | Permission required |
+| D | Paid access for this historical scope |
+| U | Unverified |
+| X | Unsuitable or prohibited |
+
+Only A and B can enter a download plan. Both still need phase approval.
+
+| Evidence label | What we checked |
+| --- | --- |
+| Seen | We could read the public page or document. |
+| Index | Only the search result was available. |
+| Blocked | The request failed or returned nothing useful. |
+| Tested | We ran a limited direct check. |
+
+Treat volumes as provider claims until verified locally. Unless a row says otherwise, we saw public HTML without a login. We could not verify exports, reuse rights, automation, update schedules, full dates or totals. For blocked and index-only routes, authentication and quotas remain unknown.
+
+Missing terms grant no permission. Check automation, storage, transformation and display separately. A licence never transfers to a third-party site, paywall or linked image.
+
+Use the most detailed proposed [evidence level](data_dictionary.md#historical-evidence) from levels 1–4 for [storage estimates](archive/phase3c4_acceptance.md#resource-estimates). Allocate zero to blocked routes. Overlap is measured against the Cricsheet snapshot. Unknowns include missing inventories.
 
 ## Source decisions
 
 | ID | Publisher and exact evidence | Dates, scope, fields and volume | Access, licence and automation | Reliability and overlap |
 | --- | --- | --- | --- | --- |
 | 01 A | [Cricsheet](https://cricsheet.org/downloads/), [coverage](https://cricsheet.org/coverage/), [omissions](https://cricsheet.org/missing/) | 2001–26 men and women worldwide, international and club. L1 23,661 matches with event arrays, rosters and metadata. | Tested in previous phases. Public ZIP JSON and Register CSV under [ODC-By](https://cricsheet.org/licensing/). Keep attribution and notices. Use only reviewed routes. Check added and revised windows separately. | Verified files. Annual, competition and alternate serialisations overlap. Gap pages guide discovery only. No combined ZIP. |
-| 02 B | Wikimedia contributors, [Wikidata item Q96365120](https://www.wikidata.org/wiki/Q96365120), [entity JSON](https://www.wikidata.org/wiki/Special:EntityData/Q96365120.json) | 1988 Australia–England women's World Cup final. [3C.5A](phase3c5a_acceptance.md) corroborated existence at L4. Three men's finals await review. Limit acquisition to ten reviewed requests. | Tested public JSON. [CC0 structured data](https://www.wikidata.org/wiki/Wikidata:Data_access) only. Follow [API rules](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_API_Usage_Guidelines), descriptive user agent, backoff, revision-aware caching. Community edits. | Variable. Corroborate statements. Example predates Bronze. No text, images or linked external records. |
+| 02 B | Wikimedia contributors, [Wikidata item Q96365120](https://www.wikidata.org/wiki/Q96365120), [entity JSON](https://www.wikidata.org/wiki/Special:EntityData/Q96365120.json) | 1988 Australia–England women's World Cup final. [3C.5A](archive/phase3c5a_acceptance.md) corroborated existence at L4. Three men's finals await review. Limit acquisition to ten reviewed requests. | Tested public JSON. [CC0 structured data](https://www.wikidata.org/wiki/Wikidata:Data_access) only. Follow [API rules](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_API_Usage_Guidelines), descriptive user agent, backoff, revision-aware caching. Community edits. | Variable. Corroborate statements. Example predates Bronze. No text, images or linked external records. |
 | 03 U | US Library of Congress, [Hoboken item](https://www.loc.gov/item/99472667/), [metadata](https://www.loc.gov/item/99472667/?fo=json) | 1859 England XI and US XXII. One L4 reference, dates, place and teams in title. | Seen. [Public rate-limited JSON/YAML API](https://www.loc.gov/apis/json-and-yaml/) needs no key. Test returned 403. Stop. Item advisory reports no known publication restrictions. No general reuse grant assumed. | Institutional catalogue, illustration record includes another sport. No overlap by date. Verify independently. |
 | 04 D | Cricket Database [Tests](https://cricketdatabase.com/matches/test), [ODIs](https://cricketdatabase.com/matches/odi), [coverage](https://cricketdatabase.com/documentation/guides/coverage) | 1877–2026 Tests, 1971 onward ODIs, T20 and club. L1–3. Test page lists 2,806 including 1,069 detailed and 1,737 scorecards. Teams, ground, dates, innings, results. | Seen. [Free key](https://cricketdatabase.com/) 50 calls/day. [Match list](https://cricketdatabase.com/documentation/matches) limits free retrieval to 30 days despite broader summary marketing. [Terms](https://cricketdatabase.com/terms) bar page scraping where API available and bulk republication. Paid archive. | Moving counts disagree across pages. Substantial likely modern overlap. Early cards valuable if licensed. |
 | 05 M | [ICC history](https://www.icc-cricket.com/about/cricket/history-of-cricket/early-cricket), [formats](https://www.icc-cricket.com/about/cricket/game-formats/the-three-formats), [U19](https://www.icc-cricket.com/media-releases/broadcast-details-of-the-icc-u19-women-s-t20-world-cup-2025-announced) | 1611 context to modern international events. L3–4 dated milestones, teams and results including 41 scheduled women's U19 games in Malaysia 2025. See [benchmarks](global_coverage.md#historical-gaps). | Seen. [Personal extracts with conditions](https://www.icc-cricket.com/about/the-icc/legal-notices/website-terms-of-use). Credit ICC, preserve content. Reference only. | Primary for status and schedules, no complete ID list. Partial overlap. |
@@ -41,13 +69,19 @@
 | 26 D | [OpenCricketAPI](https://opencricketapi.com/), [pricing and provenance](https://opencricketapi.com/pricing) | Global international and domestic. L2–3 recent innings and results. L1 historical detail paid. | Seen REST JSON documentation. Free key, 1,000/month and 10/minute for trailing 12 months. Full archive paid. Mixed Cricsheet ODC-By and ESPN with no general open grant. | High reuse of existing data. Exclude mixed payloads without item provenance. |
 | 27 X | [Lincoln College Archive, Oxford](https://lincoln.ox.ac.uk/blog/an-early-history-of-cricket-rediscovered-in-the-college-archive/) | England, recollection of play around 1550 and a London scene based on a painting around 1743. Dates and places only. | Seen archive commentary. No image or text reuse approved. | Institutional historical context. No uniquely identifiable L4 fixture demonstrated, zero proposed imports. |
 
-The [original plan](phase3c4_acceptance.md#phase-3c5-plan) preceded the Wikidata pilot. A provider licence, an API key and project approval are separate requirements.
+The [original plan](archive/phase3c4_acceptance.md#phase-3c5-plan) preceded the Wikidata pilot. A provider licence, an API key and project approval are separate requirements.
 
 ## Additional dataset screening
 
-27 December 2026 · Phase 3C.5B. Keep IDs 01–27 stable. Each link below is the publisher's file listing or indexed description used for provenance and licence review. U means unverified provenance or licence. X rejects this route for independent acquisition. No permission to automate or import is inferred from file availability or code licences.
+27 December 2026 · Phase 3C.5B. Keep IDs 01–27 stable. Each link below is the publisher's file listing or indexed description used for provenance and licence review. U means unverified provenance or licence. X rejects this route for independent acquisition.
 
-Unless specified, match count, exact years, gender, original rights holder, file encoding and net new matches are unknown. Overlap is a forecast by period and upstream provider. L levels indicate possible detail before validation. For storage planning per 1,000 records use [the existing estimates](phase3c4_acceptance.md#resource-estimates) of 195.31 MiB expanded L1, 39.06 MiB L2 and 3.91 MiB L3, plus original files and manifests. All blocked routes allocate zero. Listed sizes are publisher figures.
+No permission to automate or import is inferred from file availability or code licences.
+
+Unless specified, match count, exact years, gender, original rights holder, file encoding and net new matches are unknown. Overlap is a forecast by period and upstream provider. L levels indicate possible detail before validation.
+
+For storage planning per 1,000 records use [the existing estimates](archive/phase3c4_acceptance.md#resource-estimates) of 195.31 MiB expanded L1, 39.06 MiB L2 and 3.91 MiB L3, plus original files and manifests. All blocked routes allocate zero.
+
+Listed sizes are publisher figures.
 
 | Route | Publisher and origin | Era, format and fields | Evidence and access | Estimated overlap and opportunity |
 | --- | --- | --- | --- | --- |
@@ -61,13 +95,17 @@ Unless specified, match count, exact years, gender, original rights holder, file
 | 35 X | walsri24, [Cricket Dataset](https://github.com/walsri24/Cricket-Dataset) | README lists 2,847 ODIs in Cricsheet JSON L1. Player CSV and Statsguru directory also visible | Mixed 01 and 31. Do not extend Cricsheet rights to other files or clone this bundle | High duplication. No confirmed independent records |
 | 36 X | AnshulBari, [Dashboard](https://github.com/AnshulBari/Dashboard) | Competition batting and bowling views L2, aggregate edition and team statistics. Database implementation | Cricsheet plus ESPN snapshots for selected gaps. No independent scorecard export grant | High overlap. Aggregates cannot restore individual missing games |
 
-See the [opportunity matrix and next decision](phase3c5b_acceptance.md).
+See the [opportunity matrix and next decision](archive/phase3c5b_acceptance.md).
 
 ## Permission register
 
-Reviewed 27 December 2026. All 13 P entries remain pending and unsent. The linked channels are public institutional or publisher routes for referral. None is evidence of a grant. Named custodians can have suppliers or contributing authors. Unless explicitly identified, the exact underlying rights holder is unresolved.
+Reviewed 27 December 2026. All 13 P entries remain pending and unsent. The linked channels are public institutional or publisher routes for referral. None is evidence of a grant. Named custodians can have suppliers or contributing authors.
 
-For **each** row, no free academic or independent portfolio API or export entitlement was established. Hold automation, local retention, transformation, derived statistics, ML, demonstrations, publication and redistribution individually until confirmed. Obtain attribution wording, duration, audience, quotas and deletion requirements in writing. Permission to download alone clears none of the other uses. Existing licence labels below apply only to material the depositor controls.
+Unless explicitly identified, the exact underlying rights holder is unresolved.
+
+For **each** row, no free academic or independent portfolio API or export entitlement was established. Hold automation, local retention, transformation, derived statistics, ML, demonstrations, publication and redistribution individually until confirmed.
+
+Obtain attribution wording, duration, audience, quotas and deletion requirements in writing. Permission to download alone clears none of the other uses. Existing licence labels below apply only to material the depositor controls.
 
 | ID | Custodian and public channel | Specific decision or question |
 | --- | --- | --- |
@@ -91,7 +129,9 @@ For each draft use its subject and opening followed by the common closing below.
 
 **16 · Early first-class fixture register**
 
-Dear ACS team, could you share a free, small CSV of early first-class fixtures from one volume, or permit limited transcription? I would like dates, sides, grounds, played status, disputed classifications and the correct compiler credit. Which author or publisher must also consent?
+Dear ACS team, could you share a free, small CSV of early first-class fixtures from one volume, or permit limited transcription? I would like dates, sides, grounds, played status, disputed classifications and the correct compiler credit.
+
+Which author or publisher must also consent?
 
 **15 · Early Irish match records**
 
@@ -107,7 +147,11 @@ Dear Cricket Australia team, could you authorize a free extract of early Women's
 
 **Common closing**
 
-I run CricIntel, an independent non-commercial educational portfolio project for cricket data engineering, historical analytics, machine learning and business intelligence. I can use only free access. Which years and fields are available by file or API? May I automate retrieval, store records privately, transform them, compute statistics and train models? Please clarify separately whether I may show derived views in portfolio demonstrations and publish aggregate results. I will follow your rate limits, automation conditions, attribution and retention requirements. I will not redistribute raw records publicly without express permission. Please specify any additional restrictions.
+I run CricIntel, an independent non-commercial educational portfolio project for cricket data engineering, historical analytics, machine learning and business intelligence. I can use only free access.
+
+Which years and fields are available by file or API? May I automate retrieval, store records privately, transform them, compute statistics and train models? Please clarify separately whether I may show derived views in portfolio demonstrations and publish aggregate results. I will follow your rate limits, automation conditions, attribution and retention requirements. I will not redistribute raw records publicly without express permission.
+
+Please specify any additional restrictions.
 
 Thank you,
 Ranjit Nande
