@@ -4,7 +4,7 @@ Phase 1 established the design. Phase 2 verified a local Python environment. Pha
 
 ## How did you measure stadium coverage?
 
-I counted distinct Register IDs, including grounds with no match in the snapshot. [The release](phase3e_acceptance.md) has 133 photos for 90 of 598 venues. Several images depict the same site. Two Wankhede uploads even showed the same scene with different hashes. I kept the approved one, recorded the duplicate and verified the offline gallery against its manifest.
+I counted each ground once. Among the 550 match venues, 85 have photos (15.45%). I also checked the full Register, including 48 grounds with no match in this snapshot. [The release](phase3e_acceptance.md) has 133 photos for 90 of 598 venues. Several images depict the same site. Two Wankhede uploads even showed the same scene with different hashes. I kept the approved one, recorded the duplicate and verified the offline gallery against its manifest.
 
 ## Why are there so few portraits?
 

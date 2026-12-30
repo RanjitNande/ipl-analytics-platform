@@ -1,5 +1,22 @@
 # Project progress
 
+## Phase 3F final collection audit
+
+**Conditional pass · 30 December 2026.** The verified local snapshot is ready for Phase 4 Bronze preservation once approved. Keep the original files private and carry every restriction forward. No Phase 4 work or publication has started.
+
+- **History.** All 28 archives (26 calendar years plus WPL and The Hundred) and four Register files matched their receipts. The 24,138 archive memberships include 477 identical overlaps. The 23,661 distinct matches contain 11,904,372 deliveries with unique IDs. The 1988 final adds one reference only. Exclude it from score and delivery totals.
+- **Players.** Of 14,137 roster IDs, 7,320 link to profiles, 220 await identity review and 6,597 lack a link. Keep 60 other participants and 1,493 officials without playing roles separate. The 29 portraits cover 0.205% of the roster. Use placeholders for 14,108 players.
+- **Venues.** The 550 match venues include 280 linked profiles and 127 views of 85 grounds (15.45%). Across all 598 Register venues, 300 profiles link and 133 views cover 90 grounds (15.05%). Only 84 profiles have capacity claims and 44 have opening claims. Preserve unknown values.
+- **Images.** All 162 photos have distinct source pages, file hashes and verified credits. We compared 29 saved player thumbnails and regenerated 133 stadium previews in memory. The combined preview checksum matched on repeat. Stadium galleries display the licensed files directly.
+- **Limits.** Keep the 4,955 matches with warnings identifiable. Of all matches, 2,852 declare missing fields. Keep two roster disputes, three scoring cases, two over issues and the Register alias discrepancies open. Do not infer 499 unnamed substitutes or fielders for 4,018 run-outs. Keep official status under review. Apply the [record-level holds](phase3c6_acceptance.md#analytical-eligibility).
+- **Rights and coverage.** The released catalogue leaves gaps, including 388 withheld matches. Keep the combined archive, unreviewed formats, ESPNcricinfo photos and 13 permission-dependent sources blocked. This audit reused cached evidence and made no new access or licensing determination.
+
+[Offline checks](../README.md#final-collection-audit) passed from `dd27425`. SQLite integrity, foreign keys, 1,026 mapped files, all 34 dependency builds and archive hashes, Git exclusions and local documentation links passed. All 505 tests passed in 8.33 seconds with HTTPS enabled, including eight new tests. The first network approval timed out before the suite ran. The retry passed.
+
+The largest measured process used 273,676 KiB of memory during historical reconciliation (62.30 seconds, 89% of one CPU). The checkout used 4.72 GiB of 55 GiB. About 88.6 GiB disk and at least 3.5 GiB RAM were available at the five main verifier starts. The required reserves are 20 GiB disk and 2 GiB RAM. Additional cost was ₹0.
+
+## Earlier checks
+
 **[Phase 3D.2](photo_review.md) passed with limits.** Four new portraits bring coverage to 29 players. The offline check reproduced the manifest, report and gallery in 28.11 seconds at 77% of one CPU and 229,724 KiB peak memory. The four files and thumbnails added 852,682 bytes. The checkout used 4.72 GiB with 88.7 GiB free. Live peak memory was not measured.
 
 The first build stopped because four older exclusions kept their URLs in transfer receipts. The reader now checks those receipts. A new test needed private directory permissions to reach the rejected-file check. With that fixture fixed, all 497 tests passed with HTTPS in 12.44 seconds. Dependency checks passed. The original 25 portraits, 133 stadium photos, 23,661 match hashes and four Register files verified offline. No spending or publication.
@@ -188,7 +205,7 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | --- | --- | --- |
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
-| 3 · Underway | Acquire licensed historical data | Verified WPL, Register, multi-format pilot and calendar-year history with notices, versions, memberships and resource measurements. 3C.6 reconciliation complete with restrictions. Enrichment and final acquisition audit pending |
+| 3 · Conditional pass | Acquire licensed historical data | [Final audit](#phase-3f-final-collection-audit) verified history, provenance, identities and photographs. Keep all analytical restrictions and placeholders. |
 | 4 | Preserve Bronze inputs | Repeatable retrieval, clear provenance, retry, duplicate and damaged-input tests. Record photo manifests and file hashes when in scope |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
@@ -202,4 +219,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3F separately. GitHub publication also requires explicit approval.
+**Next decision.** Phase 4 needs separate approval. GitHub publication also requires explicit approval.

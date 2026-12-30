@@ -48,6 +48,23 @@ For a pre-move copy of the approved snapshot, stop writers and run these command
 
 Keep the private [path map](docs/data_dictionary.md#file-locations) with the data. The Linux mover checks for collisions, preserves file contents and updates both SQLite path fields in one transaction. After interruption, the marker blocks other collection jobs. Rerun `apply` to finish or run `.conda/cricintel/bin/python -I scripts/move_data.py undo` to restore the mapped files and index paths before using the original code. Undo leaves the map and later reports intact. Preserve conflicts for investigation. Never remove the marker manually or mix layouts.
 
+## Final collection audit
+
+Run these checks in order with the private snapshot. Stop on the first error. They read local evidence and need no provider access.
+
+```bash
+.conda/cricintel/bin/python -I scripts/move_data.py verify
+.conda/cricintel/bin/python -I scripts/bronze.py verify
+.conda/cricintel/bin/python -I scripts/acquire_years.py --verify
+.conda/cricintel/bin/python -I scripts/reconcile_history.py --verify
+.conda/cricintel/bin/python -I scripts/photo_review.py
+.conda/cricintel/bin/python -I scripts/photo_review.py --jerseys
+.conda/cricintel/bin/python -I scripts/stadiums.py
+.conda/cricintel/bin/python -I scripts/audit_collection.py
+```
+
+The last command compares the verified releases. It checks participant roles, venue counts, missing photos, duplicate files and credits. It hashes the previews in Commons page order. If the checksum changes, inspect the source files and decoder before trusting any new output. Keep the earlier evidence intact.
+
 ## Plan historical acquisition offline
 
 The [planner](scripts/plan_acquisition.py) prints one JSON object per selected source. Omit the filters to list the entire [catalogue](configs/sources.json). It has no download mode and creates no acquisition files.
