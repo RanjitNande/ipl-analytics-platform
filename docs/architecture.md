@@ -63,6 +63,8 @@ data/
 
 Store original images under `data/bronze/images/{players,stadiums}/`, portrait thumbnails in `data/previews/players/` and private galleries in `data/reports/{players,stadiums}/`. Reserve `data/previews/stadiums/` for future thumbnails. Silver and Gold contain no image files. See [photo checks](acquisition.md#photograph-enrichment).
 
+[Bronze publication](../src/data_collection/bronze_io.py) writes a private staging file, flushes its bytes to disk and creates the final name without replacing an existing file. It syncs the directory after linking and after cleanup. The ready manifest appears last. Only a successful [verification and read](commands.md#read-a-verified-release) authorises use.
+
 See [file verification and recovery](acquisition.md#recover-bronze-files) for the WPL copies and later archive members.
 
 **Approved logical layout.** Create a destination only when needed. Bronze preserves original evidence. Silver will use local PySpark and Delta Lake on Parquet for validated, cleaned and standardised records.

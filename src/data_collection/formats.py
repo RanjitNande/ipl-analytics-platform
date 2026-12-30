@@ -46,6 +46,59 @@ def _array(value: object) -> list:
     return value
 
 
+def _labels(values: object) -> None:
+    for value in sequence(values):
+        text(value)
+
+
+def _optional_info(info: dict) -> None:
+    """Validate known optional fields without dropping unknown provider extensions."""
+    for key in ("city", "venue"):
+        if key in info:
+            text(info[key])
+    if "match_type_number" in info:
+        number(info["match_type_number"], 1)
+    if "player_of_match" in info:
+        _labels(info["player_of_match"])
+    for labels in _object(info.get("officials", {})).values():
+        _labels(labels)
+    for gap in _array(info.get("missing", [])):
+        if isinstance(gap, str):
+            text(gap)
+            continue
+        require(_object(gap), "Empty missing-field declaration")
+        for field, details in gap.items():
+            text(field)
+            if field == "powerplays":
+                require(_object(details), "Missing powerplay innings")
+                for innings, labels in details.items():
+                    require(re.fullmatch("[1-9][0-9]*", innings), "Invalid missing innings")
+                    _labels(labels)
+            else:
+                _labels(details)
+    event = _object(info.get("event", {}))
+    for key in ("name", "stage", "sub_name", "group", "match_number"):
+        if key in event:
+            if key in {"group", "match_number"} and type(event[key]) is int:
+                number(event[key])
+            else:
+                text(event[key])
+    outcome = _object(info.get("outcome", {}))
+    for key in ("result", "method", "winner", "eliminator", "bowl_out"):
+        if key in outcome:
+            text(outcome[key])
+    for margin in _object(outcome.get("by", {})).values():
+        number(margin)
+    if "toss" in info:
+        toss = _object(info["toss"])
+        text(toss["decision"])
+        text(toss["winner"])
+        require(type(toss.get("uncontested", False)) is bool, "Invalid toss flag")
+    for attempt in _array(info.get("bowl_out", [])):
+        text(_object(attempt)["bowler"])
+        text(attempt["outcome"])
+
+
 def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
     info = doc["info"]
     teams = row["teams"]
@@ -104,6 +157,8 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
     event_counts = []
     for item in innings:
         inn = _object(item)
+        if "absent_hurt" in inn:
+            _labels(inn["absent_hurt"])
         require(inn["team"] in teams, "Unknown innings team")
         batting = set(rosters[inn["team"]])
         metrics["innings"] += 1
@@ -130,7 +185,9 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
         miscounts = {}
         for label, detail in _object(inn.get("miscounted_overs", {})).items():
             require(label.isascii() and label.isdecimal(), "Invalid miscount label")
-            count = detail["balls"]
+            count = _object(detail)["balls"]
+            if "umpire" in detail:
+                text(detail["umpire"])
             if isinstance(count, str):
                 require(re.fullmatch("[0-9]+", count), "Invalid miscount count")
                 count = int(count)
@@ -164,6 +221,8 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                         or ball["bowler"] not in roster_names or ball["bowler"] in batting):
                     warnings.add("roster_role")
                 runs = _object(ball["runs"])
+                if "non_boundary" in runs:
+                    require(type(runs["non_boundary"]) is bool, "Invalid boundary flag")
                 extras = _object(ball.get("extras", {}))
                 require(not {"wides", "noballs"} <= extras.keys(), "Conflicting extras")
                 if extras.get("legbyes") == 0:
@@ -181,6 +240,8 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                     text(wicket["kind"])
                     person(wicket["player_out"])
                     for fielder in _array(wicket.get("fielders", [])):
+                        require(type(_object(fielder).get("substitute", False)) is bool,
+                                "Invalid substitute flag")
                         if "name" in _object(fielder):
                             person(fielder["name"])
                         elif fielder.get("substitute") is True:
@@ -190,11 +251,18 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                     metrics["wickets"] += 1
                 if "review" in ball:
                     review = _object(ball["review"])
+                    for field in ("by", "decision", "type", "umpire"):
+                        if field in review:
+                            text(review[field])
+                    require(type(review.get("umpires_call", False)) is bool, "Invalid review flag")
                     if "batter" in review:
                         person(review["batter"])
                     metrics["reviews"] += 1
                 for kind, changes in _object(ball.get("replacements", {})).items():
                     for change in sequence(changes):
+                        for field in ("role", "team", "reason"):
+                            if field in _object(change):
+                                text(change[field])
                         person(change["in"])
                         if kind == "match" or "out" in change:
                             person(change["out"])
@@ -232,6 +300,7 @@ def inspect_match(raw: bytes, match_id: str, masters: dict[str, set[str]]) -> di
         require(date.fromisoformat(text(meta["created"])).isoformat() == meta["created"],
                 "Invalid creation date")
         info = _object(doc["info"])
+        _optional_info(info)
         kind = text(info["match_type"])
         event = _object(info.get("event", {})).get("name")
         if event is not None:

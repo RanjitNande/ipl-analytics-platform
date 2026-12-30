@@ -22,7 +22,8 @@ CREATE TABLE versions (
     path TEXT UNIQUE, details TEXT NOT NULL, PRIMARY KEY(match_id, digest)
 );
 CREATE TABLE members (
-    archive TEXT REFERENCES archives(id), name TEXT NOT NULL, match_id TEXT, digest TEXT,
+    archive TEXT NOT NULL REFERENCES archives(id), name TEXT NOT NULL,
+    match_id TEXT NOT NULL, digest TEXT NOT NULL,
     PRIMARY KEY(archive, name), FOREIGN KEY(match_id,digest) REFERENCES versions(match_id,digest)
 );
 CREATE INDEX by_version ON members(match_id,digest);

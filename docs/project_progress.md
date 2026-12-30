@@ -6,9 +6,9 @@ The [offline processor](commands.md#process-bronze-offline) prepared 48 batches 
 
 Verified all four Register files, 14,137 roster players, 60 other participants and 598 venues. Checked 29 portraits, 133 stadium views and 29 player previews. No image files entered Silver or Gold.
 
-Compared every batch row with the historical manifest. All 4,955 warning records, 2,852 missing-field flags and [analytical restrictions](#phase-3f-final-collection-audit) matched. No inputs needed quarantine. The [manifest](manifests.md#bronze-processing) pins this release. Changed inputs require review. Phase 5 needs separate approval.
+Compared every batch row with the historical manifest. All 4,955 warning records, 2,852 missing-field flags and [analytical restrictions](#phase-3f-final-collection-audit) matched. No inputs needed quarantine. The original processor pinned this release. The correction below supersedes its verification procedure. Phase 5 remains blocked.
 
-### Verification results
+### Original version 1 results
 
 The [collection checks](commands.md#final-collection-audit) passed. All 25,091 pre-existing data files kept the same paths, file identities, sizes, modification times, permissions and SHA-256 checksums. The 49 new private manifest files used 17,449,513 bytes. No raw data was copied. The release checksum was `f5a93f24e544116671279c9687100614fad9e4625f6192bd3ace9d572a18866d`.
 
@@ -21,6 +21,33 @@ The [collection checks](commands.md#final-collection-audit) passed. All 25,091 p
 All three returned the same checksum. The last two left every manifest unchanged. The checkout used 4.74 GiB of 55 GiB. Free disk was 88.51 GiB. Available memory stayed above 3.02 GiB in one-second samples. Additional cost was ₹0.
 
 All 34 package archives and installed builds passed verification. The [full suite](commands.md#test-the-environment) passed 538 tests in 13.26 seconds with both HTTPS checks enabled. The 23 new tests include recovery, corrupt files, competing revisions, identity restrictions and resource checks.
+
+### Engineering corrections · 31 December 2026
+
+Reproduced the audit failures on isolated fixtures at `2df7193`. [Version 2](manifests.md#approval-and-revision-history) fixes the processing checks. Phase 5 remains blocked.
+
+| Finding | Evidence after correction |
+| --- | --- |
+| F1 · Recovery | Eight child processes exited at publication or cleanup boundaries. Each restart verified the stage and finished without stray links. The directory sync order passed. Hardware power loss was not tested. |
+| F2 · Membership | New tables reject null keys. Read-only checks rejected missing, duplicate, extra, null and conflicting links in older tables. |
+| F3 · Archive metadata | Verified counts, expanded sizes, Register references and notice hashes against the ZIPs. Rejected altered and oversized summaries. |
+| F4 · Revisions | An unapproved input or validation version stopped before batch publication. A reviewed synthetic revision reused the unchanged batch and retained both releases. |
+| F5 · Optional fields | Rejected malformed officials, missing-field declarations and nested values. All 23,661 real files passed the revised checks. |
+| F6 · Concurrent changes | Rejected changes to content, file identity and presence. A [verified reader](commands.md#read-a-verified-release) detected a replacement before returning the affected bytes. Other writers must respect the lock. |
+| F7 · Photo decoding | Deferred caching. The audit measured 19.27 seconds of decoding. Keep the full check until cached results can be safely invalidated. |
+| F8 · Tests | Replaced the stubbed source and profile steps with local ZIPs, Register files, manifests and SQLite records. The network fixture supplies synthetic responses. |
+
+An independent read of the archives, Bronze files and 48 batch manifests found no differences. All 4,957 matches with a warning or scoring hold retained their restrictions. All 25,091 original files kept the same fingerprints. The 162 photographs and 29 previews matched. Version 1 remains available as evidence. Version 2 added 17,449,646 bytes of private metadata.
+
+The new release SHA-256 is `a42e7a0805d9839aaf3a438912a67d22e5843d7810bf58ba6c722e3d9c8c0623`. The initial build and both final checks produced this hash. The repeat and read-only checks left all files in both releases unchanged.
+
+| Run | Seconds | CPU | Peak memory |
+| --- | ---: | ---: | ---: |
+| Initial validation | 137.61 | 88% | 172,364 KiB |
+| Repeat | 53.23 | 83% | 172,180 KiB |
+| Read-only verification | 51.95 | 85% | 172,476 KiB |
+
+All 590 tests passed in 15.73 seconds with HTTPS enabled, including 52 added cases. All 34 locked builds and package checksums passed. The checkout used 4.76 GiB of 55 GiB. Free disk was 88.46 GiB and sampled available RAM stayed above 3.77 GiB during processing. Cost was ₹0.
 
 ## Player preview migration
 

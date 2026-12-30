@@ -43,9 +43,15 @@ Use the private snapshot after the [collection checks](#final-collection-audit).
 
 Both commands must succeed and return the same path and full SHA-256. This checksum identifies one complete [input list](manifests.md#bronze-processing). Never select files by modification time or load all batches in the folder.
 
-- **Interrupted run.** Check free space and memory. Repeat the first command. It checks every file again and reuses complete batches.
+- **Interrupted run.** Check free space and memory. Repeat the first command. It checks every file again and reuses verified batches. A hidden `.part` file belongs to one output. The builder verifies its contents, completes an interrupted link or rebuilds a verified partial write. Verification alone never repairs files. Leave unknown files, old temporary names and conflicting links for review.
 - **Invalid input.** A build stops at the first failure. Inspect the private issue record in `data/quarantine/bronze/` if present. Leave the source and earlier runs intact. Follow [Bronze recovery](acquisition.md#recover-bronze-files) or restore verified evidence for the exact snapshot. Recheck the affected source before retrying.
 - **Missing or conflicting output.** Rebuild a missing manifest from verified inputs. Preserve conflicting files for review. Never overwrite them or trust an earlier success after a failure. Changed source releases and competing revisions need a separate review.
+
+### Read a verified release
+
+Use [verified_matches](../src/data_collection/processing.py) from the project environment. Pass the absolute checkout path. It holds the worker lock, verifies the release, then yields each row and its checked JSON bytes. Read those bytes directly. For Register, profile or media inputs, check the current release and verify the exact bytes against its referenced checksums. Keep results provisional until the reader finishes successfully.
+
+The lock coordinates CricIntel workers. It cannot prevent a separate program from changing files. Avoid editing the checkout’s data during a run. Identity checks catch changes between reads and publication, but cannot freeze the filesystem or protect a later independent read.
 
 ## Plan historical acquisition offline
 
