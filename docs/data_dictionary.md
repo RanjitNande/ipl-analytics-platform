@@ -224,6 +224,14 @@ Check duplicate matches and deliveries, required types, player and team membersh
 
 Citizenship is the source's P27 label. Gender is P21. Position claims can relate to another sport. Neither cricket roles nor team representation can be inferred from these claims. Keep all source values and revisions for later review. The position, birth year, identity resolution and photo data are independent of match eligibility. Hold unconfirmed facts. Replace a snapshot only after review of changed sources, terms and decisions.
 
+## Stadium pilot
+
+Under ignored `data/bronze/manifests/stadiums/`, `venues.json` separates 550 match venues from 48 Register-only IDs. Preserve the 299 alias rows and [historical identity holds](phase3c6_acceptance.md). Do not merge sites by city or display name. `selection.json` pins the 12 review choices and cached response references. `samples.json` contains one pending view per venue in this pilot. Keep venue ID, Cricinfo ground ID, article and Wikidata revisions, coordinates, Commons file ID, page and file revisions, licence, credit, content hash and local path together. Multiple views can share a venue key. Preserve reported and decoded height when a resized file differs by one pixel. The original pending status records the pilot as captured. The [release](phase3e_acceptance.md) records approval separately.
+
+- `review.json` pins request envelopes and decisions by Commons page ID. `stadiums.json` joins one row per Register ID to zero or more reviewed views. Only linked profiles have article and item revisions and coordinates. Capacity, opening and country arrays retain source claims. Empty arrays mean unknown. Do not infer former capacities or historical locations.
+- The release keeps one outcome per Commons title. Image records use Commons page ID, source revision and SHA-256. `approved` marks pilot photos and `reviewed` marks later visual checks. Prefer the approved pilot as primary, otherwise use the first reviewed page ID in ascending order. Never rank venues using coverage.
+- Under `data/reports/stadiums/`, `coverage.json` counts venues, views, outcomes, licences and display file bytes. `groups.json` breaks coverage down by provisional competition ID, source folder category, format, gender and decade. Group denominators overlap. The WPL pilot predates the gender subfolder. `backlog.json` gives one neutral placeholder and identity status per uncovered Register ID. Compare it to the title outcomes before any authorised refresh.
+
 ## Photograph metadata
 
 Proposed MySQL design for Phase 6. Store only metadata and relative paths in MySQL. Keep all image bytes on disk. Separate the file from its source and subject so identical bytes can retain different provenance without duplicating storage.

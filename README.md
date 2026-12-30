@@ -180,6 +180,12 @@ Run `.conda/cricintel/bin/python -I scripts/photo_review.py` for the [final cove
 
 This compares both private snapshots offline. Use `--build` to create missing derived outputs from the same verified evidence. Conflicts stop the run. The original `scripts/players.py --pilot` checks only the early 14-person discovery sample. The decoder uses the existing Ubuntu Pillow installation in a separate process. Keep [venue work](docs/phase3_readiness.md) and future acquisition subject to separate approval.
 
+## Stadium samples offline
+
+Open `data/reports/stadiums/stadiums.html` locally for the [Phase 3E gallery](docs/phase3e_acceptance.md). It shows 133 licensed views across 90 grounds, including all 12 approved samples. Select a photo to see the full local rendition. Each card includes the source, author, licence and venue evidence. The original `gallery.html` and `gallery.jpg` remain the pilot record.
+
+Run `.conda/cricintel/bin/python -I scripts/stadiums.py` to verify the [manifest](docs/data_dictionary.md#stadium-pilot), credits, files, gallery and coverage offline. Use `--pilot` for the original sample alone. Add `--build` only to restore missing derived files from the same private evidence. A Git clone alone cannot reproduce the gallery. No automatic downloads.
+
 ## Project guide
 
 | Question | Start here |

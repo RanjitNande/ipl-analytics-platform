@@ -1,5 +1,11 @@
 # Project progress
 
+**30 December 2026 · [Phase 3E conditional pass](phase3e_acceptance.md).** Resumed after approval of all 12 views on published `3b99cb0`. Screened all 598 venues, linked 300 profiles and verified 133 photographs for 90 grounds. Preserved 508 gaps. Offline replay and 485 tests including HTTPS passed. No publication or Phase 3F.
+
+**30 December 2026 · Original Phase 3E pilot checkpoint.** [Gallery](../README.md#stadium-samples-offline) of 12 actual Commons photographs across eight countries. Clean starting commit `3b99cb0`, ahead four, 461 tests passed. Verified 550 match venues and 48 separate Register entries. Only the selected 12 have pilot profiles. A direct ground property lookup returned one link. After incomplete API responses, explicit coordinate limits and article revisions supplied the remaining ground references. The Melbourne rendition decoded at 960 × 637 against 960 × 638 reported. Preserved both values and resumed from receipts. The gallery retains the Mirpur watermark and labels the 2008 Bridgetown renovation. The private contact sheet is a one-time local export. No photos are assigned for downstream use.
+
+Offline verification matched the gallery and 12 distinct image hashes in 1.49 s at 100% of one CPU and 151,816 KiB peak RSS. Stadium folders used 6,029,312 allocated bytes with about 90 GiB free. No installed packages or expenditure. The 25 player portraits, their thumbnails and backlog hashes matched. All 471 tests including HTTPS passed in 8.25 s. Bulk work awaits visual approval. No publication or Phase 3F.
+
 **30 December 2026 · [Final player coverage review](photo_review.md).** Preserved 25 portraits, reconciled 1,354 titles and retained 368 rights holds and six busy searches. Verified all match and Register hashes. The private backlog covers 14,112 roster IDs. Offline replay and 461 tests including HTTPS passed. No acquisition, publication or Phase 3E work.
 
 **29 December 2026 · [Phase 3D.1 conditional pass](phase3d1_acceptance.md).** Reconciled 768 prior candidates. Reused 6,760 article links and screened 1,265 new titles plus 89 regional leads. Five more portraits passed review, bringing the total to 25 of 14,137. Six Commons searches remain busy. Offline verification and 453 tests including HTTPS passed. Publication and Phase 3E await separate approval.
@@ -192,4 +198,4 @@ Proceed one approved phase at a time. Test, document and review the exit evidenc
 | 14 | Deploy locally on Ubuntu | NGINX integration, Docker Compose profiles, GitHub Actions CI, end-to-end offline and security tests, recovery drill, resource and latency benchmarks and a repeatable interview demonstration |
 | 15 | Prepare handover | Reproducible demo, README, architecture and lineage diagrams, dictionary, report, résumé, presentation, interviews, limitations and next steps |
 
-**Next decision.** Ranjit may approve Phase 3E separately. GitHub publication also requires explicit approval.
+**Next decision.** Ranjit may approve Phase 3F separately. GitHub publication also requires explicit approval.

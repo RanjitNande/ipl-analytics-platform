@@ -20,7 +20,7 @@ All steps remain within major Phase 3. Each next step and publication require se
 | 3C.5D | Tournament, edition and series coverage expansion | [Conditional pass](phase3c5d_acceptance.md) |
 | 3C.6 | Cross-source reconciliation and coverage audit | [Conditional pass](phase3c6_acceptance.md) |
 | 3D | Player metadata and photographs | [Conditional pass](phase3d1_acceptance.md) · 25 verified portraits, partial coverage |
-| 3E | Stadium metadata and photographs | Pending |
+| 3E | Stadium metadata and photographs | [Conditional pass](phase3e_acceptance.md) · 300 linked profiles and 90 venues with photographs |
 | 3F | Final acquisition audit | Pending |
 
 ## Phase 3C decision
@@ -53,7 +53,7 @@ Use provider and match ID as the logical identity. Link identical digests to all
 - [x] **Ranjit approved Phase 3C.5D** for the local inventory.
 - [x] **Ranjit approved Phase 3C.6** for local reconciliation.
 - [x] **Ranjit approved local Phase 3D** and the twelve portrait examples.
-- [ ] Phase 3E and GitHub publication each need approval.
+- [ ] Phase 3F and GitHub publication each need approval.
 
 ## Photograph enrichment boundary
 
@@ -80,4 +80,4 @@ Use the [bounded runner](../README.md#wpl-pilot) for acquisition and validation.
 
 Cricsheet publishes recently added and recently played windows of 2, 7 and 30 days. Prefer overlapping **added** windows matched to elapsed time since the last successful run. A late historical addition can be missed by a played-date window. Neither listing guarantees every correction or withdrawal. Compare member hashes with periodic full snapshots and after gaps beyond the available windows. Investigate absences before removing any previously accepted match. Keep one immutable original per unique payload with references from each observation. Use the [correction rules](architecture.md#what-happens-on-a-retry) when publishing later layers.
 
-The next proposed decision concerns Phase 3E. No approval for expansion, venue photographs or Phase 4 is implied.
+Phase 3E retains the approved pilot. Further enrichment and Phase 3F require separate approval.

@@ -2,6 +2,10 @@
 
 Phase 1 established the design. Phase 2 verified a local Python environment. Phase 3B verified the [historical acquisition pilot](phase3b_acceptance.md). Models and dashboards remain planned.
 
+## How did you measure stadium coverage?
+
+I counted distinct Register IDs, including grounds with no match in the snapshot. [The release](phase3e_acceptance.md) has 133 photos for 90 of 598 venues. Several images depict the same site. Two Wankhede uploads even showed the same scene with different hashes. I kept the approved one, recorded the duplicate and verified the offline gallery against its manifest.
+
 ## Why are there so few portraits?
 
 [Phase 3D](phase3d_acceptance.md) found many valid profile links without suitable portraits. An identifier confirms a link. A separate Commons licence check and visual review establish whether I can use a specific file. I kept the original 20, [verified five more](phase3d1_acceptance.md) through article and file evidence, showed explicit gaps and excluded photo availability from recruitment features. The private offline verifier rebuilds the same display crops and refuses changed evidence.

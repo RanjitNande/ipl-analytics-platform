@@ -100,6 +100,8 @@ class Busy(AcquisitionError):
 class Client:
     """One worker. No redirects, cookies, credentials, proxies or compressed transfer."""
 
+    cache = CACHE
+
     def __init__(self, root: Path, online: bool):
         self.root = root
         self.online = online
@@ -158,7 +160,7 @@ class Client:
     def metadata(self, url: str, name: str, *, paginate: bool = False) -> tuple[dict, dict]:
         endpoint(url, False)
         require(re.fullmatch("[a-z0-9_]+", name), "Unsafe cache key")
-        path = CACHE / (name + "_" + sha(url.encode())[:12] + ".json")
+        path = self.cache / (name + "_" + sha(url.encode())[:12] + ".json")
         raw = read(self.root, path, 12 * MIB)
         if raw is None:
             body, receipt = self.request(url)
