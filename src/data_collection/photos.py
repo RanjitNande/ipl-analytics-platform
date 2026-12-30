@@ -162,19 +162,29 @@ def decision(player: dict, title: str, page: dict, shared: bool) -> dict:
                 subject_evidence="Register external ID, Wikidata P18 and Commons category or description")
 
 
-def decode(raw: bytes, item: dict) -> bytes:
+def _decode(raw: bytes, item: dict, fingerprint: bool) -> bytes:
     """Keep system Pillow outside the pinned project interpreter. No package installs."""
     kind = {"image/jpeg": "JPEG", "image/png": "PNG"}[item["mime_type"]]
     try:
         result = subprocess.run(["/usr/bin/python3", "-I", "-B", str(ROOT / "scripts/check_photo.py"),
                                  kind, str(item["width_px"]), str(item["height_px"]),
-                                 *map(str, item.get("frame", ()))],
+                                 *(["--dhash"] if fingerprint else map(str, item.get("frame", ())))],
                                 input=raw, capture_output=True, timeout=8, env={"LANG": "C.UTF-8"})
     except subprocess.TimeoutExpired as error:
         raise ValueError("Image decoder timeout") from error
-    if result.returncode or not result.stdout.startswith(b"\xff\xd8"):
+    valid = len(result.stdout) == 8 if fingerprint else result.stdout.startswith(b"\xff\xd8")
+    if result.returncode or not valid:
         raise ValueError("Image failed full decode")
     return result.stdout
+
+
+def decode(raw: bytes, item: dict) -> bytes:
+    return _decode(raw, item, False)
+
+
+def difference_hash(raw: bytes, item: dict) -> int:
+    """A 64-bit similarity hint. Never infer player identity from it."""
+    return int.from_bytes(_decode(raw, item, True), "big")
 
 
 def review(players: dict, pages: dict) -> list[dict]:

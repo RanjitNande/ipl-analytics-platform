@@ -234,6 +234,10 @@ Under ignored `data/bronze/manifests/stadiums/`, `venues.json` separates 550 mat
 
 ## Photograph metadata
 
+The [current player review](photo_review.md) stores one approved portrait per Register ID in `data/bronze/manifests/players/portraits_current.json`. Its `missing` list identifies players who need placeholders. The private `jerseys.json` review in the same folder records one decision per candidate page.
+
+SHA-256 checks the exact bytes. The 64-bit `dhash` compares brightness across the full image. Hold pairs that differ in five or fewer bits for review. A similar image cannot prove identity. Check player IDs, original and resized URLs, page IDs and checksums separately.
+
 Proposed MySQL design for Phase 6. Store only metadata and relative paths in MySQL. Keep all image bytes on disk. Separate the file from its source and subject so identical bytes can retain different provenance without duplicating storage.
 
 | Table and grain | Keys and fields |

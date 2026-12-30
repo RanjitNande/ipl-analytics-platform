@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from data_collection import photos, players, portraits, wikimedia as wm
+from data_collection import jerseys, photos, players, portraits, wikimedia as wm
 from data_collection.sources import AcquisitionError
 
 PID = "12345678"
@@ -334,3 +334,79 @@ def test_no_unreviewed_file_replacement():
     transfer = dict(url="fixture", file_size=len(original), content_type="image/png", sha256=wm.sha(original))
     with pytest.raises(AcquisitionError, match="revision"):
         portraits.check_bytes(original, item, transfer, set())
+
+
+def test_legacy_exclusion_uses_transfer_url(monkeypatch):
+    old = dict(page_id=42, original_image_url="original", original_sha1="old",
+               transfer=dict(url="resized", sha256="digest"))
+    records = {"removed.json": {"receipts": []}, "review_exclusions.json": {"removed": [old]},
+               "visual_review.json": {"decisions": []}, "article_review.json": {"decisions": []}}
+    monkeypatch.setattr(portraits, "pinned", lambda root, name, digest: records[name])
+    assert jerseys.exclusions(Path(".")) == ({42, "original", "old", "resized"}, {"digest"})
+    assert "url" not in old
+
+
+def test_jersey_requires_verified_id_category_caption_and_grant():
+    person = dict(player(), holds=[], external={"key_cricinfo": "123"}, photo_status="missing")
+    person["profile"]["P2697"] = ["123"]
+    candidate = page()
+    info = candidate["imageinfo"][0]
+    info.update(width=600, height=800, thumbwidth=960)
+    info["extmetadata"]["ImageDescription"] = {"value": "Example Player in team jersey"}
+    revision = dict(revid=1, slots={"main": {"content": "{{own}} {{self|cc-by-sa-4.0}}"}})
+    candidate["revisions"] = [revision]
+
+    def check(subject, category="Example Player"):
+        return jerseys.confirm(subject, category, candidate, {})
+
+    assert check(person)["player_id"] == PID
+    for change in (dict(holds=["disputed"]), dict(photo_status="available"),
+                   dict(external={"key_cricinfo": "456"}), dict(group="official_only")):
+        with pytest.raises(AcquisitionError):
+            check(dict(person, **change))
+    with pytest.raises(AcquisitionError):
+        check(person, "Different player")
+    revision["revid"] = 2
+    with pytest.raises(AcquisitionError, match="grant"):
+        check(person)
+    revision["revid"] = 1
+    revision["slots"]["main"]["content"] = "{{own}}"
+    with pytest.raises(AcquisitionError, match="grant"):
+        check(person)
+
+
+@pytest.mark.parametrize("field", ["player_id", "url", "original_image_url", "page_id",
+                                   "original_sha1", "sha256", "thumbnail_sha256", "dhash"])
+def test_repeated_portrait(field):
+    def photo(key, code):
+        return dict(player_id=key, url="view" + key, original_image_url="file" + key,
+                    page_id=int(key), original_sha1="sha1" + key, sha256="sha256" + key,
+                    thumbnail_sha256="thumb" + key, dhash=code)
+
+    first, second = photo("1", "0000000000000000"), photo("2", "000000000000003f")
+    jerseys.check_duplicates([first, second])
+    with pytest.raises(AcquisitionError):
+        jerseys.check_duplicates([first, dict(second, **{field: first[field]})])
+    with pytest.raises(AcquisitionError, match="Similar"):
+        jerseys.check_duplicates([first, dict(second, dhash="000000000000001f")])
+
+
+def test_difference_hash_checks_bytes_and_ignores_display_frame():
+    item = dict(mime_type="image/png", width_px=90, height_px=90)
+    raw = sample()
+    assert photos.difference_hash(raw, item) == photos.difference_hash(raw, dict(item, frame=[129, 6])) == 0
+    with pytest.raises(ValueError):
+        photos.difference_hash(raw[:-1], item)
+
+
+def test_rejected_media_cannot_reappear(tmp_path):
+    from data_collection.expansion import check_media
+
+    (tmp_path / "data").mkdir(mode=0o700)
+    check_media(tmp_path, [])
+    folder = tmp_path / wm.PHOTOS / "jerseys"
+    for directory in (tmp_path / "data" / "bronze", tmp_path / wm.PHOTOS.parent, tmp_path / wm.PHOTOS, folder):
+        directory.mkdir(mode=0o700)
+    (folder / "unexpected.jpg").write_bytes(b"rejected")
+    with pytest.raises(AcquisitionError, match="Unexpected retained media"):
+        check_media(tmp_path, [])

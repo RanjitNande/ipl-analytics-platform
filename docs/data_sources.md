@@ -105,6 +105,8 @@ For Wikimedia API clients, use an identifying User-Agent, serialize and cache re
 
 ### Photograph sources
 
+[Phase 3D.2](photo_review.md) used Cricinfo IDs to check identity against Wikidata. We could not verify access or photo reuse rights for the [ESPNcricinfo directory](https://www.espncricinfo.com/cricketers). The [published terms](https://i.imgci.com/link_to_database/MANAGEMENT/TERMS_USE.html) restrict copying. Keep collection blocked without permission. All four additions came from individually licensed Commons files.
+
 [Phase 3E](phase3e_acceptance.md) uses Cricsheet ground IDs and aliases for discovery, English Wikipedia revisions for ground links, and Wikidata sitelinks, coordinates and optional claims. Keep article text as private evidence. The offline gallery links sources without reproducing the articles. Only Commons files with individual attribution and licence checks are shown. Preserve the original credit and licence links on further use, including share-alike terms where applicable.
 
 The [stadium pilot](../README.md#stadium-samples-offline) uses Commons own-work grants or reviewed Flickr licences. Cross-check Register keys against article ground references, [Wikidata ground IDs](https://www.wikidata.org/wiki/Property:P3572) where present, coordinates and the depicted site. [Cric360](https://github.com/cogniqube/Cric360-Dataset), [world-stadiums](https://github.com/mapsam/world-stadiums) and [Austadiums](https://www.austadiums.com/stadiums/mcg) were reviewed as leads. No image was taken from these sources because individual reuse evidence was insufficient for this pilot.

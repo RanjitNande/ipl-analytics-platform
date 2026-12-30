@@ -175,6 +175,15 @@ def additions(root: Path, people: dict, active: list, review: dict, pages: dict,
     return added
 
 
+def check_media(root: Path, images: list) -> None:
+    """Reject stray files and symlinks, including rejected candidates."""
+    for folder, field in [(PHOTOS, "local_path"), (THUMBS, "thumbnail_path")]:
+        actual = {str(p.relative_to(root)) for p in (root / folder).rglob("*")
+                  if p.is_symlink() or not p.is_dir()}
+        expected = {r[field] for r in images} | portraits.additional_paths(root, field)
+        require(actual == expected, "Unexpected retained media")
+
+
 def run(root: Path, *, build: bool = False) -> dict:
     players.run(root)  # Verify the unchanged baseline and its original thumbnails first.
     with worker_lock(root):
@@ -192,10 +201,7 @@ def run(root: Path, *, build: bool = False) -> dict:
                 for t, p in pages.items()}
         added = additions(root, people, active, review, pages, rows, evidence["articles"], not build)
         images = active + added
-        for folder, field in [(PHOTOS, "local_path"), (THUMBS, "thumbnail_path")]:
-            actual = {str(p.relative_to(root)) for p in (root / folder).rglob("*")
-                      if p.is_symlink() or not p.is_dir()}
-            require(actual == {r[field] for r in images}, "Unexpected retained media")
+        check_media(root, images)
         manifest = encode(dict(profiles=discovery.PROFILES, baseline=discovery.IMAGES, review=REVIEW,
                                attribution=snapshot["attribution"], discovery=evidence, prior=prior,
                                candidates=rows, images=images))

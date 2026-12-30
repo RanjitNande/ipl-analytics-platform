@@ -1,5 +1,9 @@
 # Project progress
 
+**[Phase 3D.2](photo_review.md) passed with limits.** Four new portraits bring coverage to 29 players. The offline check reproduced the manifest, report and gallery in 28.11 seconds at 77% of one CPU and 229,724 KiB peak memory. The four files and thumbnails added 852,682 bytes. The checkout used 4.72 GiB with 88.7 GiB free. Live peak memory was not measured.
+
+The first build stopped because four older exclusions kept their URLs in transfer receipts. The reader now checks those receipts. A new test needed private directory permissions to reach the rejected-file check. With that fixture fixed, all 497 tests passed with HTTPS in 12.44 seconds. Dependency checks passed. The original 25 portraits, 133 stadium photos, 23,661 match hashes and four Register files verified offline. No spending or publication.
+
 **30 December 2026 · [Phase 3E conditional pass](phase3e_acceptance.md).** Resumed after approval of all 12 views on published `3b99cb0`. Screened all 598 venues, linked 300 profiles and verified 133 photographs for 90 grounds. Preserved 508 gaps. Offline replay and 485 tests including HTTPS passed. No publication or Phase 3F.
 
 **30 December 2026 · Original Phase 3E pilot checkpoint.** [Gallery](../README.md#stadium-samples-offline) of 12 actual Commons photographs across eight countries. Clean starting commit `3b99cb0`, ahead four, 461 tests passed. Verified 550 match venues and 48 separate Register entries. Only the selected 12 have pilot profiles. A direct ground property lookup returned one link. After incomplete API responses, explicit coordinate limits and article revisions supplied the remaining ground references. The Melbourne rendition decoded at 960 × 637 against 960 × 638 reported. Preserved both values and resumed from receipts. The gallery retains the Mirpur watermark and labels the 2008 Bridgetown renovation. The private contact sheet is a one-time local export. No photos are assigned for downstream use.

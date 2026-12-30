@@ -98,6 +98,7 @@ def collect(client: Client, person: dict, page: dict, evidence: dict, blocked: s
 SAMPLES = "046169754249836fd69be8f4e4cec0489b2951c083d006b70f3f6399268fc42f"
 REVIEW = "d23c640c206a1de9f08642f89d52329f098b9b6478bc48617228723529b56a59"
 REMOVED = "e31db8d51cd3ea273c5ca6c60c0fe0881023e397d57d3cac691190432f365cd5"
+JERSEYS = "fafb1cf518932262b5c40a106e5dc42bf39b204a634b64f3e22c2dc57ebed9b0"
 EXCLUDED = "fb0870e3b37436cb5799c2f23fef249eacf29842f3adbfb46264d180708e4cf7"
 TEAMS = "b4ad46140dc243e52cb11a1b7e85c99becb6fce34b4afbd8194f0fec8acdd524"
 # Percent zoom and vertical offset of the three tighter crops in the approved gallery.
@@ -108,6 +109,22 @@ def pinned(root: Path, name: str, digest: str) -> dict:
     raw = read(root, MANIFESTS / name, 4 * MIB)
     require(raw and sha(raw) == digest, "Missing or changed portrait review")
     return parse(raw)
+
+
+def additional_paths(root: Path, field: str) -> set[str]:
+    """Allow only exact reviewed files alongside the older 25-photo snapshot."""
+    raw = read(root, MANIFESTS / "jerseys.json", 4 * MIB)
+    if raw is None:
+        return set()
+    require(sha(raw) == JERSEYS, "Changed jersey review")
+    paths = set()
+    for row in parse(raw)["decisions"]:
+        if row["status"] == "approved":
+            data = read(root, Path(row[field]), 2 * MIB)
+            digest = row["transfer"]["sha256"] if field == "local_path" else row["thumbnail_sha256"]
+            require(data and sha(data) == digest, "Missing or changed additional portrait")
+            paths.add(row[field])
+    return paths
 
 
 def response(root: Path, evidence: dict) -> dict:

@@ -14,6 +14,9 @@ if __name__ == "__main__":
     warnings.simplefilter("error")
     Image.MAX_IMAGE_PIXELS = 2_000_000
     kind, width, height, *framing = sys.argv[1:]
+    fingerprint = framing[-1:] == ["--dhash"]
+    if fingerprint:
+        framing.pop()
     raw = sys.stdin.buffer.read(2 * 1024**2 + 1)
     if (len(raw) > 2 * 1024**2 or kind not in ("JPEG", "PNG")
             or (kind == "JPEG" and not raw.endswith(b"\xff\xd9"))
@@ -26,6 +29,17 @@ if __name__ == "__main__":
     with Image.open(io.BytesIO(raw), formats=[kind]) as image:
         image.load()
         thumbnail = ImageOps.exif_transpose(image).convert("RGB")
+        if fingerprint:
+            if framing:
+                sys.exit(1)
+            # Compare adjacent brightness levels on the whole, upright image.
+            pixels = thumbnail.convert("L").resize((9, 8), Image.Resampling.LANCZOS).tobytes()
+            bits = 0
+            for offset in range(0, 72, 9):
+                for i in range(offset, offset + 8):
+                    bits = (bits << 1) | (pixels[i] > pixels[i + 1])
+            sys.stdout.buffer.write(bits.to_bytes(8, "big"))
+            sys.exit(0)
         if framing:
             # Match the reviewed CSS frame. Crop only the display copy.
             zoom, position = map(int, framing)
