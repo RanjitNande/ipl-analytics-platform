@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -112,7 +112,8 @@ def record(db: sqlite3.Connection, observation: str, member: str, digest: str,
         require(saved == key, "Changed archive membership")
 
 
-def check_index(db: sqlite3.Connection, root: Path, observations: set[str]) -> None:
+def check_index(db: sqlite3.Connection, root: Path, observations: set[str],
+                *, seal: Callable[[Path], None] | None = None) -> None:
     require({a for a, in db.execute("SELECT id FROM archives")} == observations,
             "Unexpected observation")
     require(not db.execute("SELECT 1 FROM versions v LEFT JOIN members m USING(match_id,digest) "
@@ -125,6 +126,8 @@ def check_index(db: sqlite3.Connection, root: Path, observations: set[str]) -> N
 
     def visit(folder: Path) -> int:
         _check_folder(folder, device)
+        if seal:
+            seal(folder)
         count = 0
         for item in folder.iterdir():
             require(not item.is_symlink(), "Linked match entry")

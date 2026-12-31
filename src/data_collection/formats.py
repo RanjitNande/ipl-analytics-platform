@@ -51,7 +51,38 @@ def _labels(values: object) -> None:
         text(value)
 
 
-def _optional_info(info: dict) -> None:
+def _result(outcome: dict, teams: list[str], kind: str) -> None:
+    """Check the recorded decision, without deriving a winner from the score."""
+    if "method" in outcome:
+        text(outcome["method"])
+    for field in ("winner", "eliminator", "bowl_out"):
+        if field in outcome:
+            require(text(outcome[field]) in teams, "Unknown result team")
+    deciders = outcome.keys() & {"eliminator", "bowl_out"}
+    if "result" in outcome:
+        result = text(outcome["result"])
+        require(result in {"tie", "draw", "no result", "abandoned"}
+                and "winner" not in outcome and "by" not in outcome
+                and (not deciders or (result == "tie" and len(deciders) == 1)),
+                "Conflicting result")
+        return
+    require("winner" in outcome and not deciders, "Missing or conflicting winner")
+    if "by" not in outcome:
+        # Some provider decisions (for example awarded games) give only a method.
+        require("method" in outcome, "Missing victory margin")
+        return
+    margin = _object(outcome["by"])
+    require(margin.keys() in ({"runs"}, {"wickets"}, {"innings", "runs"}),
+            "Conflicting victory margin")
+    for amount in margin.values():
+        number(amount, 1)
+    if "innings" in margin:
+        require(kind in {"Test", "MDM"} and margin["innings"] == 1, "Invalid innings margin")
+    if "wickets" in margin:
+        require(margin["wickets"] <= 10, "Invalid wicket margin")
+
+
+def _optional_info(info: dict, teams: list[str]) -> None:
     """Validate known optional fields without dropping unknown provider extensions."""
     for key in ("city", "venue"):
         if key in info:
@@ -83,16 +114,12 @@ def _optional_info(info: dict) -> None:
                 number(event[key])
             else:
                 text(event[key])
-    outcome = _object(info.get("outcome", {}))
-    for key in ("result", "method", "winner", "eliminator", "bowl_out"):
-        if key in outcome:
-            text(outcome[key])
-    for margin in _object(outcome.get("by", {})).values():
-        number(margin)
+    if "outcome" in info:
+        _result(_object(info["outcome"]), teams, info["match_type"])
     if "toss" in info:
         toss = _object(info["toss"])
-        text(toss["decision"])
-        text(toss["winner"])
+        require(text(toss["decision"]) in {"bat", "field"} and text(toss["winner"]) in teams,
+                "Invalid toss decision or team")
         require(type(toss.get("uncontested", False)) is bool, "Invalid toss flag")
     for attempt in _array(info.get("bowl_out", [])):
         text(_object(attempt)["bowler"])
@@ -251,12 +278,14 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                     metrics["wickets"] += 1
                 if "review" in ball:
                     review = _object(ball["review"])
-                    for field in ("by", "decision", "type", "umpire"):
-                        if field in review:
-                            text(review[field])
+                    require(text(review["by"]) in teams and text(review["decision"]) in
+                            {"upheld", "struck down", "technical failure"}, "Invalid review")
+                    if "type" in review:
+                        require(text(review["type"]) == "wicket", "Unreviewed decision type")
+                    if "umpire" in review:
+                        text(review["umpire"])
                     require(type(review.get("umpires_call", False)) is bool, "Invalid review flag")
-                    if "batter" in review:
-                        person(review["batter"])
+                    person(review["batter"])
                     metrics["reviews"] += 1
                 for kind, changes in _object(ball.get("replacements", {})).items():
                     for change in sequence(changes):
@@ -264,8 +293,13 @@ def _inspect_play(doc: dict, row: dict, masters: dict[str, set[str]]) -> None:
                             if field in _object(change):
                                 text(change[field])
                         person(change["in"])
+                        if "team" in change:
+                            require(change["team"] in teams, "Unknown replacement team")
+                        if kind == "role":
+                            text(change["role"])
                         if kind == "match" or "out" in change:
                             person(change["out"])
+                            require(change["in"] != change["out"], "Self replacement")
                         metrics["replacements"] += 1
             metrics["legal"] += legal
             expected = miscounts.pop(str(ordinal), None)
@@ -300,13 +334,13 @@ def inspect_match(raw: bytes, match_id: str, masters: dict[str, set[str]]) -> di
         require(date.fromisoformat(text(meta["created"])).isoformat() == meta["created"],
                 "Invalid creation date")
         info = _object(doc["info"])
-        _optional_info(info)
         kind = text(info["match_type"])
         event = _object(info.get("event", {})).get("name")
         if event is not None:
             text(event)
         teams = sorted(text(team) for team in sequence(info["teams"]))
         require(len(teams) == len(set(teams)) == 2, "Invalid teams")
+        _optional_info(info, teams)
         dates = [date.fromisoformat(text(day)).isoformat() for day in sequence(info["dates"])]
         require(dates == info["dates"] == sorted(set(dates)), "Invalid dates")
         season = info["season"]

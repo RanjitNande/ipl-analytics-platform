@@ -26,7 +26,7 @@ The old and current historical manifests have different hashes because their pat
 
 ## Bronze processing
 
-[Run the offline checks](commands.md#process-bronze-offline) before reading any output. Version 2 writes private metadata under `data/bronze/manifests/processing/`. It leaves the originals in place. A successful run records the following files.
+[Run the offline checks](commands.md#process-bronze-offline) before reading any output. Version 3 writes private metadata under `data/bronze/manifests/processing/`. It leaves the originals in place. A successful run records the following files.
 
 | File or field | Meaning |
 | --- | --- |
@@ -34,14 +34,14 @@ The old and current historical manifests have different hashes because their pat
 | `matches/batch_<key>.jsonl` | Up to 500 matches in provider ID order. Each line is one JSON object. The batch key depends on the validation version, Register metadata and exact rows. Bump the version when validation rules change. |
 | `evidence` | Paths and hashes for [history](#historical-manifest), quality, competitions and Wikidata coverage. Join archive IDs to `originals.receipts` in history for the original source, time, licence and checksum. Keep all memberships. |
 | `registers` | Four CSV paths with their acquisition IDs, hashes, column names and counts. Read as UTF-8 strings. Keep leading zeros and empty values. |
-| `profiles` | Read the player file’s `profiles` map and the stadium file’s `venues` map by Register ID. Keep roles and identity holds. Use the current portrait list and stadium images for links and credits. Preserve placeholders. |
+| `profiles/<kind>_<key>.json` | One immutable metadata file per kind and checksum. Read the player file’s `profiles` map and the stadium file’s `venues` map by Register ID. Use the same release’s portrait list and stadium credits. Preserve roles, placeholders and identity holds. |
 | `data/quarantine/bronze/issue_<key>.json` | One distinct input failure by source, snapshot, version, expected hash when known and reason. Repeated identical failures share a record. No source bytes move. |
 
 ### Approval and revision history
 
 [The processor](../src/data_collection/processing.py) requires an approved history checksum and validation version. Together they select the expected checksum of the ordered SQLite version records. Review those inputs before adding a new approval. Never copy a checksum from a failed run to make it pass.
 
-The [index check](../src/data_collection/bronze_index.py) verifies the original ZIP entries, expanded byte counts, notice hashes and all membership links. It checks older databases without changing them. New tables also reject null membership keys. Every membership must resolve to one archive and one version.
+The [index check](../src/data_collection/bronze_index.py) verifies the original ZIP entries, expanded byte counts, notice hashes and all membership links. It checks older databases without changing them. New tables also reject null membership keys. Every membership must resolve to one archive and one version. A match belongs to exactly one calendar year. Multiple observations of that year and competition overlaps are allowed. The SQLite archive record uses a UTC detection time with six fractional digits and a `+00:00` offset. The source and summary limits are 128 and 16,384 bytes.
 
 `versions_sha256` covers the complete version history. `all_memberships` includes earlier revisions. `superseded_versions` counts older versions held outside current totals. Only the selected version of each match enters a batch. A reviewed revision can reuse unchanged batches. Preserve older releases and original files.
 

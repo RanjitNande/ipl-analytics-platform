@@ -9,6 +9,7 @@ from .archives import validate_zip
 from .bronze_io import Inputs
 from .formats import MATCH_ID, MAX_JSON, READABLE
 from .inventory import require
+from .manifest import _timestamp
 from .storage import GIB, available_memory
 from .wikimedia import encode, parse
 
@@ -37,10 +38,14 @@ def check_archive(root: Path, db: sqlite3.Connection, aid: str, receipt: dict, t
                    expanded=expanded, notices=notices)
     if source in PILOTS:
         summary["registers"] = {"cricsheet-" + k: v["acquisition_id"] for k, v in tables.items()}
-    record = db.execute("SELECT source,summary FROM archives WHERE id=? "
-                        "AND length(CAST(summary AS BLOB)) <= 16384", (aid,)).fetchone()
+    record = db.execute("SELECT source,summary,detected FROM archives WHERE id=? "
+                        "AND typeof(detected)='text' AND octet_length(detected)=32 "
+                        "AND octet_length(source) <= 128 AND typeof(summary)='text' "
+                        "AND octet_length(summary) <= 16384", (aid,)).fetchone()
     require(record and record[0] == source and encode(parse(record[1])) == encode(summary),
             "Invalid archive summary or notices")
+    # Match manifest.now() exactly, including a real calendar date and UTC offset.
+    _timestamp(record[2])
     for name, mid, digest in db.execute("SELECT name,match_id,digest FROM members WHERE archive=?", (aid,)):
         require(mid and MATCH_ID.fullmatch(mid) and name == mid + ".json" and digest
                 and members.pop(name, None) == digest, "Extra or conflicting archive member")
@@ -72,9 +77,11 @@ def reconcile(files: Inputs, db: sqlite3.Connection, archives: dict, tables: dic
             == db.execute("SELECT count(*) FROM members").fetchone()[0], "Membership total mismatch")
     require({aid for aid, in db.execute("SELECT id FROM archives")} == archives.keys(),
             "Unexpected archive observation")
+    # A calendar archive can be observed again after a revision. Count years, not receipts.
     require(not db.execute("SELECT match_id FROM members JOIN archives ON archive=id GROUP BY match_id "
-                           "HAVING sum(source GLOB 'cricsheet-[0-9][0-9][0-9][0-9]') < 1 LIMIT 1")
-            .fetchone(), "Missing annual membership")
+                           "HAVING count(DISTINCT source) FILTER "
+                           "(WHERE source GLOB 'cricsheet-[0-9][0-9][0-9][0-9]') != 1 LIMIT 1")
+            .fetchone(), "Missing or conflicting annual membership")
     require(db.execute("SELECT count(*)=count(DISTINCT digest) AND count(*)=count(DISTINCT path) "
                        "FROM versions").fetchone() == (1,), "Duplicate version or missing path")
     previous = 0

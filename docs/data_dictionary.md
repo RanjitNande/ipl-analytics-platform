@@ -14,6 +14,8 @@ Use this guide to interpret match records and planned calculations. For fields s
 
 Check names and optional fields against [Cricsheet JSON](https://cricsheet.org/format/json/) and the [Register](https://cricsheet.org/register/). The reviewed schema is 1.3.0. Hold unknown versions for review.
 
+The [match validator](../src/data_collection/formats.py) checks the recorded toss and result against the participating teams. Keep wins by runs, wickets or an innings and runs separate. A tie can have a bowl-out or eliminator. Keep method-based results without a margin and technical review failures as recorded. Never infer a score, convert a missing review into a decision or discard a scoring hold.
+
 ## Historical evidence
 
 Use these levels in [cross-source checks](acquisition.md#cross-source-reconciliation). Keep the Cricsheet index separate. Store the deepest **observed** level by source version and component.

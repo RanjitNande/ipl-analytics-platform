@@ -3,13 +3,15 @@
 import io
 import json
 import os
+import signal
 import sqlite3
+import uuid
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from data_collection import bronze_index, processing as p, storage, year_index
+from data_collection import bronze_index, processing as p, releases, storage, year_index
 from data_collection.bronze_io import Inputs, Publication
 from data_collection.sources import AcquisitionError
 from data_collection.wikimedia import save
@@ -449,31 +451,36 @@ def test_archive_summary_rebuilt_from_zip(release, field, value):
     assert not (root / p.OUTPUT).exists()
 
 
+def revise(root, worker, net, revision):
+    snapshot = json.loads((root / p.HISTORY).read_bytes())
+    receipts = snapshot["originals"]["receipts"]
+    registers = {r["source_id"]: k for k, r in receipts.items() if "bronze" in r}
+    doc = game()
+    doc["meta"]["revision"] = revision
+    raw = p.encode(doc)
+    aid, summary = archive(worker, net, "cricsheet-2001", {"51": raw}, registers, receipts)
+    path = f"data/bronze/matches/versions/r{revision}_51.json"
+    save(root, Path(path), raw)
+    with year_index.inventory(root / p.BRONZE, False) as db, db:
+        year_index.checkpoint(db, aid, summary, False)
+        row = dict(p.inspect_match(raw, "51", MASTERS), path=path)
+        year_index.record(db, aid, "51.json", p.sha(raw), row, True)
+    snapshot["originals"]["memberships"] += 1
+    snapshot["matches"]["51"].update(path=path, archives=[aid], revision=revision, sha256=p.sha(raw))
+    return snapshot
+
+
 def test_revision_preserves_previous_release_and_reuses_unchanged_batch(release, worker, net, monkeypatch):
     root, games = release
     first = p.run(root)
     old = (root / first["path"]).read_bytes()
     unchanged = json.loads(old)["batches"][1]
     stamp = (root / unchanged["path"]).stat().st_mtime_ns
-    snapshot = json.loads((root / p.HISTORY).read_bytes())
-    receipts = snapshot["originals"]["receipts"]
-    registers = {r["source_id"]: k for k, r in receipts.items() if "bronze" in r}
-    doc = game()
-    doc["meta"]["revision"] = 2
-    raw = p.encode(doc)
-    aid, summary = archive(worker, net, "cricsheet-2001", {"51": raw}, registers, receipts)
-    path = "data/bronze/matches/versions/new_51.json"
-    save(root, Path(path), raw)
-    with year_index.inventory(root / p.BRONZE, False) as db, db:
-        year_index.checkpoint(db, aid, summary, False)
-        row = dict(p.inspect_match(raw, "51", MASTERS), path=path)
-        year_index.record(db, aid, "51.json", p.sha(raw), row, True)
+    snapshot = revise(root, worker, net, 2)
     files = set((root / p.OUTPUT).rglob("*"))
     with pytest.raises(AcquisitionError, match="Unreviewed"):
         p.run(root)
     assert set((root / p.OUTPUT).rglob("*")) == files
-    snapshot["originals"]["memberships"] += 1
-    snapshot["matches"]["51"].update(path=path, archives=[aid], revision=2, sha256=p.sha(raw))
     approve(root, snapshot, monkeypatch)
     second = p.run(root)
     assert p.run(root, verify=True) == second and first["sha256"] != second["sha256"]
@@ -610,3 +617,289 @@ def test_unapproved_snapshot_stops_before_staging(release, monkeypatch):
     with pytest.raises(AcquisitionError, match="Unapproved"):
         p.run(root)
     assert not (root / p.OUTPUT).exists()
+
+
+def test_retry_syncs_parent_of_preexisting_directory(release, monkeypatch):
+    root, _ = release
+    parent = root / p.OUTPUT.parent
+    real = os.fsync
+    synced = []
+
+    def sync(fd):
+        if Path(os.readlink(f"/proc/self/fd/{fd}")) == parent:
+            if not synced:
+                synced.append("failed")
+                raise OSError("directory sync failed")
+            synced.append("retry")
+        real(fd)
+
+    monkeypatch.setattr(os, "fsync", sync)
+    with pytest.raises(OSError, match="directory sync failed"):
+        p.run(root)
+    assert (root / p.OUTPUT).is_dir() and not list((root / p.OUTPUT).glob("ready*"))
+    assert p.run(root) == p.run(root, True)
+    assert synced[:2] == ["failed", "retry"]
+
+
+def test_identical_match_cannot_span_calendar_archives(release, worker, net, monkeypatch):
+    root, games = release
+    snapshot = json.loads((root / p.HISTORY).read_bytes())
+    receipts = snapshot["originals"]["receipts"]
+    registers = {r["source_id"]: k for k, r in receipts.items() if "bronze" in r}
+    raw = (root / games["51"]["path"]).read_bytes()
+    aid, summary = archive(worker, net, "cricsheet-2003", {"51": raw}, registers, receipts)
+    with year_index.inventory(root / p.BRONZE, False) as db, db:
+        year_index.checkpoint(db, aid, summary, False)
+        details, = db.execute("SELECT details FROM versions WHERE match_id='51'").fetchone()
+        year_index.record(db, aid, "51.json", p.sha(raw), json.loads(details), True)
+    snapshot["originals"]["memberships"] += 1
+    snapshot["matches"]["51"]["archives"] = sorted(games["51"]["archives"] + [aid])
+    approve(root, snapshot, monkeypatch)
+    with pytest.raises(AcquisitionError, match="annual membership"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
+
+
+@pytest.mark.parametrize("stamp", [
+    "invalid-time", "x" * 200000, "2026-02-30T12:00:00.000000+00:00",
+    "2026-12-28T00:00:00.000000+05:30", "2026-12-28 00:00:00.000000+00:00",
+], ids=["text", "oversized", "day", "offset", "separator"])
+def test_bad_archive_timestamp_blocks_cached_release(release, stamp):
+    root, _ = release
+    p.run(root)
+    with sqlite3.connect(root / p.INDEX) as db:
+        db.execute("UPDATE archives SET detected=?", (stamp,))
+    for verify in (True, False):
+        with pytest.raises(AcquisitionError, match="archive summary|timestamp"):
+            p.run(root, verify)
+
+
+@pytest.mark.parametrize("stop", ["batch_link", "batch_cleanup", "ready_link", "ready_cleanup"])
+def test_revision_after_process_death(release, worker, net, monkeypatch, stop):
+    root, _ = release
+    first = p.run(root)
+    original = releases.verified_profiles(root, first["sha256"])
+    output = root / p.OUTPUT
+    fixed = {f: (f.stat().st_ino, p.sha(f.read_bytes())) for f in output.rglob("*") if f.is_file()}
+    approve(root, revise(root, worker, net, 2), monkeypatch)
+    pid = os.fork()
+    if not pid:
+        link, unlink = os.link, os.unlink
+        target, action = stop.split("_")
+
+        def promote(src, dst, **kwargs):
+            link(src, dst, **kwargs)
+            if action == "link" and Path(dst).name.startswith(target + "_"):
+                os.kill(os.getpid(), signal.SIGKILL)
+
+        def cleanup(path, **kwargs):
+            unlink(path, **kwargs)
+            if action == "cleanup" and Path(path).name.startswith("." + target + "_"):
+                os.kill(os.getpid(), signal.SIGKILL)
+
+        os.link, os.unlink = promote, cleanup
+        try:
+            p.run(root)
+        finally:
+            os._exit(92)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == -signal.SIGKILL
+    abandoned = next(f for f in (output / "matches").glob("batch_*") if f not in fixed)
+    payload = abandoned.read_bytes()
+    approve(root, revise(root, worker, net, 3), monkeypatch)
+    last = p.run(root)
+    assert last == p.run(root, True) == p.run(root)
+    assert [row["revision"] for row, _ in p.verified_matches(root)] == [3, 1]
+    assert releases.verified_profiles(root, first["sha256"]) == original
+    latest = releases.verified_profiles(root, last["sha256"])
+    for name in ("players", "stadiums"):
+        assert original[name] != latest[name]
+    assert len(list((output / "profiles").glob("portraits_*.json"))) == 1
+    assert all((f.stat().st_ino, p.sha(f.read_bytes())) == value for f, value in fixed.items())
+    docs = [json.loads(f.read_bytes()) for f in output.glob("ready*")]
+    listed = {root / b["path"] for doc in docs for b in doc["batches"]}
+    assert listed == set(output.rglob("*.jsonl"))
+    assert all(f.stat().st_nlink == 1 for f in listed)
+    assert not list(output.rglob("*.part"))
+    if stop.startswith("batch"):
+        assert len(docs) == 2 and not abandoned.exists()
+        assert any(f.read_bytes() == payload for f in (root / releases.HELD).glob("batch_*"))
+    else:
+        assert len(docs) == 3 and abandoned.read_bytes() == payload
+
+
+def test_replay_rejects_corrupt_profile_without_fallback(release):
+    root, _ = release
+    ready = p.run(root)
+    path = root / json.loads((root / ready["path"]).read_bytes())["profiles"]["players"]["path"]
+    assert path != root / p.PROFILES
+    path.unlink()
+    save(root, path.relative_to(root), b"{}")
+    with pytest.raises(AcquisitionError, match="checksum"):
+        releases.verified_profiles(root, ready["sha256"])
+    with pytest.raises(AcquisitionError, match="Conflicting"):
+        p.run(root, True)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("outcome", {"winner": "Third", "by": {"runs": 5}}),
+    ("outcome", {"winner": "One", "by": {"runs": 2, "wickets": 3}}),
+    ("outcome", {"winner": "One", "by": {"wickets": 11}}),
+    ("outcome", {"winner": "Two", "by": {"runs": 0}}),
+    ("outcome", {"winner": "Two", "by": {"runs": 1, "innings": 1}}),
+    ("outcome", {"result": "draw", "winner": "One"}),
+    ("outcome", {"result": "draw", "eliminator": "Two"}),
+    ("outcome", {"result": "tie", "eliminator": "One", "bowl_out": "Two"}),
+    ("outcome", {"result": "unknown"}),
+    ("toss", {"winner": "One", "decision": "nonsense"}),
+    ("toss", {"winner": "Third", "decision": "field"}),
+    ("review", {}),
+    ("review", {"by": "One", "batter": "A"}),
+    ("review", {"by": "Third", "decision": "upheld", "batter": "A"}),
+    ("review", {"by": "Two", "decision": "unknown", "batter": "A"}),
+    ("replacements", {"role": [{"in": "A"}]}),
+    ("replacements", {"match": [{"in": "A", "out": "A"}]}),
+    ("replacements", {"match": [{"in": "A", "out": "B", "team": "Third"}]}),
+])
+def test_inconsistent_decisions(field, value):
+    doc = game("ODI")
+    target = doc["info"] if field in {"outcome", "toss"} else doc["innings"][0]["overs"][0]["deliveries"][0]
+    target[field] = value
+    row = p.inspect_match(p.encode(doc), "51", MASTERS)
+    assert row["status"] == "structurally_invalid" and "metrics" not in row
+
+
+@pytest.mark.parametrize("outcome", [
+    {"winner": "One", "by": {"innings": 1, "runs": 2}},
+    {"winner": "One", "method": "Awarded"},
+    {"result": "tie", "bowl_out": "Two"},
+    {"result": "tie", "eliminator": "One"},
+])
+def test_provider_decisions_keep_recorded_variations(outcome):
+    doc = game()
+    doc["info"].update(outcome=outcome, toss={"winner": "Two", "decision": "bat"})
+    doc["innings"][0]["overs"][0]["deliveries"][0]["review"] = {
+        "by": "One", "batter": "A", "decision": "technical failure"}
+    row = p.inspect_match(p.encode(doc), "51", MASTERS)
+    assert row["status"] in p.READABLE and row["metrics"]["reviews"] == 1
+
+
+def change_inventory(root, change):
+    if change == "receipt":
+        folder = root / "data/downloads/manifests"
+        receipt = json.loads(next(folder.glob("*.json")).read_bytes())
+        receipt["acquisition_id"] = uuid.uuid4().hex
+        path = folder / (receipt["acquisition_id"] + ".json")
+        path.write_bytes(p.encode(receipt))
+        path.chmod(0o600)
+    elif change == "match":
+        save(root, p.BRONZE / "matches/unlisted_53.json", b"{}")
+    else:
+        parent = (root / p.PROFILES).parent
+        moved = root / "saved"
+        parent.rename(moved)
+        if change == "symlink":
+            parent.symlink_to(moved, target_is_directory=True)
+        else:
+            parent.mkdir(mode=0o700)
+            for item in moved.iterdir():
+                item.rename(parent / item.name)
+
+
+@pytest.mark.parametrize("change", ["receipt", "match", "symlink", "directory"])
+@pytest.mark.parametrize("point", ["publish", "read"])
+def test_inventory_race(release, monkeypatch, change, point):
+    root, _ = release
+
+    def external_writer():
+        pid = os.fork()
+        if not pid:
+            try:
+                change_inventory(root, change)
+                os._exit(0)
+            finally:
+                os._exit(92)
+        assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+
+    if point == "publish":
+        prepare = Publication.prepare
+
+        def race(output):
+            prepare(output)
+            if output.path.name.startswith("ready_"):
+                external_writer()
+
+        monkeypatch.setattr(Publication, "prepare", race)
+        with pytest.raises(AcquisitionError, match="changed during processing|Unsafe Bronze directory"):
+            p.run(root)
+        assert not list((root / p.OUTPUT).glob("ready*"))
+    else:
+        p.run(root)
+        reader = p.verified_matches(root)
+        next(reader)
+        external_writer()
+        with pytest.raises(AcquisitionError, match="changed during processing|Unsafe Bronze directory"):
+            list(reader)
+
+
+@pytest.mark.parametrize("linked", [False, True])
+def test_interrupted_profile_before_new_snapshot(release, worker, net, monkeypatch, linked):
+    root, _ = release
+    first = p.run(root)
+    old = releases.verified_profiles(root, first["sha256"])
+    approve(root, revise(root, worker, net, 2), monkeypatch)
+    raw = (root / p.PROFILES).read_bytes()
+    output = Publication(root, releases.profile_path("players", p.sha(raw)), raw, False)
+    output.prepare()
+    if linked:
+        os.link(output.stage, output.path)
+    approve(root, revise(root, worker, net, 3), monkeypatch)
+    assert p.run(root) == p.run(root, True)
+    assert releases.verified_profiles(root, first["sha256"]) == old
+    assert not output.stage.exists()
+    if linked:
+        assert output.path.stat().st_nlink == 1 and output.path.read_bytes() == raw
+    else:
+        held, = (root / releases.HELD).glob("players_*")
+        assert held.read_bytes() == raw
+
+
+def test_recovery_preserves_unknown_output(release):
+    root, _ = release
+    ready = p.run(root)
+    path = p.OUTPUT / "matches/batch_aaaaaaaaaaaaaaaa.jsonl"
+    save(root, path, b"unrelated")
+    with pytest.raises(AcquisitionError, match="Unlisted"):
+        p.run(root)
+    assert (root / path).read_bytes() == b"unrelated"
+    assert p.sha((root / ready["path"]).read_bytes()) == ready["sha256"]
+
+
+def test_extra_acquisition_object(release):
+    root, _ = release
+    p.run(root)
+    save(root, Path("data/downloads/objects") / p.sha(b"extra"), b"extra")
+    with pytest.raises(AcquisitionError, match="object inventory"):
+        p.run(root, True)
+
+
+def test_recovery_cannot_follow_substituted_batch_folder(release, monkeypatch):
+    root, _ = release
+    target = root / "unrelated"
+    target.mkdir(mode=0o700)
+    sentinel = target / ".batch_bbbbbbbbbbbbbbbb.jsonl.part"
+    sentinel.write_bytes(b"preserve")
+    sentinel.chmod(0o400)
+    prepare = Publication.prepare
+
+    def swap(output):
+        prepare(output)
+        if output.path.name.startswith("ready_"):
+            folder = root / p.OUTPUT / "matches"
+            folder.rename(root / "saved")
+            folder.symlink_to(target, target_is_directory=True)
+
+    monkeypatch.setattr(Publication, "prepare", swap)
+    with pytest.raises(AcquisitionError, match="Unsafe Bronze directory"):
+        p.run(root)
+    assert sentinel.read_bytes() == b"preserve"
+    assert not (root / releases.HELD).exists()

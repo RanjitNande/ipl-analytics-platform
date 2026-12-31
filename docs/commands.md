@@ -44,6 +44,7 @@ Use the private snapshot after the [collection checks](#final-collection-audit).
 Both commands must succeed and return the same path and full SHA-256. This checksum identifies one complete [input list](manifests.md#bronze-processing). Never select files by modification time or load all batches in the folder.
 
 - **Interrupted run.** Check free space and memory. Repeat the first command. It checks every file again and reuses verified batches. A hidden `.part` file belongs to one output. The builder verifies its contents, completes an interrupted link or rebuilds a verified partial write. Verification alone never repairs files. Leave unknown files, old temporary names and conflicting links for review.
+- **Interrupted revision.** A build checks all completed release lists before retiring an abandoned promotion. It keeps shared batches and saves interrupted files in `data/quarantine/bronze/interrupted/` before removing their unfinished names. A final batch without a trusted reference blocks recovery. Investigate the files before retrying.
 - **Invalid input.** A build stops at the first failure. Inspect the private issue record in `data/quarantine/bronze/` if present. Leave the source and earlier runs intact. Follow [Bronze recovery](acquisition.md#recover-bronze-files) or restore verified evidence for the exact snapshot. Recheck the affected source before retrying.
 - **Missing or conflicting output.** Rebuild a missing manifest from verified inputs. Preserve conflicting files for review. Never overwrite them or trust an earlier success after a failure. Changed source releases and competing revisions need a separate review.
 
@@ -51,7 +52,9 @@ Both commands must succeed and return the same path and full SHA-256. This check
 
 Use [verified_matches](../src/data_collection/processing.py) from the project environment. Pass the absolute checkout path. It holds the worker lock, verifies the release, then yields each row and its checked JSON bytes. Read those bytes directly. For Register, profile or media inputs, check the current release and verify the exact bytes against its referenced checksums. Keep results provisional until the reader finishes successfully.
 
-The lock coordinates CricIntel workers. It cannot prevent a separate program from changing files. Avoid editing the checkout’s data during a run. Identity checks catch changes between reads and publication, but cannot freeze the filesystem or protect a later independent read.
+For historical profile replay, call [verified_profiles](../src/data_collection/releases.py) with the absolute checkout path and the full SHA-256 of a trusted release. It returns the checked JSON bytes for players, portraits and stadiums. Versions 1 and 2 resolve by checksum to the preserved snapshots. Missing or changed bytes block replay. Finish reading matches before opening this separate locked reader.
+
+The lock coordinates CricIntel workers. The processor checks file and directory identities, receipt and object sets, and every match directory. It repeats checks around publication and when the reader finishes. These checks cannot freeze the filesystem. An external writer can still race individual operations or change a file after a check. Keep other writers stopped and use only the bytes each reader verified.
 
 ## Plan historical acquisition offline
 

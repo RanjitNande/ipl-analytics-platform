@@ -6,7 +6,7 @@ Start with the decision a recruiter needs to make. Show the [verified results](p
 
 ### How do you restart a Bronze job?
 
-I [run the same command](commands.md#process-bronze-offline). It checks the original bytes again and reuses verified batches. Each match keeps all its source links. Only a successful run returns a complete input list. I stopped test workers before and after publishing a batch or ready file. A restart verified the temporary files, finished cleanup and reproduced the release.
+I [run the same command](commands.md#process-bronze-offline). It checks the original bytes again and reuses verified batches. Each match keeps all its source links. Only a successful run returns a complete input list. I stopped test workers before and after publishing a batch or ready file. A restart verified the temporary files, finished cleanup and reproduced the release. I also interrupted an update and approved a newer synthetic revision. The job kept shared batches, isolated unfinished work and replayed the earlier profiles by checksum.
 
 ### How did you measure stadium coverage?
 

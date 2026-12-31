@@ -65,7 +65,7 @@ def test_counts_and_optional_fields(audit):
 
 def test_adjustments_retirements_and_fielders(audit):
     doc = game()
-    doc["info"].update(outcome={"method": "D/L"}, missing=["reviews", {"umpires": ["unknown"]}])
+    doc["info"].update(outcome={"method": "D/L", "winner": "One"}, missing=["reviews", {"umpires": ["unknown"]}])
     innings = doc["innings"][0]
     innings.update(declared=True, penalty_runs={"pre": 5}, target={"runs": 10})
     doc["innings"].append(dict(team="Two", forfeited=True))

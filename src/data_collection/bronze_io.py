@@ -16,7 +16,8 @@ def _identity(info: os.stat_result) -> tuple[int, ...]:
             info.st_uid, info.st_mode, info.st_nlink)
 
 
-def _parent(root: Path, relative: Path, create: bool = False) -> Path:
+def _parent(root: Path, relative: Path, create: bool = False,
+            parents: dict[Path, tuple[int, int]] | None = None) -> Path:
     require(not relative.is_absolute() and relative.parts[:1] == ("data",)
             and ".." not in relative.parts, "Unsafe Bronze path")
     folder = root
@@ -25,10 +26,44 @@ def _parent(root: Path, relative: Path, create: bool = False) -> Path:
         folder /= part
         if create and not os.path.lexists(folder):
             folder.mkdir(mode=0o700)
+        identity = _directory_id(folder)
+        require(identity[0] == device, "Unexpected Bronze filesystem")
+        if parents is not None:
+            require(parents.setdefault(folder, identity) == identity,
+                    "Directory changed during processing")
+        if create:
+            # The preceding worker may have created this entry but failed its first sync.
             _sync(folder.parent)
-        require(os.path.lexists(folder), "Missing Bronze directory")
-        _check_folder(folder, device)
     return folder / relative.name
+
+
+def _directory_id(folder: Path) -> tuple[int, int]:
+    require(os.path.lexists(folder), "Missing Bronze directory")
+    info = folder.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+            and not info.st_mode & 0o077, "Unsafe Bronze directory")
+    return info.st_dev, info.st_ino
+
+
+def _confirm_parents(parents: dict[Path, tuple[int, int]]) -> None:
+    for folder, identity in parents.items():
+        require(_directory_id(folder) == identity, "Directory changed during processing")
+
+
+def retire(path: Path, info: os.stat_result, parents: dict[Path, tuple[int, int]]) -> None:
+    """Remove a verified temporary name through the directory we actually checked."""
+    _confirm_parents(parents)
+    fd = os.open(path.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        directory = os.fstat(fd)
+        require((directory.st_dev, directory.st_ino) == parents[path.parent],
+                "Changed cleanup directory")
+        current = os.stat(path.name, dir_fd=fd, follow_symlinks=False)
+        require(_identity(current) == _identity(info), "Changed cleanup target")
+        os.unlink(path.name, dir_fd=fd)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _read(path: Path, info: os.stat_result, limit: int) -> bytes:
@@ -48,9 +83,23 @@ class Inputs:
     def __init__(self, root: Path):
         self.root = root
         self.files: dict[Path, tuple[int, ...]] = {}
+        self.parents: dict[Path, tuple[int, int]] = {}
+        self.folders: dict[Path, tuple[int, ...]] = {}
+
+    def seal(self, folder: Path) -> None:
+        """Detect changes to directory entries, including additions after enumeration."""
+        require(os.path.lexists(folder), "Missing input directory")
+        _check_folder(folder, self.root.stat().st_dev)
+        identity = _identity(folder.lstat())
+        require(self.folders.setdefault(folder, identity) == identity,
+                "Inventory changed during processing")
+
+    def guard(self, relative: Path) -> None:
+        """Remember output directories even before the final names exist."""
+        _parent(self.root, relative, parents=self.parents)
 
     def watch(self, relative: Path, *, mode: int = 0o400, links: int = 1) -> os.stat_result:
-        path = _parent(self.root, relative)
+        path = _parent(self.root, relative, parents=self.parents)
         require(os.path.lexists(path), "Missing input")
         info = path.lstat()
         require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
@@ -67,9 +116,12 @@ class Inputs:
         return raw
 
     def confirm(self) -> None:
+        _confirm_parents(self.parents)
         for path, identity in self.files.items():
             require(os.path.lexists(path) and _identity(path.lstat()) == identity,
                     "Input changed during processing")
+        for path, identity in self.folders.items():
+            require(_identity(path.lstat()) == identity, "Inventory changed during processing")
 
 
 def _sync(folder: Path) -> None:
@@ -84,7 +136,8 @@ class Publication:
     """One deterministic stage per output. Never overwrite a conflicting final name."""
 
     def __init__(self, root: Path, relative: Path, raw: bytes, verify: bool):
-        self.path = _parent(root, relative, create=not verify)
+        self.parents: dict[Path, tuple[int, int]] = {}
+        self.path = _parent(root, relative, create=not verify, parents=self.parents)
         self.stage = self.path.with_name("." + self.path.name + ".part")
         self.raw = raw
         self.verify = verify
@@ -100,29 +153,31 @@ class Publication:
 
     def complete(self) -> bool:
         """Recover the link-before-unlink window only for our exact, verified stage."""
+        _confirm_parents(self.parents)
         staged = os.path.lexists(self.stage)
         if os.path.lexists(self.path):
             if staged:
                 require(not self.verify and self.stage.lstat().st_ino == self.path.lstat().st_ino,
                         "Conflicting publication stage")
+                info = self.stage.lstat()
                 self._contents(self.stage, 2)
                 self._contents(self.path, 2)
                 _sync(self.path.parent)
-                self.stage.unlink()
-                _sync(self.path.parent)
+                retire(self.stage, info, self.parents)
             self._contents(self.path, 1)
             return True
         require(not self.verify, "Missing processing manifest")
         if staged:
+            info = self.stage.lstat()
             raw = self._contents(self.stage, 1, partial=True)
             if raw == self.raw and stat.S_IMODE(self.stage.lstat().st_mode) == 0o400:
                 return True
             # Only an owner-private, exact prefix with no other links can be discarded.
-            self.stage.unlink()
-            _sync(self.path.parent)
+            retire(self.stage, info, self.parents)
         return False
 
     def prepare(self) -> None:
+        _confirm_parents(self.parents)
         check_disk(self.path.parent, len(self.raw) + CHUNK)
         fd = os.open(self.stage, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "wb") as stream:
@@ -132,27 +187,40 @@ class Publication:
             os.fsync(fd)
         _sync(self.path.parent)
 
+    def _sync_stage(self) -> None:
+        # A previous worker may have died between chmod and fsync.
+        self._contents(self.stage, 1)
+        fd = os.open(self.stage, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def ensure_plan(self) -> None:
+        """Make even a recovered batch list durable before promoting its first batch."""
+        if not self.complete():
+            self.prepare()
+        elif not self.verify and not os.path.lexists(self.path):
+            self._sync_stage()
+            _sync(self.path.parent)
+
     def publish(self, confirm: Callable[[], None] | None = None) -> None:
         if not self.complete():
             self.prepare()
         if not os.path.lexists(self.path):
             require(not self.verify, "Missing processing manifest")
-            self._contents(self.stage, 1)
-            # A previous worker may have died between chmod and fsync.
-            fd = os.open(self.stage, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+            self._sync_stage()
             if confirm:
                 confirm()
+            _confirm_parents(self.parents)
             os.link(self.stage, self.path, follow_symlinks=False)
             _sync(self.path.parent)
-            require(self.stage.lstat().st_ino == self.path.lstat().st_ino,
+            info = self.stage.lstat()
+            require(info.st_ino == self.path.lstat().st_ino,
                     "Changed publication stage")
             self._contents(self.path, 2)
-            self.stage.unlink()
-        if not self.verify:
+            retire(self.stage, info, self.parents)
+        elif not self.verify:
             # Also cover a predecessor that died between unlink and directory sync.
             _sync(self.path.parent)
         self._contents(self.path, 1)

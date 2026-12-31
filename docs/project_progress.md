@@ -49,6 +49,36 @@ The new release SHA-256 is `a42e7a0805d9839aaf3a438912a67d22e5843d7810bf58ba6c72
 
 All 590 tests passed in 15.73 seconds with HTTPS enabled, including 52 added cases. All 34 locked builds and package checksums passed. The checkout used 4.76 GiB of 55 GiB. Free disk was 88.46 GiB and sampled available RAM stayed above 3.77 GiB during processing. Cost was ₹0.
 
+### Corrective cycle 2 · 31 December 2026
+
+The re-audit of `598de88` found gaps in the earlier checks. Version 3 keeps the same approved history and version records. Phase 5 remains blocked pending approval.
+
+| Finding | Previous behaviour and verified correction |
+| --- | --- |
+| F1 | A retry skipped the parent of a newly created directory. It now syncs that parent again. All 14 isolated process kills around file and directory syncs recovered. Hardware power loss remains untested. |
+| F2 | One match could appear in two annual archives. The processor now requires one distinct calendar year across all observations. Same-year revisions and competition overlaps passed. All 24 membership corruption cases were blocked. |
+| F3 | An invalid 200,000-byte detection time passed. The processor now bounds the fields in SQLite and checks the exact UTC format. Summary sizes of 16,384 bytes passed and 16,385 failed. |
+| F4.1 | A newer revision left an interrupted batch behind. Four process kills at batch and release boundaries preserved committed batches. Unfinished promotions went to private quarantine. Unknown final batches blocked the build. |
+| F4.2 | Updating live profiles broke old references. All three releases replayed the same checked profiles from [immutable metadata](manifests.md#bronze-processing). A changed synthetic revision reused the unchanged portrait list. |
+| F5 | Invalid teams, decisions, mixed margins and empty reviews passed. These cases now fail. All real matches passed, including six method-based wins without margins and two technical review failures. |
+| F6 | Added receipts and substituted directories escaped final checks. Isolated changes now stop publication or reader completion. A further test caught a substituted cleanup folder. Cleanup now uses the verified directory handle and leaves unrelated files alone. |
+| F7 | Image caching remains deferred. Every run still checks the full media. |
+
+The full suite passed 637 tests in 17.11 seconds, including 47 new cases and both HTTPS checks. The first sandbox run could not resolve the two host names. The network-enabled run passed. All 34 installed builds and cached archives passed the lock checks.
+
+The [verified reader](commands.md#read-a-verified-release) returned 23,661 distinct matches and 11,904,372 deliveries. All eligibility fields matched the historical manifest. The 4,955 warned matches and three scoring holds overlap once, leaving 4,957 distinct affected matches. The two disputed rosters and two over-level holds remain in place. All 48 batches in each of the three releases matched their checksums.
+
+All 25,091 original files and the 98 files in versions 1 and 2 retained their paths, file identities, sizes, modification times, permissions, link counts and SHA-256 checksums. Version 3 added 52 private metadata files totalling 28,172,400 bytes. The build, repeat and final read-only check returned `116de45b53590099e620086ca8acc587d584f759dfb584a1db677bd1e1a44e20`.
+
+| Offline run | Seconds | CPU | Peak memory |
+| --- | ---: | ---: | ---: |
+| Initial validation | 136.10 | 90% | 175,344 KiB |
+| Repeat | 53.10 | 86% | 175,168 KiB |
+| Final read-only verification | 53.85 | 84% | 175,636 KiB |
+| Verified reader and reconciliation | 75.54 | 83% | 210,472 KiB |
+
+The checkout used 4.78 GiB of 55 GiB. Free disk was about 88.38 GiB. One-second samples during repeat, reconciliation and final checks showed at least 4.08 GiB available RAM. The initial build had no continuous memory sampling. Cost was ₹0.
+
 ## Player preview migration
 
 Moved 29 JPEG thumbnails (174,284 bytes) to `data/previews/players/`. Every filename, file identity and SHA-256 checksum matched. The 162 approved Bronze photos stayed in place. The stadium preview folder is empty. Removed 18 empty legacy folders and the unused Silver image path after verification.

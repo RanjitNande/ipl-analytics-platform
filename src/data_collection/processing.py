@@ -17,13 +17,13 @@ from .inventory import registers, require
 from .pilot import PILOT as PILOT_SOURCES
 from .paths import COVERAGE, PILOT, QUALITY, report_path, short_key
 from .reconcile import provenance
+from .releases import OUTPUT, PROFILE_LIMITS, freeze_profiles, recover
 from .sources import AcquisitionError
 from .storage import GIB, available_memory, preflight, private_folder, worker_lock
 from .wikimedia import MANIFESTS, MIB, encode, parse, sha
 from .year_index import check_index, inventory
 
 BRONZE = Path("data/bronze")
-OUTPUT = BRONZE / "manifests/processing"
 HISTORY = report_path("historical_manifest", players.HISTORY)
 PROFILES = BRONZE / "profiles/players.json"
 PORTRAITS = MANIFESTS / "portraits_current.json"
@@ -31,10 +31,10 @@ STADIUMS = stadiums.MANIFESTS / "stadiums.json"
 INDEX = str(BRONZE / "manifests/global.sqlite")
 # Reviewed (history, validation rules) -> logical version rows. Never pin generated output.
 APPROVED = {
-    ("f3627ae7cba99bda93bb56eb69d65a9f2ae4741f04a97110f44a15f8866b7872", 2):
+    ("f3627ae7cba99bda93bb56eb69d65a9f2ae4741f04a97110f44a15f8866b7872", 3):
         "8af2c59d989467c7bc8574be09ea14ebeb729619d4fa7149972b5cb3a2aa3294",
 }
-VERSION = 2
+VERSION = 3
 BATCH = 500
 ALLOWANCE = 64 * MIB
 
@@ -64,11 +64,16 @@ def sources(files: Inputs, receipts: dict, verify: bool) -> tuple[dict, dict, di
     with quarantine(root, verify, "data/downloads/manifests"):
         objects = private_folder(root, "objects", create=False)
         folder = private_folder(root, "manifests", create=False)
-        for entry in folder.glob("*.json"):
+        files.seal(folder)
+        files.seal(objects)
+        for entry in folder.iterdir():
+            require(entry.suffix == ".json", "Unexpected acquisition manifest")
             files.watch(entry.relative_to(root), mode=0o600)
         records = {r["acquisition_id"]: r for r in manifest.observations(folder)
                    if r["status"] != "failed"}
         require(records.keys() == receipts.keys(), "Unreviewed or missing acquisition")
+        require({entry.name for entry in objects.iterdir()} == {r["sha256"] for r in receipts.values()},
+                "Unexpected acquisition object inventory")
     archives, tables = {}, {}
     for aid, receipt in receipts.items():
         record = records[aid]
@@ -89,6 +94,7 @@ def sources(files: Inputs, receipts: dict, verify: bool) -> tuple[dict, dict, di
         require(tables.keys() == REGISTERS.keys(), "Incomplete Register")
     for table in tables.values():
         with quarantine(root, verify, table["path"], table["sha256"]):
+            files.seal((root / table["path"]).parent)
             files.checked(Path(table["path"]), table["sha256"], 4 * MIB)
     with quarantine(root, verify, "Cricsheet Register"):
         masters, summary = registers({name: root / row["path"] for name, row in tables.items()})
@@ -99,6 +105,8 @@ def sources(files: Inputs, receipts: dict, verify: bool) -> tuple[dict, dict, di
 
 def profiles(files: Inputs, snapshot: dict, masters: dict, verify: bool) -> dict:
     root = files.root
+    for path in (PROFILES, PORTRAITS, STADIUMS):
+        files.seal((root / path).parent)
     with quarantine(root, verify, str(PORTRAITS), collection_audit.PORTRAITS):
         portraits = parse(files.checked(PORTRAITS, collection_audit.PORTRAITS, 2 * MIB))
     with quarantine(root, verify, str(PROFILES), discovery.PROFILES):
@@ -122,8 +130,10 @@ def profiles(files: Inputs, snapshot: dict, masters: dict, verify: bool) -> dict
         collection_audit.check_venues(venues, grounds["images"], counts)
     with quarantine(root, verify, "Bronze images and previews", collection_audit.PREVIEWS):
         for image in portraits["images"] + grounds["images"]:
+            files.seal((root / image["local_path"]).parent)
             files.watch(Path(image["local_path"]))
             if "player_id" in image:
+                files.seal((root / image["thumbnail_path"]).parent)
                 files.watch(Path(image["thumbnail_path"]))
         preview = collection_audit.check_media(root, portraits["images"], grounds["images"])
         require(preview == collection_audit.PREVIEWS, "Changed image previews")
@@ -182,6 +192,7 @@ def process_batch(files: Inputs, db: sqlite3.Connection, games: dict, ids: tuple
     key = sha(encode([VERSION, register_key, digest]))
     path = OUTPUT / "matches" / f"batch_{short_key(key)}.jsonl"
     output = Publication(root, path, raw, verify)
+    files.guard(path)
     cached = output.complete()
     totals = Counter()
     for row, details in rows:
@@ -227,7 +238,7 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
     media = profiles(files, snapshot, masters, verify)
     batches, outputs, totals = [], [], Counter()
     register_key = sha(encode(tables))
-    remaining = ALLOWANCE
+    remaining = ALLOWANCE - sum(PROFILE_LIMITS.values())
     with ExitStack() as stack:
         with quarantine(root, verify, INDEX):
             files.watch(Path(INDEX), mode=0o600)
@@ -243,10 +254,11 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
             totals.update(counts)
         files.confirm()
         with quarantine(root, verify, INDEX):
-            check_index(db, root, set(archives))
+            check_index(db, root, set(archives), seal=files.seal)
             require(totals["matches"] == original["canonical"]
                     and totals["deliveries"] == snapshot["readiness"]["totals"]["deliveries"],
                     "Inventory totals differ")
+    freeze_profiles(files, media, verify)
     raw = encode(dict(version=VERSION, versions_sha256=versions, evidence=evidence, registers=tables,
                       profiles=media, batches=batches, totals=totals, levels=snapshot["levels"],
                       superseded_versions=previous, all_memberships=original["memberships"]))
@@ -254,14 +266,21 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
     path = OUTPUT / f"ready_{short_key(digest)}.json"
     ready = Publication(root, path, raw, verify)
     # A durable list of every pending batch survives interruption during promotion.
-    if not ready.complete():
-        ready.prepare()
+    ready.ensure_plan()
+    files.confirm()
+    expected = recover(files, ready, batches, verify)
     files.confirm()
     for batch, output in zip(batches, outputs, strict=True):
         output.publish()
         files.checked(Path(batch["path"]), batch["sha256"], 2 * MIB)
+    files.seal(root / OUTPUT / "matches")
+    require({item.name for item in (root / OUTPUT / "matches").iterdir()} == expected,
+            "Unexpected batch inventory")
+    files.seal(root / OUTPUT / "profiles")
     ready.publish(files.confirm)
     files.checked(path, digest, MIB)
+    files.seal(root / OUTPUT)
+    files.confirm()
     return dict(path=str(path), sha256=digest, batches=len(batches), **totals), batches
 
 

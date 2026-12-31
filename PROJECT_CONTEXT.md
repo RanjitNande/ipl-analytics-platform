@@ -78,7 +78,7 @@ Follow [Bronze, Silver and Gold](docs/architecture.md#medallion-storage). Keep i
 
 WPL and Register files are the only separate presentation copies. Keep one verified extraction per distinct new match version and every source observation. Show teams, first playing date and provider match ID in filenames.
 
-Use stable IDs and revisions for identity. SQLite tracks acquisition. The [Bronze manifest](docs/manifests.md#bronze-processing) lists verified inputs for later processing. Approve the input snapshot and validation rules separately from the generated release. Resume from verified checkpoints and check the bytes each consumer uses. Keep failures by reference and preserve every analytical restriction. MySQL is the planned warehouse.
+Use stable IDs and revisions for identity. SQLite tracks acquisition. The [Bronze manifest](docs/manifests.md#bronze-processing) lists verified inputs for later processing. Approve the input snapshot and validation rules separately from the generated release. Keep immutable profile metadata by checksum. Protect batches shared by earlier releases. Resume from verified checkpoints and check the bytes each consumer uses. Keep failures by reference and preserve every analytical restriction. MySQL is the planned warehouse.
 
 ## Delivery map
 

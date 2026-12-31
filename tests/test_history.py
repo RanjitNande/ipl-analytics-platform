@@ -100,10 +100,10 @@ def test_rain_targets_super_overs_replacements_and_unknowns() -> None:
     doc = game("IT20")
     first = doc["innings"][0]
     ball = first["overs"][0]["deliveries"][-1]
-    ball.update(review={"batter": "A"}, unknown=[{"untouched": True}],
+    ball.update(review={"batter": "A", "by": "One", "decision": "upheld"}, unknown=[{"untouched": True}],
                 replacements={"match": [{"in": "D", "out": "A"}]},
                 wickets=[dict(kind="caught", player_out="B", fielders=[{"name": "C"}])])
-    doc["info"].update(outcome=dict(method="D/L"), supersubs={"One": "A"})
+    doc["info"].update(outcome=dict(method="D/L", winner="One"), supersubs={"One": "A"})
     first.update(target=dict(overs=9.2, runs=94), powerplays=[{"type": "mandatory", "from": 0.1, "to": 3}])
     doc["innings"].extend([dict(first, super_over=True) for _ in range(4)])
     row = inspect(doc)

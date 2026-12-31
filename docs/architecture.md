@@ -43,6 +43,7 @@ data/
     manifests/global.sqlite
     manifests/processing/ready_<key>.json
     manifests/processing/matches/batch_<key>.jsonl
+    manifests/processing/profiles/{players,portraits,stadiums}_<key>.json
     profiles/players.json
     manifests/players/portraits_current.json
     manifests/stadiums/stadiums.json
@@ -63,7 +64,7 @@ data/
 
 Store original images under `data/bronze/images/{players,stadiums}/`, portrait thumbnails in `data/previews/players/` and private galleries in `data/reports/{players,stadiums}/`. Reserve `data/previews/stadiums/` for future thumbnails. Silver and Gold contain no image files. See [photo checks](acquisition.md#photograph-enrichment).
 
-[Bronze publication](../src/data_collection/bronze_io.py) writes a private staging file, flushes its bytes to disk and creates the final name without replacing an existing file. It syncs the directory after linking and after cleanup. The ready manifest appears last. Only a successful [verification and read](commands.md#read-a-verified-release) authorises use.
+[Bronze publication](../src/data_collection/bronze_io.py) writes a private staging file, flushes its bytes to disk and creates the final name without replacing an existing file. It syncs each parent directory even on retry, then syncs the output folder after linking and cleanup. [Release recovery](commands.md#process-bronze-offline) preserves earlier batch references and shares unchanged profile snapshots. The ready manifest appears last. Only a successful [verification and read](commands.md#read-a-verified-release) authorises use.
 
 See [file verification and recovery](acquisition.md#recover-bronze-files) for the WPL copies and later archive members.
 
