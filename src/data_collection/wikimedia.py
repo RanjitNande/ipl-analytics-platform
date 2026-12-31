@@ -1,9 +1,7 @@
 """Serial public Wikimedia requests and replay of private, immutable evidence."""
 
-import hashlib
 import http.client
 import io
-import json
 import os
 import re
 import stat
@@ -13,14 +11,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import unquote, urlsplit
 
-from .bronze import _check_folder
-from .download import TRANSIENT, USER_AGENT, _deadline, _retry_after, _stream, _Retry
-from .history import _publish
-from .inventory import require, unique_fields, invalid_constant
-from .sources import AcquisitionError
-from .storage import GIB, available_memory, check_disk, preflight
+from common.security import AcquisitionError, MIB, _check_folder, encode, parse, require, sha
+from common.storage import GIB, _publish, available_memory, check_disk, preflight
+from data_collection.download import TRANSIENT, USER_AGENT, _Retry, _deadline, _retry_after, _stream
 
-MIB = 1024**2
+
 CACHE = Path("data/downloads/players")
 PHOTOS = Path("data/bronze/images/players")
 THUMBS = Path("data/previews/players")
@@ -32,20 +27,6 @@ HOSTS = {"query.wikidata.org": "/sparql", "commons.wikimedia.org": "/w/api.php",
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def sha(raw: bytes) -> str:
-    return hashlib.sha256(raw).hexdigest()
-
-
-def encode(item: object) -> bytes:
-    return (json.dumps(item, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
-
-
-def parse(raw: bytes | str) -> dict:
-    value = json.loads(raw, object_pairs_hook=unique_fields, parse_constant=invalid_constant)
-    require(isinstance(value, dict), "Unexpected response structure")
-    return value
 
 
 def read(root: Path, path: Path, limit: int) -> bytes | None:

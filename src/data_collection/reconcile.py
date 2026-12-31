@@ -6,19 +6,20 @@ import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import competitions, history, manifest, wikidata, years
-from .archives import validate_zip
-from .audit import verify_index
-from .bronze import REGISTERS
-from .competitions import LIMIT, read_private
-from .download import Downloader
-from .eligibility import POLICY, Readiness, eligibility, restrictions
-from .formats import MATCH_ID, MAX_JSON
-from .inventory import require
-from .paths import COVERAGE, PILOT, QUALITY, current_path, report_path
-from .sources import ROOT
-from .storage import GIB, available_memory, preflight, private_folder, worker_lock
-from .year_index import inventory
+from bronze.schema import MATCH_ID, MAX_JSON
+from bronze.validation import inventory
+from common.security import require
+from common.storage import (
+    COVERAGE, GIB, PILOT, QUALITY, available_memory, current_path, preflight, private_folder,
+    report_path, worker_lock,
+)
+from data_collection import competitions, manifest, matches as history, wikidata
+from data_collection.catalogue import REGISTERS
+from data_collection.competitions import LIMIT, read_private
+from data_collection.coverage import POLICY, Readiness, eligibility, restrictions
+from data_collection.download import Downloader, validate_zip
+from data_collection.manifest import ROOT
+from data_collection.quality import verify_index
 
 
 def provenance(record: dict) -> dict:
@@ -34,7 +35,7 @@ def originals(job: Downloader, db: sqlite3.Connection, audit: dict, coverage: di
     root = job.workspace
     bronze = root / "data/bronze"
     objects = private_folder(root, "objects", create=False)
-    sources = job.sources | history.sources(job) | {s.source_id: s for s, _ in years.catalogue(job)}
+    sources = job.sources | history.sources(job) | {s.source_id: s for s, _ in history.catalogue(job)}
     # The calendar downloader skips the two years already held by the pilot.
     annual = {"cricsheet-" + row["year"] for row in json.loads((ROOT / "configs/years.json").read_bytes())}
     registers = {"cricsheet-" + k: path for k, path in REGISTERS.items()}

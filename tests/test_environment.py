@@ -15,6 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
+
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = ROOT / ".conda" / "cricintel"
 

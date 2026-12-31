@@ -1,19 +1,19 @@
-"""Register evidence, Commons validation and the immutable twelve-view stadium pilot."""
+"""Verify the stadium pilot and additional approved views."""
 
-import csv
-import io
 import re
 from collections import Counter, defaultdict
 from html import escape
 from pathlib import Path
-from urllib.parse import unquote
 
-from . import photos, portraits
-from .competitions import read_private
-from .inventory import require
-from .players import HISTORY
-from .storage import preflight, worker_lock
-from .wikimedia import Client, MIB, encode, parse, read, save, sha
+from common.security import AcquisitionError, MIB, encode, parse, require, sha
+from common.storage import preflight, worker_lock
+from data_collection import photos, portraits
+from data_collection.competitions import read_private
+from data_collection.profiles import (
+    HISTORY, content, ground_id, location, pilot_venue, venue_profiles, venue_register,
+)
+from data_collection.wikimedia import Client, read, save
+
 
 CACHE = Path("data/downloads/stadiums")
 MEDIA = Path("data/bronze/images/stadiums")
@@ -26,34 +26,6 @@ class StadiumClient(Client):
     cache = CACHE
 
 
-def register(root: Path) -> tuple[dict, dict]:
-    history = read_private(root, f"data/reports/historical_manifest_{HISTORY[:16]}.json",
-                           HISTORY, 32 * MIB)
-    counts = Counter(m["venue_id"] for m in history["matches"].values())
-    observed = history["readiness"]["venues"]
-    require(counts == {vid: v["matches"] for vid, v in observed.items()} and len(counts) == 550,
-            "Changed match venues")
-
-    def rows(source: str) -> list:
-        receipt, = [r for r in history["originals"]["receipts"].values() if r["source_id"] == source]
-        raw = read(root, Path(receipt["bronze"]), MIB)
-        require(raw and sha(raw) == receipt["sha256"], "Changed stadium register")
-        return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), strict=True))
-
-    grounds = rows("cricsheet-venues")
-    venues = {r["identifier"]: r for r in grounds}
-    require(len(grounds) == len(venues) == 598 and counts.keys() <= venues.keys(),
-            "Changed stadium IDs")
-    aliases = defaultdict(list)
-    for row in rows("cricsheet-venue-names"):
-        require(row["identifier"] in venues, "Unknown venue alias")
-        aliases[row["identifier"]].append(row["name"])
-    for vid, item in venues.items():
-        item.update(matches=counts[vid], aliases=aliases[vid], cities=observed.get(vid, {}).get("cities", []))
-    return ({k: v for k, v in venues.items() if k in counts},
-            {k: v for k, v in venues.items() if k not in counts})
-
-
 def evidence(root: Path, ref: dict) -> dict:
     path = Path(ref["path"])
     require(path.parent == CACHE, "Unexpected stadium evidence path")
@@ -64,35 +36,6 @@ def evidence(root: Path, ref: dict) -> dict:
     require(sha(body) == receipt["sha256"] == ref["sha256"] and len(body) == receipt["file_size"]
             and receipt["retrieved"] == ref["retrieved"], "Changed stadium evidence")
     return parse(body)
-
-
-def profile(sample: dict, venue: dict, article: dict, locations: list, page: dict) -> dict:
-    key, qid = sample["cricinfo"], sample["wikidata"]
-    rev = article["revisions"][0]
-    pattern = (r"https?://(?:[a-z0-9-]+\.)*(?:espn)?cricinfo\.com/"
-               r"(?:(?:[a-z]+/)?content/ground/|cricket-grounds/[a-z0-9-]+-)" + re.escape(key) + r"\b")
-    require(venue["identifier"] == sample["venue_id"] and key == venue["key_cricinfo"]
-            and sample["city"] in venue["cities"] and article["pageprops"]["wikibase_item"] == qid
-            and re.search(pattern, rev["slots"]["main"]["content"]), "Unverified ground ID or city")
-    url = "https://en.wikipedia.org/wiki/" + article["title"].replace(" ", "_")
-    claims = [row for row in locations if row["ground"]["value"] == "http://www.wikidata.org/entity/" + qid
-              and unquote(row["article"]["value"]) == url]
-    require(claims and all(row.get("id", {}).get("value", key) == key for row in claims),
-            "Conflicting Wikidata ground")
-    coords = {row["coord"]["value"] for row in claims}
-    require(len(coords) == 1, "Conflicting stadium locations")
-    lon, lat = map(float, coords.pop().removeprefix("Point(").removesuffix(")").split())
-    require(-90 <= lat <= 90 and -180 <= lon <= 180 and all(
-        abs(c["lat"] - lat) < .01 and abs(c["lon"] - lon) < .01 for c in article.get("coordinates", [])),
-        "Unverified stadium coordinates")
-    categories = photos.metadata(page["imageinfo"][0], "Categories").split("|")
-    linked = any(row["cat"]["value"] in categories or
-                 unquote(row.get("photo", {}).get("value", "").split("Special:FilePath/")[-1])
-                 == page["title"][5:] for row in claims)
-    require(linked, "No Commons category or direct stadium image link")
-    return dict(**sample, register=venue, article=url, article_revision=rev["revid"],
-                item_revision=claims[0]["rev"]["value"], country=claims[0]["countryLabel"]["value"],
-                latitude=lat, longitude=lon)
 
 
 def source(page: dict, revision: dict) -> dict:
@@ -129,7 +72,7 @@ def source(page: dict, revision: dict) -> dict:
 
 
 def selection(root: Path) -> tuple[dict, list]:
-    venues, others = register(root)
+    venues, others = venue_register(root)
     spec = read_private(root, str(MANIFESTS / "selection.json"), SELECTION, MIB)
     articles, locations, licences, *files = [evidence(root, ref) for ref in spec["sources"]]
     by_item = {p["pageprops"]["wikibase_item"]: p for p in articles["query"]["pages"]}
@@ -146,7 +89,7 @@ def selection(root: Path) -> tuple[dict, list]:
         key, vid = sample["page_id"], sample["venue_id"]
         page = pages[key]
         item = source(page, revisions[key])
-        item.update(profile(sample, venues[vid], by_item[sample["wikidata"]],
+        item.update(pilot_venue(sample, venues[vid], by_item[sample["wikidata"]],
                             locations["results"]["bindings"], page))
         folder = sample["slug"] + "_" + vid
         name = f"{sample['view']}_{key}_r{item['page_revision']}.jpg"
@@ -265,3 +208,223 @@ def run(root: Path, *, build: bool = False) -> None:
                           (REPORTS / "gallery.html", gallery(items))):
             save(root, path, raw, not build)
             print(path, sha(raw))
+
+
+REVIEW = "c48aeff9ca5dfe7bc589a1e62f2f999baf3fdd7083eb619a88f72ec893fdcd0a"
+
+
+VIEWS = {"aerial", "ground", "exterior", "interior", "night", "panorama"}
+
+
+def documents(root: Path, review: dict):
+    for entry in review["responses"]:
+        path = Path(entry["path"])
+        require(path.parent == CACHE and path.suffix == ".json", "Unexpected venue cache")
+        # Pin the whole envelope, including the request URL and retrieval timestamp.
+        raw = read(root, path, 12 * MIB)
+        require(raw and sha(raw) == entry["hash"], "Changed venue response")
+        receipt = parse(raw)["receipt"]
+        ref = dict(path=str(path), retrieved=receipt["retrieved"], sha256=receipt["sha256"])
+        yield path.stem.rsplit("_", 1)[0], evidence(root, ref), ref
+
+
+def catalogue(root: Path, review: dict) -> tuple:
+    articles, claims, links = {}, defaultdict(list), defaultdict(set)
+    files, revisions = {}, {}
+    for name, doc, ref in documents(root, review):
+        if name == "categories":
+            # Discovery only. Never infer the subject from a category search hit.
+            continue
+        if name in ("locations", "places"):
+            for row in doc["results"]["bindings"]:
+                claims[row["ground"]["value"].split("/")[-1]].append(row)
+            continue
+        for page in doc["query"]["pages"]:
+            pid = page.get("pageid")
+            if name in ("articles", "references", "grounds_full"):
+                qid = page.get("pageprops", {}).get("wikibase_item")
+                if qid and page.get("revisions"):
+                    articles[qid] = page
+            elif name == "alternatives":
+                links[pid].update(r["title"][5:] for r in page.get("images", []))
+            elif name == "licences":
+                revisions[pid] = page["revisions"][0]
+            elif name in ("photos", "angles", "options", "views", "grounds_media"):
+                files.setdefault(page["title"], dict(page, evidence=ref))
+                if page.get("revisions"):
+                    revisions[pid] = page["revisions"][0]
+    return articles, claims, links, files, revisions
+
+
+def association(profile: dict, article: dict, page: dict, links: dict) -> str:
+    title = page["title"][5:]
+    if title in profile["images"]:
+        return "Wikidata image"
+    categories = photos.metadata(page["imageinfo"][0], "Categories").split("|")
+    if set(profile["categories"]).intersection(categories):
+        return "Commons category"
+    if title in links.get(article["pageid"], set()):
+        return "article illustration"
+    images = re.findall(r"(?im)^\s*\|\s*(?:image|image_name|ground_image)\s*=\s*"
+                        r"(?:\[\[)?(?:File:|Image:)?([^|\[\]\n{}<>]+?\.jpe?g)\b", content(article))
+    require(title in {t.strip().replace("_", " ") for t in images}, "Unlinked image")
+    return "article infobox"
+
+
+def assign(item: dict, decision: dict, row: dict, pilot: dict, page: dict,
+           articles: dict, links: dict) -> None:
+    venue = row["register"]
+    profile = row.get("profile", {})
+    vid, qid = venue["identifier"], decision["wikidata"]
+    require(profile.get("wikidata") == qid and decision["venue_id"] == vid
+            and decision["view"] in VIEWS and decision["caption"].strip(), "Unverified visual decision")
+    display = profile["display"]
+    slug = pilot.get(vid, {}).get("slug") or "_".join(photos.words(display).split()[:5])
+    require(re.fullmatch("[a-z0-9_]+", slug) and re.fullmatch("[a-f0-9]{8}", vid), "Invalid ground name")
+    # This revision's artist field includes correspondence instructions. Use the
+    # requested credit and Commons page link, retaining the original only in evidence.
+    if (page["pageid"], item["page_revision"]) == (3289478, 1004724729):
+        require("CC-by-sa PlaneMad/Wikimedia" in item["creator"], "Changed author request")
+        item["creator"] = "CC-by-sa PlaneMad/Wikimedia"
+    require("@" not in item["creator"], "Review contact details in credit")
+    cities, countries = venue["cities"], profile["country_claims"]
+    filename = f"{decision['view']}_{page['pageid']}_r{item['page_revision']}.jpg"
+    item.update(decision, display=pilot.get(vid, {}).get("display", display), slug=slug,
+                page_id=page["pageid"], register=venue, cricinfo=venue["key_cricinfo"],
+                city=pilot.get(vid, {}).get("city") or (cities[0] if len(cities) == 1 else None),
+                country=countries[0] if len(countries) == 1 else None,
+                association=association(profile, articles[qid], page, links),
+                local_path=str(MEDIA / f"{slug}_{vid}" / filename), status="reviewed")
+    for field in ("article", "article_revision", "item_revision", "latitude", "longitude"):
+        item[field] = profile[field]
+
+
+def classify(page: dict, revisions: dict) -> tuple[str, dict]:
+    pid = page.get("pageid")
+    if not page.get("imageinfo"):
+        return "unavailable", {}
+    if pid not in revisions:
+        return "no revision review", {}
+    try:
+        return "not selected", source(page, revisions[pid])
+    except AcquisitionError as error:
+        return str(error), {}
+
+
+def verify_file(root: Path, pid: int, check: dict, item: dict, blocked: set) -> None:
+    path = CACHE / "review" / f"view_{pid}.json"
+    transfer = read_private(root, str(path), check["receipt_hash"], 65536)
+    raw = read(root, Path(item.get("local_path", path.with_suffix(".jpg"))), 2 * MIB)
+    portraits.check_bytes(raw, item, transfer, blocked)
+    require(transfer["sha256"] == check["sha256"], "Changed reviewed photograph")
+    if check["result"] == "reviewed":
+        validate(raw, item)
+        item.update(transfer=transfer, sha256=transfer["sha256"], size_bytes=len(raw))
+
+
+def verify_views(root: Path, review: dict, rows: dict, pilot: list, catalogue_data: tuple) -> tuple:
+    articles, _, links, files, revisions = catalogue_data
+    approved = {s["venue_id"]: s for s in pilot}
+    items = [dict(s, status="approved") for s in pilot]
+    seen = {s["page_id"] for s in items}
+    blocked = {s["sha256"] for s in items}
+    outcomes, checked = {}, set()
+    for title, page in files.items():
+        pid = page.get("pageid")
+        key = str(pid)
+        reason, item = classify(page, revisions)
+        if pid in seen:
+            require(item and any(s["title"] == item["title"] and s["page_id"] == pid for s in pilot),
+                    "Repeated or changed venue file")
+            reason = "approved"
+        elif key in review["checks"]:
+            check = review["checks"][key]
+            require(item and key not in checked, "Missing or duplicated rights evidence")
+            checked.add(key)
+            reason = check["result"]
+            if reason == "reviewed":
+                decision = check["decision"]
+                assign(item, decision, rows[decision["venue_id"]], approved, page, articles, links)
+                verify_file(root, pid, check, item, blocked)
+                items.append(item)
+                seen.add(pid)
+                blocked.add(item["sha256"])
+            else:
+                require(reason in {"visual rejection", "subject hold", "decode failure",
+                                   "transfer failure", "duplicate"}, "Invalid review outcome")
+                if reason not in {"decode failure", "transfer failure"}:
+                    verify_file(root, pid, check, item, set())
+        outcomes[title] = dict(page_id=pid, result=reason, evidence=page["evidence"])
+    require(checked == review["checks"].keys() and len(seen) == len(items)
+            and len({s["original_sha1"] for s in items}) == len(items), "Incomplete or repeated views")
+    items.sort(key=lambda s: (s["register"]["name"], s["status"], s["page_id"]))
+    for item in items:
+        row = rows[item["venue_id"]]
+        require(row["profile"]["wikidata"] == item["wikidata"], "Unverified venue")
+        item.update(is_primary=not row["views"], image_id=f"commons:{item['page_id']}",
+                    attribution_text=" · ".join(item[k] for k in (
+                        "title", "creator", "source_page_url", "license_name", "license_url")))
+        row["views"].append(item["page_id"])
+    return items, outcomes
+
+
+def totals(rows: dict) -> dict:
+    covered = sum(bool(row["views"]) for row in rows.values())
+    return dict(venues=len(rows), linked=sum("profile" in r for r in rows.values()),
+                with_photos=covered, without_photos=len(rows) - covered,
+                percentage=round(100 * covered / len(rows), 2) if rows else None,
+                multiple=sum(len(r["views"]) > 1 for r in rows.values()),
+                photographs=sum(len(r["views"]) for r in rows.values()))
+
+
+def breakdown(matches: dict, rows: dict) -> dict:
+    """Distinct Register IDs within each overlapping historical slice."""
+    groups = defaultdict(lambda: defaultdict(set))
+    for match in matches.values():
+        parts = Path(match["path"]).parts
+        gender = "women" if parts[3:5] == ("leagues", "wpl") else parts[-3]
+        require(gender in {"men", "women"} and re.fullmatch(r"\d{4}", parts[-2]),
+                "Unknown historical partition")
+        for group, key in (("competition", match["competition"]), ("category", parts[3]),
+                           ("format", match["format"]), ("gender", gender),
+                           ("decade", parts[-2][:3] + "0s")):
+            groups[group][key].add(match["venue_id"])
+    return {group: {key: totals({v: rows[v] for v in ids}) for key, ids in buckets.items()}
+            for group, buckets in groups.items()}
+
+
+def release(root: Path, build: bool = False) -> None:
+    with worker_lock(root):
+        preflight(root, 32 * MIB)
+        inventory, pilot = samples(StadiumClient(root, False))
+        require(sha(encode(pilot)) == PILOT, "Changed approved pilot")
+        for name, data in (("samples", pilot), ("venues", inventory)):
+            save(root, MANIFESTS / f"{name}.json", encode(data), True)
+        save(root, REPORTS / "gallery.html", gallery(pilot), True)
+        review = read_private(root, str(MANIFESTS / "review.json"), REVIEW, 4 * MIB)
+        data = catalogue(root, review)
+        rows = venue_profiles(inventory["match_venues"] | inventory["register_only"], *data[:2], pilot)
+        items, outcomes = verify_views(root, review, rows, pilot, data)
+        summary = dict(all=totals(rows), bytes=sum(s["size_bytes"] for s in items),
+                       licences=Counter(s["license_name"] for s in items),
+                       outcomes=Counter(o["result"] for o in outcomes.values()),
+                       profiles=Counter(row["status"] for row in rows.values()))
+        for group in ("match_venues", "register_only"):
+            summary[group] = totals({k: rows[k] for k in inventory[group]})
+        history = read_private(root, f"data/reports/historical_manifest_{HISTORY[:16]}.json",
+                               HISTORY, 32 * MIB)
+        slices = breakdown(history["matches"], rows)
+        del history
+        manifest = dict(history=inventory["history"], attribution=inventory["attribution"],
+                        review=REVIEW, pilot=PILOT, venues=rows, images=items, candidates=outcomes)
+        backlog = {vid: dict(name=row["register"]["name"], status=row["status"],
+                             placeholder="No verified stadium photograph")
+                   for vid, row in rows.items() if not row["views"]}
+        for path, raw in ((MANIFESTS / "stadiums.json", encode(manifest)),
+                          (REPORTS / "coverage.json", encode(summary)),
+                          (REPORTS / "groups.json", encode(slices)),
+                          (REPORTS / "backlog.json", encode(backlog)),
+                          (REPORTS / "stadiums.html", gallery(items, expanded=True))):
+            save(root, path, raw, not build)
+            print(path, sha(raw))
+        print(encode(summary).decode().strip())

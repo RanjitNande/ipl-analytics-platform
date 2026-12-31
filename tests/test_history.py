@@ -1,335 +1,473 @@
-"""Synthetic historical records only, with simulated HTTP and isolated Bronze storage."""
+"""Annual archives and Wikidata references with synthetic inputs."""
 
-import copy
-import io
 import json
-import zipfile
+import os
+import sqlite3
+from contextlib import closing, nullcontext
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from data_collection import history, storage
-from data_collection.bronze import catalogue, verify_files
-from data_collection.download import Downloader
-from data_collection.formats import delivery_id, inspect_match
-from data_collection.history import match_location, run, select
-from data_collection.inventory import registers
-from data_collection.pilot import PILOT, collect, reconcile
-from data_collection.sources import AcquisitionError
-from test_download import Network, net, response, worker
-from test_pilot import bodies, csvs, example
-
-MASTERS = {"people": {"00000001", "00000002", "00000003"}, "venues": {"00000004"}}
-
-
-def game(kind: str = "Test") -> dict:
-    doc = example()
-    info = doc["info"]
-    info.update(match_type=kind, team_type="international", season="2000/2001",
-                dates=["2001-12-30", "2001-12-31"], gender="male")
-    del info["event"]
-    if kind in ("Test", "MDM"):
-        del info["overs"]
-    if kind in ("ODI", "ODM"):
-        info["overs"] = 50
-    if kind in ("ODM", "MDM"):
-        info["team_type"] = "club"
-    return doc
-
-
-def inspect(doc: dict) -> dict:
-    return inspect_match(json.dumps(doc).encode(), "51", MASTERS)
-
-
-@pytest.mark.parametrize("kind,category", [
-    ("Test", "international/test"), ("MDM", "domestic/multi_day"),
-    ("ODI", "international/odi"), ("ODM", "domestic/one_day"),
-    ("T20", "international/t20"), ("IT20", "international/t20i"),
-])
-def test_format_paths(kind: str, category: str) -> None:
-    doc = game(kind)
-    row = inspect(doc)
-    assert row["status"] == "valid" and row["season"] == "2000/2001"
-    assert str(match_location(row)) == category + "/men/2001/one_vs_two_2001-12-30_51.json"
-    assert row["metrics"]["deliveries"] == 3 and row["metrics"]["legal"] == 1
-    assert row["scheduled_overs"] == doc["info"].get("overs")
-
-
-def hundred(gender: str = "female") -> dict:
-    doc = game("T20")
-    doc["info"].update(gender=gender, team_type="club", balls_per_over=5,
-                       event=dict(name="The Hundred"), season=2025)
-    return doc
-
-
-@pytest.mark.parametrize("balls", [5, 6, 8])
-def test_variable_sets_and_miscounts(balls: int) -> None:
-    doc = hundred() if balls == 5 else game()
-    doc["info"]["balls_per_over"] = balls
-    inn = doc["innings"][0]
-    over = inn["overs"][0]
-    for i in range(2, balls + 1):
-        over["deliveries"].append(dict(over["deliveries"][-1], actual_delivery=f"0.{i}"))
-    inn["overs"].append(dict(over=1, deliveries=[dict(over["deliveries"][-1], actual_delivery="1.1")]))
-    row = inspect(doc)
-    assert row["status"] == "valid" and row["metrics"]["legal"] == balls + 1
-    if balls == 5:
-        assert str(match_location(row)).startswith("leagues/the_hundred/women/")
-        assert match_location(row) != match_location(inspect(hundred("male")))
-    over["deliveries"].pop()
-    assert "over_length" in inspect(doc)["warnings"]
-    inn["miscounted_overs"] = {"0": {"balls": balls - 1}}
-    assert inspect(doc)["warnings"] == ["recorded_miscount"]
-
-
-def test_multi_innings_declaration_forfeiture_and_penalties() -> None:
-    doc = game("MDM")
-    first = doc["innings"][0]
-    first.update(declared=True, penalty_runs=dict(pre=5, post=5))
-    doc["innings"].extend([dict(team="Two", forfeited=True), copy.deepcopy(first),
-                           dict(team="Two", overs=[], target=dict(runs=200))])
-    row = inspect(doc)
-    assert row["warnings"] == ["empty_innings"]
-    counts = row["metrics"]
-    assert (counts["innings"], counts["declared"], counts["forfeited"]) == (4, 2, 1)
-    assert counts["runs"] == 4 and counts["innings_penalties"] == 20
-
-
-def test_rain_targets_super_overs_replacements_and_unknowns() -> None:
-    doc = game("IT20")
-    first = doc["innings"][0]
-    ball = first["overs"][0]["deliveries"][-1]
-    ball.update(review={"batter": "A", "by": "One", "decision": "upheld"}, unknown=[{"untouched": True}],
-                replacements={"match": [{"in": "D", "out": "A"}]},
-                wickets=[dict(kind="caught", player_out="B", fielders=[{"name": "C"}])])
-    doc["info"].update(outcome=dict(method="D/L", winner="One"), supersubs={"One": "A"})
-    first.update(target=dict(overs=9.2, runs=94), powerplays=[{"type": "mandatory", "from": 0.1, "to": 3}])
-    doc["innings"].extend([dict(first, super_over=True) for _ in range(4)])
-    row = inspect(doc)
-    assert row["warnings"] == ["adjusted_result", "missing_person_id"]
-    assert row["metrics"]["super_over"] == 4 and row["metrics"]["targets"] == 5
-    assert row["metrics"]["replacements"] == row["metrics"]["wickets"] == 5
-    assert len({delivery_id("51", 1, 0, 0, i) for i in range(3)}) == 3
-    assert delivery_id("51", 2, 1, 0, 1) == "cricsheet:51:2:1:0:1"
-
-
-def test_missing_enrichment_and_no_result() -> None:
-    doc = game("ODI")
-    doc["innings"] = []
-    doc["info"].update(outcome=dict(result="no result"), registry={})
-    row = inspect(doc)
-    assert row["status"] == "valid_with_warnings" and row["metrics"]["deliveries"] == 0
-    assert "venue_unresolved" in row["warnings"]
-
-
-@pytest.mark.parametrize("change,status", [
-    ("schema", "unsupported"), ("format", "unsupported"), ("revision", "quarantined"),
-    ("runs", "structurally_invalid"), ("id", "structurally_invalid"),
-])
-def test_held_versions(change: str, status: str) -> None:
-    doc = game()
-    if change == "schema":
-        doc["meta"]["data_version"] = "9.0.0"
-    elif change == "format":
-        doc["info"]["match_type"] = "T10"
-    elif change == "revision":
-        del doc["meta"]["revision"]
-    elif change == "runs":
-        doc["innings"][0]["overs"][0]["deliveries"][0]["runs"]["total"] = 8
-    else:
-        doc["info"]["registry"]["people"]["A"] = "bad"
-    row = inspect(doc)
-    assert row["status"] == status and select({"digest": row})["canonical"] is None
-
-
-def test_register_columns_and_identity_conflicts(tmp_path: Path) -> None:
-    paths = csvs(tmp_path)
-    path = paths["people"]
-    path.write_text("unique_name,new_key,identifier,name\nFirst,x,00000001,Shared\n")
-    masters, summary = registers(paths)
-    assert summary["people"]["columns"][1] == "new_key" and masters["people"] == {"00000001"}
-    path.write_text(path.read_text() + "First,y,00000002,Other\n")
-    with pytest.raises(AcquisitionError, match="Conflicting"):
-        registers(paths)
-    for header in ("identifier,name", "identifier,name,unique_name,name"):
-        path.write_text(header + "\n")
-        with pytest.raises(AcquisitionError, match="header"):
-            registers(paths)
-
-
-def test_canonical_selection_independent_of_order() -> None:
-    a = inspect(game())
-    b = dict(a, revision=3, schema="1.2.0")
-    assert select({"a": a, "b": b}) == select({"b": b, "a": a}) == dict(status="valid", canonical="b")
-    for revision in (1, None):
-        result = select({"a": a, "c": dict(b, revision=revision)})
-        assert result == dict(status="conflicting_revision", canonical=None)
-
-
-def archive(files: dict) -> bytes:
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as package:
-        for name, doc in files.items():
-            package.writestr(name, json.dumps(doc))
-    return response(buf.getvalue(), mime="application/zip")
+import cli
+import conftest
+from bronze.schema import delivery_ids
+from bronze.validation import choice, inventory, record
+from common import storage
+from common.security import AcquisitionError
+from conftest import archive, game, inspect, response
+from data_collection import matches, wikidata
+from data_collection.manifest import WIKIDATA_IDS
 
 
 @pytest.fixture
-def prepared(worker: Downloader, net: Network) -> Downloader:
-    net.queue.extend(bodies(csvs(worker.workspace)))
-    reconcile(worker, collect(worker, PILOT, execute=True))
-    catalogue(worker, build=True)
-    verify_files(worker, materialize=True)
-    net.queue.extend([archive({"51.json": game()}), archive({"51.json": game(), "52.json": game("ODI")}),
-                      archive({"53.json": hundred()})])
-    return worker
+def global_fixture(monkeypatch):
+    # The original synthetic WPL fixture omits team_type. Include it for global validation.
+    fixture = conftest.example()
+    fixture["info"]["team_type"] = "club"
+    monkeypatch.setattr(conftest, "pilot_example", lambda: fixture)
 
 
-def test_membership_revisions_and_restart(prepared: Downloader, net: Network) -> None:
-    job = prepared
-    assert run(job) is None and len(net.requests) == 5
-    path = run(job, execute=True)
-    assert net.requests[5:] == ["/downloads/2001_json.zip", "/downloads/2003_json.zip",
-                                "/downloads/hnd_json.zip"]
-    first = path.read_bytes()
-    rows = json.loads(first)["matches"]
-    assert len(rows) == 4 and len(rows["51"]["versions"]) == 1
-    version, = rows["51"]["versions"].values()
-    assert len(version["members"]) == 2
-    assert run(job, verify=True) == run(job, execute=True) == path and len(net.requests) == 8
-    revised = game()
-    revised["meta"].update(revision=2, data_version="1.2.0")
-    for stage in ("higher", "lower", "conflict"):
-        if stage == "conflict":
-            revised["info"]["season"] = "2002"
-        net.queue.append(archive({"51.json": game() if stage == "lower" else revised}))
-        job.acquire("cricsheet-2001", refresh=True)
-        current = json.loads(run(job, execute=True).read_bytes())["matches"]["51"]
-        if stage == "conflict":
-            assert current["canonical"] is None and current["status"] == "conflicting_revision"
-        else:
-            assert current["versions"][current["canonical"]]["revision"] == 2
-    assert path.read_bytes() == first
-    assert len({v["path"] for v in current["versions"].values()}) == 3
-    assert verify_files(job) == 5
+@pytest.fixture
+def pilot(global_fixture, prepared, net, monkeypatch):
+    matches.run(prepared, execute=True)
+    plans = matches.catalogue(prepared)
+    monkeypatch.setattr(matches, "catalogue", lambda job: [(p, 1) for p, n in plans[:2]])
+    return prepared
 
 
-def test_rebuild_and_collision(prepared: Downloader, monkeypatch: pytest.MonkeyPatch) -> None:
-    job = prepared
-    published = history._publish
+def database(job):
+    return job.workspace / "data/bronze/manifests/global.sqlite"
+
+
+def test_reviewed_sources(worker):
+    plans = matches.catalogue(worker)
+    urls = [s.source_url for s, _ in plans]
+    assert urls == sorted(set(urls))
+    assert all(s.license_id == "ODC-By-1.0" and not s.redirects for s, _ in plans)
+    assert all(url.endswith("_json.zip") and "all" not in url for url in urls)
+    assert not any(y in url for y in ("2001", "2003") for url in urls)
+
+
+@pytest.mark.parametrize("kind,folder", [
+    ("MDM", "domestic/first_class"), ("ODM", "domestic/one_day"),
+    ("T20", "domestic/t20"), ("IT20", "international/t20i")])
+def test_year_paths(kind, folder):
+    obj = game(kind)
+    if kind == "T20":
+        obj["info"]["team_type"] = "club"
+    row = inspect(obj)
+    assert str(matches.location(row)).startswith(folder + "/")
+    assert len(set(delivery_ids(row))) == 3
+    if kind == "T20":
+        row["event"] = "Indian Premier League"
+        assert str(matches.location(row)).startswith("leagues/ipl/men/")
+        row["event"] = "Women's T20 Challenge Match"
+        assert str(matches.location(row)).startswith("leagues/wtc/")
+        row["event"] = "../../outside"
+        with pytest.raises(AcquisitionError):
+            matches.location(row)
+
+
+def test_sequential_overlap_and_idempotence(pilot, net):
+    net.queue.extend([archive({"51.json": game()}), archive({"62.json": game("IT20")})])
+    matches.run_years(pilot, "execute", through=2002)
+    assert len(net.queue) == 1
+    matches.run_years(pilot, "execute")
+    assert net.requests[-2:] == ["/downloads/2002_json.zip", "/downloads/2004_json.zip"]
+    snapshots = {p: p.stat().st_mtime_ns for p in pilot.workspace.rglob("*.json")}
+    matches.run_years(pilot, "verify")
+    matches.run_years(pilot, "execute")
+    assert all(p.stat().st_mtime_ns == stamp for p, stamp in snapshots.items())
+    with closing(sqlite3.connect(database(pilot))) as db:
+        assert db.execute("SELECT count(*) FROM members WHERE match_id='51'").fetchone() == (3,)
+        assert db.execute("SELECT count(*) FROM versions WHERE match_id='51'").fetchone() == (1,)
+        db.execute("UPDATE matches SET canonical=NULL WHERE match_id='51'")
+        db.commit()
+    with pytest.raises(AcquisitionError, match="canonical"):
+        matches.run_years(pilot, "verify")
+
+
+@pytest.mark.parametrize("revision,status", [(1, "conflicting_revision"), (2, "valid"),
+                                              (None, "conflicting_revision")])
+def test_year_revisions(pilot, net, revision, status):
+    new = game("ODI")
+    new["meta"]["revision"] = revision
+    net.queue.extend([archive({"51.json": new}), archive({"51.json": game()})])
+    matches.run_years(pilot, "execute")
+    matches.run_years(pilot, "verify")
+    with closing(sqlite3.connect(database(pilot))) as db:
+        decision, canonical = choice(db, "51")
+        assert decision == status and bool(canonical) == (revision == 2)
+        assert db.execute("SELECT count(*) FROM versions WHERE match_id='51'").fetchone() == (2,)
+
+
+def test_rollback_and_rebuild(pilot, net, monkeypatch):
+    net.queue.extend([archive({"61.json": game("MDM")}), archive({"62.json": game("ODM")})])
     with monkeypatch.context() as patch:
-        def interrupted(path, *args):
-            if path.name.startswith("history_"):
+        def fail_on_second(db, aid, member, *args):
+            record(db, aid, member, *args)
+            if member == "62.json":
                 raise KeyboardInterrupt
-            published(path, *args)
-        patch.setattr(history, "_publish", interrupted)
+        patch.setattr(matches, "record", fail_on_second)
         with pytest.raises(KeyboardInterrupt):
-            run(job, execute=True)
-    assert not list(job.workspace.glob("data/bronze/manifests/history_*"))
-    report = run(job, execute=True)
-    target = job.workspace / "data/bronze/matches" / match_location(inspect(game()))
-    raw = target.read_bytes()
+            matches.run_years(pilot, "execute")
+    with closing(sqlite3.connect(database(pilot))) as db:
+        assert db.execute("SELECT match_id FROM matches WHERE match_id LIKE '6%'").fetchall() == [("61",)]
+    target, = pilot.workspace.rglob("*_62.json")
+    target.unlink()
+    matches.run_years(pilot, "rebuild")
+    assert target.is_file() and not net.queue
     target.chmod(0o600)
-    target.write_bytes(b"x" * len(raw))
+    target.write_bytes(b"wrong")
     target.chmod(0o400)
-    with pytest.raises(AcquisitionError, match="checksum"):
-        run(job, verify=True)
-    target.rename(job.workspace / "damaged")
-    run(job, execute=True)
-    assert target.read_bytes() == raw
-    report.chmod(0o600)
     with pytest.raises(AcquisitionError):
-        run(job, verify=True)
+        matches.run_years(pilot, "execute")
+    assert target.read_bytes() == b"wrong"
 
 
-def test_storage_and_traversal(prepared: Downloader, monkeypatch: pytest.MonkeyPatch) -> None:
-    job = prepared
-    with storage.worker_lock(job.workspace), pytest.raises(AcquisitionError, match="busy"):
-        run(job, execute=True)
-    with monkeypatch.context() as patch:
-        patch.setattr(storage, "BUDGET", 1000)
-        with pytest.raises(AcquisitionError, match="budget"):
-            run(job, execute=True)
-    with pytest.raises(AcquisitionError):
-        match_location(dict(inspect(game("MDM")), event="../../outside"))
-    (job.workspace / "data/bronze/matches/international").symlink_to(job.workspace)
-    with pytest.raises(AcquisitionError, match="Unsafe"):
-        run(job, execute=True)
+def test_invalid_count_stops_without_next_request(pilot, net):
+    net.queue.append(archive({"71.json": game(), "72.json": game()}))
+    with pytest.raises(AcquisitionError, match="count"):
+        matches.run_years(pilot, "execute")
+    assert net.requests[-1] == "/downloads/2002_json.zip"
 
 
-def test_invalid_archive_stops_group(prepared: Downloader, net: Network) -> None:
-    net.queue[0] = archive({"../1.json": game()})
-    with pytest.raises(AcquisitionError, match="Unsafe ZIP"):
-        run(prepared, execute=True)
-    assert len(net.requests) == 6
-    assert not list(prepared.workspace.glob("data/bronze/manifests/history_*"))
+def test_quarantine_preserves_reference(pilot, net):
+    obj = game("ODM")
+    obj["info"]["event"] = {"name": "../bad"}
+    net.queue.extend([archive({"71.json": obj}), archive({"72.json": {}})])
+    matches.run_years(pilot, "execute")
+    with closing(sqlite3.connect(database(pilot))) as db:
+        held = db.execute("SELECT status,details FROM versions WHERE path IS NULL").fetchall()
+        assert {s for s, _ in held} == {"quarantined", "structurally_invalid"}
+        assert all(json.loads(r)["reason"] for _, r in held)
+        assert db.execute("SELECT count(*) FROM matches WHERE canonical IS NULL").fetchone() == (2,)
 
 
-@pytest.mark.parametrize("count", ["5", "6", "7"])
-def test_text_miscount_including_final_over(count: str) -> None:
+def test_worker_and_space(pilot, net, monkeypatch):
+    with storage.worker_lock(pilot.workspace), pytest.raises(AcquisitionError, match="busy"):
+        matches.run_years(pilot, "execute")
+    monkeypatch.setattr(storage, "BUDGET", 1)
+    with pytest.raises(AcquisitionError, match="budget"):
+        matches.run_years(pilot, "execute")
+    assert len(net.requests) == 8
+
+
+@pytest.mark.parametrize("suffix", ["", "-journal", "-wal"])
+def test_unsafe_index(pilot, suffix):
+    path = Path(str(database(pilot)) + suffix)
+    path.symlink_to(pilot.workspace / "outside")
+    with pytest.raises(AcquisitionError, match="Unsafe global"):
+        matches.run_years(pilot, "execute")
+    assert not (pilot.workspace / "outside").exists()
+
+
+def test_index_scale_and_process_exit(tmp_path):
+    (tmp_path / "manifests").mkdir(mode=0o700)
+    with inventory(tmp_path, False) as db, db:
+        db.execute("INSERT INTO archives VALUES('one','test','{}','time')")
+        for i in range(24000):
+            mid = str(10000 + i)
+            row = dict(match_id=mid, status="valid", revision=1, path=mid, event_counts=[[6]*40])
+            record(db, "one", mid, mid, row, True)
+    pid = os.fork()
+    if not pid:
+        with inventory(tmp_path, False) as db:
+            db.execute("DELETE FROM matches")
+            os._exit(17)
+    assert os.waitpid(pid, 0)[1] == 17 << 8
+    with inventory(tmp_path, False) as db:
+        assert db.execute("SELECT count(*) FROM matches").fetchone() == (24000,)
+        assert db.execute("PRAGMA cache_size").fetchone() == (-8192,)
+
+
+def test_international_t20_preserves_source_type():
+    row = inspect(game("T20"))
+    assert str(matches.location(row)).startswith("international/t20i/")
+    assert row["match_type"] == "T20" and row["format"] == "t20"
+
+
+def test_report_counts_canonical_members_and_missing_id(pilot, net):
+    obj = game("T20")
+    obj["info"]["registry"]["people"].pop("A")
+    obj["info"]["officials"] = {"umpires": ["C", "Missing"]}
+    obj["info"]["registry"]["venues"] = {}
+    net.queue.extend([archive({"51.json": game()}), archive({"81.json": obj})])
+    matches.run_years(pilot, "execute")
+    matches.run_years(pilot, "report")
+    path, = pilot.workspace.rglob("coverage_*.json")
+    summary = json.loads(path.read_bytes())
+    assert summary["memberships"] == 7 and summary["canonical"] == 5
+    assert summary["repeat_memberships"] == 2 and summary["extra_versions"] == 0
+    assert summary["membership_frequency"] == {"1": 4, "3": 1}
+    assert summary["archive_counts"]["cricsheet-2002"] == 1
+    assert summary["groups"]["events"]["deliveries"] == 15
+    assert summary["groups"]["format"]["t20i"] == 1
+    for group in ("venues", "participants", "officials"):
+        assert summary["identities"][group]["missing_id_references"] == 1
+    assert summary["identities"]["officials"]["resolved"] == 1
+    matches.run_years(pilot, "report")
+    assert list(pilot.workspace.rglob("coverage_*.json")) == [path]
+
+
+def test_unnamed_substitute_preserved():
     doc = game()
-    inn = doc["innings"][0]
-    inn["miscounted_overs"] = {"0": {"balls": count}}
-    balls = inn["overs"][0]["deliveries"]
-    balls.extend(dict(balls[-1], actual_delivery=f"0.{i}") for i in range(2, int(count) + 1))
+    fielder = {"substitute": True}
+    doc["innings"][0]["overs"][0]["deliveries"][0]["wickets"] = [
+        dict(kind="run out", player_out="B", fielders=[fielder])]
     row = inspect(doc)
-    assert row["warnings"] == ["recorded_miscount", "text_miscount"]
-    assert row["metrics"]["legal"] == int(count)
-    assert inn["miscounted_overs"]["0"]["balls"] == count
-    balls.pop()
-    assert "over_length" in inspect(doc)["warnings"]
-    inn["miscounted_overs"]["0"]["balls"] = "5.0"
+    assert row["warnings"] == ["unnamed_substitute"]
+    assert row["metrics"]["wickets"] == 1 and "name" not in fielder
+    fielder.clear()
     assert inspect(doc)["status"] == "structurally_invalid"
 
 
-def test_event_keys_for_repeated_labels() -> None:
-    from data_collection.formats import delivery_ids
-    row = inspect(game())
-    assert list(delivery_ids(row)) == [f"cricsheet:51:1:0:0:{i}" for i in range(3)]
+def test_zero_legbye_keeps_run_balance():
+    doc = game("MDM")
+    ball = doc["innings"][0]["overs"][0]["deliveries"][-1]
+    ball["extras"] = {"legbyes": 0}
+    assert inspect(doc)["warnings"] == ["zero_legbyes"]
+    for invalid in ({"legbyes": -1}, {"wides": 0}, {"legbyes": 1}):
+        ball["extras"] = invalid
+        assert inspect(doc)["status"] == "structurally_invalid"
 
 
-def test_extra_history_file_is_preserved_and_reported(prepared: Downloader) -> None:
-    run(prepared, execute=True)
-    extra = prepared.workspace / "data/bronze/matches/international/other.json"
-    extra.write_bytes(b"unrelated")
-    with pytest.raises(AcquisitionError, match="Unlisted"):
-        run(prepared, verify=True)
-    assert extra.read_bytes() == b"unrelated"
+def test_storage_recount_after_disappearing_file(monkeypatch, tmp_path, net):
+    original = storage._measure
+    calls = []
+
+    def transient(*args):
+        calls.append(1)
+        if len(calls) == 1:
+            raise FileNotFoundError
+        return original(*args)
+
+    monkeypatch.setattr(storage, "_measure", transient)
+    assert storage.preflight(tmp_path, 1) > 0 and len(calls) == 2
+
+    def unstable(*args):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(storage, "_measure", unstable)
+    with pytest.raises(AcquisitionError, match="Workspace changed"):
+        storage.preflight(tmp_path, 1)
 
 
-def test_archive_limit_cannot_be_raised(worker: Downloader, net: Network) -> None:
-    worker.limits = replace(worker.limits, total_bytes=3 * storage.GIB)
-    with pytest.raises(AcquisitionError, match="limits"):
-        run(worker, execute=True)
-    assert not net.requests
+def test_disputed_player_held_out_of_attribution():
+    doc = game("T20")
+    doc["info"]["players"]["Two"].append("A")
+    row = inspect(doc)
+    assert row["status"] == "valid_with_warnings" and "roster_conflict" in row["warnings"]
+    assert row["ambiguous_roster_ids"] == ["00000001"] and row["metrics"]["deliveries"] == 3
+    row["path"] = "data/bronze/matches/international/t20i/men/2001/test.json"
+    summary = matches.coverage.Coverage()
+    summary.add(row, doc)
+    report = summary.results({"people": set(doc["info"]["registry"]["people"].values()),
+                              "venues": set()})
+    assert report["disputed_roster_ids"] == 1
+    assert report["identities"]["roster"]["resolved_outside_conflicts"] == 2
 
 
-def test_unsafe_team_preserved_in_archive(prepared: Downloader, net: Network) -> None:
-    doc = game()
-    info = doc["info"]
-    info["teams"][0] = "../One"
-    info["players"]["../One"] = info["players"].pop("One")
-    doc["innings"][0]["team"] = "../One"
-    net.queue[0] = archive({"54.json": doc})
-    report = json.loads(run(prepared, execute=True).read_bytes())
-    match = report["matches"]["54"]
-    row, = match["versions"].values()
-    assert row["status"] == "quarantined" and row["path"] is None and row["members"]
-    assert match["canonical"] is None
+def test_prefixed_match_ids_and_traversal():
+    from bronze.schema import delivery_id, inspect_match
+    from conftest import MASTERS
+
+    raw = json.dumps(game("T20")).encode()
+    row = inspect_match(raw, "wi_123456", MASTERS)
+    assert matches.location(row).name.endswith("_wi_123456.json")
+    assert next(delivery_ids(row)) == "cricsheet:wi_123456:1:0:0:0"
+    for mid in ["wi_../12", "wi_123456/1", "other_123456", "wi_123456:0", "wi_12345"]:
+        assert inspect_match(raw, mid, MASTERS)["status"] == "quarantined"
+        with pytest.raises(AcquisitionError):
+            delivery_id(mid, 1, 0, 0, 0)
 
 
-def test_role_and_schedule_warnings() -> None:
-    doc = hundred()
-    doc["info"]["balls_per_over"] = 6
-    ball = doc["innings"][0]["overs"][0]["deliveries"][0]
-    ball["bowler"] = "A"
-    assert inspect(doc)["warnings"] == ["roster_role", "unusual_hundred_schedule"]
-    ball["non_striker"] = ball["batter"]
-    assert inspect(doc)["status"] == "structurally_invalid"
+def test_pilot_cli_after_expansion(pilot, net, monkeypatch):
+    import sys
+    from data_collection.manifest import ROOT
+
+    net.queue.extend([archive({"91.json": game("IT20")}), archive({"92.json": game("ODM")})])
+    matches.run_years(pilot, "execute")
+    before = list(net.requests)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(cli, "Downloader", lambda: pilot)
+    for option in ("--execute", "--verify", "--rebuild"):
+        monkeypatch.setattr(sys, "argv", ["collect.py", "matches", "history", option])
+        assert cli.main("collect") == 0
+    assert before == net.requests
 
 
-def test_malformed_or_oversized_json_retained() -> None:
-    for raw in (b'{"meta":{},"meta":{}}', b'{"a":NaN}', b'[]', b'\xff'):
-        assert inspect_match(raw, "51", MASTERS)["status"] == "structurally_invalid"
-    assert inspect_match(b" " * (2 * 1024**2 + 1), "51", MASTERS)["status"] == "quarantined"
+Q = WIKIDATA_IDS[0]
+
+
+def body(qid=Q, **changes):
+    entity = dict(id=qid, type="item", lastrevid=1, claims={})
+    entity.update(changes)
+    return json.dumps({"entities": {qid: entity}}).encode()
+
+
+def reply(data, **options):
+    return response(data, mime="application/json", **options)
+
+
+@pytest.fixture
+def service(net, monkeypatch):
+    original = net.connection
+
+    def wikidata(host, **kwargs):
+        assert host == "www.wikidata.org"
+        return original("cricsheet.org", **kwargs)
+
+    monkeypatch.setattr("http.client.HTTPSConnection", wikidata)
+    return net
+
+
+@pytest.mark.parametrize("qid", ["../Q123", "Q1", Q + ".json", Q + "/a", Q + "?token"])
+def test_allowlist(qid):
+    with pytest.raises(AcquisitionError):
+        wikidata.source(qid)
+
+
+def test_scope():
+    with pytest.raises(ValueError):
+        replace(wikidata.source(Q), redirects=(wikidata.source(Q).source_url,))
+    with pytest.raises(ValueError):
+        replace(wikidata.source(Q), max_bytes=250001)
+
+
+@pytest.mark.parametrize("raw", [body("Q1"), body(lastrevid=False), body(claims=[]),
+                                 b'{"entities": {}, "entities": {}}', b"x" * 250001])
+def test_bad_entity(raw):
+    with pytest.raises((ValueError, AcquisitionError)):
+        wikidata.parse(raw, Q)
+
+
+def test_cache_and_retry(worker, service):
+    service.queue.extend([reply(b"", status=429, headers="Retry-After: 6\r\n"), reply(body())])
+    with wikidata.worker_lock(worker.workspace):
+        item, record, raw = wikidata.retrieve(worker, Q, True)
+        assert record["attempts"] == 2 and service.waits == [6]
+        assert record["entity_id"] == item["id"] == Q
+        assert record["license_id"] == "CC0-1.0" and record["acquired_at_utc"]
+        assert raw == body() and wikidata.retrieve(worker, Q, False)[1] == record
+        path = worker.workspace / record["local_path"]
+        path.chmod(0o600)
+        path.write_bytes(b"changed")
+        with pytest.raises(AcquisitionError, match="SHA-256"):
+            wikidata.retrieve(worker, Q, True)
+    assert len(service.requests) == 2
+
+
+@pytest.mark.parametrize("data", [reply(b"", status=403), reply(b"x" * 250001),
+                                  response(b"<html>", mime="text/html")])
+def test_refuse(worker, service, data):
+    service.queue.append(data)
+    with pytest.raises(AcquisitionError):
+        wikidata.retrieve(worker, Q, True)
+    assert len(service.requests) == 1
+
+
+def test_storage(worker, service, monkeypatch):
+    monkeypatch.setattr(wikidata, "LIMIT", wikidata.MIB - 1)
+    with pytest.raises(AcquisitionError, match="headroom"):
+        wikidata.retrieve(worker, Q, True)
+    assert not service.requests
+
+
+def claim(prop, value, rank="normal"):
+    return {"rank": rank, "mainsnak": {"property": prop, "snaktype": "value",
+            "datavalue": {"value": value, "type": "time"} if isinstance(value, dict)
+            else {"type": "wikibase-entityid", "value": {"id": value}}}}
+
+
+def fixture(kind="Q1366722"):
+    time = dict(time="+1988-12-18T00:00:00Z", precision=11, calendarmodel="Q1985727")
+    return wikidata.parse(body(claims={
+        "P31": [claim("P31", kind)], "P641": [claim("P641", "Q5375")],
+        "P585": [claim("P585", time)],
+        "P1923": [claim("P1923", "Q5378062"), claim("P1923", "Q4823736")],
+    }), Q)
+
+
+def describe(entity):
+    return wikidata.describe(entity, dict(entity_id=Q, acquired_at_utc="test",
+                         acquisition_id="fixture", sha256="0"*64), {"2001-01-01": ["1"]})
+
+
+@pytest.mark.parametrize("kind,category", wikidata.TYPES.items())
+def test_class(kind, category):
+    row = describe(fixture(kind))
+    assert row["kind"] == category
+    assert row["outcome"] == ("possible" if category == "matches" else "non_match")
+    assert row["level"] == "unaccepted"
+
+
+@pytest.mark.parametrize("precision,stamp", [(8, "unknown"), (9, "1988"), (10, "1988-12"),
+                                             (11, "1988-12-18")])
+def test_precision(precision, stamp):
+    value = wikidata.values(fixture(), "P585")[0]
+    value.update(precision=precision)
+    assert wikidata.period(value) == stamp
+    value.update(before=1)
+    assert wikidata.period(value) == "unknown"
+
+
+def test_conflict_and_rank():
+    entity = fixture()
+    claims = entity["claims"]
+    claims["P31"].append(claim("P31", "Q500834"))
+    assert describe(entity)["outcome"] == "conflicting"
+    claims["P31"][1]["rank"] = "deprecated"
+    claims["P1346"] = [claim("P1346", "Q1")]
+    assert describe(entity)["outcome"] == "conflicting"
+    del claims["P1346"]
+    claims["P1923"][0]["mainsnak"]["snaktype"] = "somevalue"
+    assert describe(entity)["outcome"] == "insufficient"
+    claims["P585"].append(claim("P585", dict(wikidata.values(entity, "P585")[0], precision=9)))
+    assert describe(entity)["outcome"] == "conflicting"
+
+
+def test_reviewed_link():
+    day = "1988-12-18"
+    index = {day: ["1"]}
+    assert wikidata.reconcile(fixture(), day, index)[0] == "possible"
+    assert wikidata.reconcile(fixture(), day, index, reviewed_id="1")[0] == "confirmed_existing"
+    assert wikidata.reconcile(fixture(), day, index, reviewed_id="2")[0] == "conflicting"
+    index[day].append("2")
+    assert wikidata.reconcile(fixture(), day, index)[2] == ["1", "2"]
+    assert wikidata.reconcile(fixture(), day, index, reviewed_id="1")[0] != "confirmed_existing"
+
+
+def test_no_promotion_of_changed_bytes():
+    entity = fixture()
+    entity["lastrevid"] = 1990592054
+    entity["claims"].update(P276=[claim("P276", "Q330136")], P2094=[claim("P2094", "Q8031140")])
+    assert describe(entity)["reason"] == "review changed evidence"
+
+
+def test_duplicate_partition(worker, monkeypatch):
+    monkeypatch.setattr(wikidata, "WIKIDATA_IDS", (Q, Q))
+    with pytest.raises(AcquisitionError, match="partition"):
+        wikidata.run(worker, execute=True)
+
+
+def test_resume(worker, service, monkeypatch):
+    root = worker.workspace
+    (root / "data").mkdir(mode=0o700)
+    (root / "data/bronze").mkdir(mode=0o700)
+    monkeypatch.setattr(wikidata, "WIKIDATA_IDS", WIKIDATA_IDS[:2])
+    monkeypatch.setattr("bronze.validation.inventory", lambda *args: nullcontext())
+    monkeypatch.setattr(wikidata, "catalogue", lambda db: ({}, {}))
+    service.queue.extend(reply(body(qid)) for qid in wikidata.WIKIDATA_IDS)
+    with monkeypatch.context() as patch:
+        def interrupt(*args):
+            raise InterruptedError
+        patch.setattr(wikidata, "_publish", interrupt)
+        with pytest.raises(InterruptedError):
+            wikidata.run(worker, execute=True)
+    report = wikidata.run(worker, execute=True)
+    assert json.loads(report.read_bytes())["acquired"] == 2
+    assert wikidata.run(worker) == wikidata.run(worker, execute=True) == report
+    assert len(service.requests) == 2
+    assert (root / wikidata.BRONZE / "review" / (Q.lower() + ".json")).read_bytes() == body()

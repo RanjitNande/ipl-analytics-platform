@@ -8,17 +8,17 @@ import stat
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import manifest
-from .audit import verify_index
-from .bronze import _check_folder
-from .formats import MATCH_ID, MAX_JSON
-from .history import _publish
-from .inventory import require
-from .paths import PILOT, QUALITY, report_path
-from .quality import classify
-from .sources import ROOT
-from .storage import GIB, available_memory, preflight, private_folder, worker_lock
-from .year_index import inventory
+from bronze.schema import MATCH_ID, MAX_JSON
+from bronze.validation import inventory
+from common.security import _check_folder, require
+from common.storage import (
+    GIB, PILOT, QUALITY, _publish, available_memory, preflight, private_folder, report_path,
+    worker_lock,
+)
+from data_collection import manifest
+from data_collection.manifest import ROOT
+from data_collection.quality import classify, verify_index
+
 
 LIMIT = 48 * 1024**2
 

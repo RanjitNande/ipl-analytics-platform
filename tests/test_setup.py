@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = "fixture-1-test.conda"
 CONTENT = b"isolated setup test fixture"
@@ -25,7 +26,7 @@ def write_manifest(root: Path) -> None:
 def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    shutil.copy(ROOT / "scripts/setup_environment.sh", scripts)
+    shutil.copy(ROOT / "scripts/setup.sh", scripts)
     shutil.copy(ROOT / "environment.yml", tmp_path)
     # Tiny synthetic input. The stand-in below never extracts or installs it.
     cache = tmp_path / ".conda/pkgs"
@@ -51,7 +52,7 @@ def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def run_setup(checkout: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [checkout / "scripts/setup_environment.sh"], capture_output=True, text=True
+        [checkout / "scripts/setup.sh"], capture_output=True, text=True
     )
 
 

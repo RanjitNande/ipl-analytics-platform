@@ -4,9 +4,10 @@ import hashlib
 import re
 from pathlib import Path
 
-from .inventory import require
-from .photos import decode, media_url, metadata, license_url, words
-from .wikimedia import (Client, MANIFESTS, MIB, PHOTOS, THUMBS, encode, parse, read, save, sha)
+from common.security import MIB, encode, parse, require, sha
+from data_collection.photos import decode, license_url, media_url, metadata, words
+from data_collection.wikimedia import Client, MANIFESTS, PHOTOS, THUMBS, read, save
+
 
 LEGACY_THUMBS = Path("data/silver/images/players")
 
@@ -235,7 +236,7 @@ def finish(root: Path, item: dict, path: Path, raw: bytes, transfer: dict,
     thumb = preview_path(path)
     if not verify:
         require(read(root, LEGACY_THUMBS / thumb.name, MIB) is None,
-                "Move the existing preview with scripts/move_previews.py before rebuilding")
+                "Move the existing preview with scripts/process.py bronze previews before rebuilding")
     digest = transfer["sha256"]
     item["frame"] = frame
     small = decode(raw, item)

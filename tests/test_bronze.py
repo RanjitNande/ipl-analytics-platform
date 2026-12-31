@@ -1,363 +1,319 @@
-"""Offline Bronze tests with isolated synthetic pilot inputs."""
+"""Disposable Bronze integration records. Simulate the provider, never the validators."""
 
-import hashlib
 import json
-import os
-import runpy
-import subprocess
-import sys
+import sqlite3
 from pathlib import Path
 
 import pytest
 
-from data_collection.bronze import WPL_ALIASES, catalogue, match_path, read_dataset, verify_files
-from data_collection.download import Downloader
-from data_collection.pilot import PILOT, collect, reconcile
-from data_collection.sources import ROOT, AcquisitionError
-from data_collection.storage import worker_lock
-from test_download import Network, net, worker
-from test_pilot import bodies, csvs, example
-
-MATCH = "data/bronze/matches/leagues/wpl/2025/one_vs_two_2025-01-01_123.json"
-PLAYERS = "data/bronze/players/players.csv"
+from bronze import processing as p, validation
+from bronze.recovery import Inputs
+from common import storage
+from common.security import AcquisitionError
+from conftest import MASTERS, approve, release_archive
+from data_collection.wikimedia import save
 
 
-@pytest.fixture
-def snapshot(worker: Downloader, net: Network) -> Path:
-    net.queue.extend(bodies(csvs(worker.workspace)))
-    return reconcile(worker, collect(worker, PILOT, execute=True))
-
-
-def originals(root: Path) -> dict:
-    return {path: (path.stat().st_ino, path.stat().st_nlink, path.stat().st_mode,
-                   hashlib.sha256(path.read_bytes()).hexdigest())
-            for path in (root / "data/downloads").rglob("*") if path.is_file()}
-
-
-def test_verified_access_and_cached_rerun(worker: Downloader, snapshot: Path, net: Network) -> None:
-    root = worker.workspace
-    before = originals(root)
-    entries = catalogue(worker, build=True)
-    names = {PLAYERS: "people.csv", "data/bronze/players/player_names.csv": "names.csv",
-             "data/bronze/stadiums/stadiums.csv": "venues.csv",
-             "data/bronze/stadiums/stadium_names.csv": "venue_names.csv"}
-    assert entries.keys() == {*names, MATCH}
-    assert json.loads(read_dataset(worker, MATCH)) == example()
-    for key, original in names.items():
-        assert read_dataset(worker, key) == (snapshot.parent / original).read_bytes()
-    saved, = [p for p in (root / "data/bronze").rglob("*") if p.is_file()]
-    assert not saved.is_symlink() and saved.stat().st_nlink == 1
-    assert saved.stat().st_mode & 0o777 == 0o400
-    assert json.loads(saved.read_bytes())["inventory"] == str(snapshot.relative_to(root))
-    inode = saved.stat().st_ino
-    assert catalogue(worker, build=True) == entries and saved.stat().st_ino == inode
-    assert reconcile(worker, collect(worker, PILOT, execute=True)) == snapshot
-    assert originals(root) == before and len(net.requests) == 5
-
-
-def test_new_revision_preserves_old_catalogue(worker: Downloader, snapshot: Path, net: Network) -> None:
-    first = catalogue(worker, build=True)
-    previous, = worker.workspace.glob("data/bronze/manifests/*.json")
-    original = previous.read_bytes()
-    net.queue.extend(bodies(csvs(worker.workspace), revision=2))
-    records = collect(worker, PILOT, execute=True, refresh=True)
-    with pytest.raises(AcquisitionError, match="Unsafe extraction tree"):
-        catalogue(worker, build=True)
-    revised = reconcile(worker, records)
-    second = catalogue(worker, build=True)
-    assert first[MATCH]["revision"] == 1 and second[MATCH]["revision"] == 2
-    assert first[MATCH]["sha256"] != second[MATCH]["sha256"]
-    assert previous.read_bytes() == original and revised.parent.name != previous.stem
-    assert json.loads(read_dataset(worker, MATCH))["meta"]["revision"] == 2
-
-
-def test_match_names_use_ids_and_first_playing_date() -> None:
-    match = dict(teams=["Café Stars", "Royal Challengers Bangalore"], season="2024/25",
-                 dates=["2024-12-31", "2025-01-01"], match_id="45")
-    path = match_path(match, "cup_women", WPL_ALIASES)
-    assert path.endswith("/cup_women/2024/cafe_stars_vs_rcb_2024-12-31_45.json")
-    assert path != match_path(match, "cup_men", WPL_ALIASES)
-    assert path != match_path(dict(match, match_id="46"), "cup_women", WPL_ALIASES)
-    match["teams"][1] = "Royal Challengers Bengaluru"
-    assert path == match_path(dict(match, season="2024"), "cup_women", WPL_ALIASES)
-
-
-@pytest.mark.parametrize("label", ["../bad", "/abs", "a\\b", "A\x00B", "…", "Club 東", "a" * 81, "Red-Club"])
-def test_reject_unsafe_or_colliding_team_names(label: str) -> None:
-    match = dict(teams=[label, "Red Club"], dates=["2025-01-01"], match_id="9")
-    with pytest.raises(AcquisitionError):
-        match_path(match, "cup", {})
-
-
-@pytest.mark.parametrize("field", ["match_id", "dates", "competition"])
-def test_reject_path_fields(field: str) -> None:
-    match = dict(teams=["A", "B"], dates=["2025-01-01"], match_id="9", competition="cup")
-    match[field] = ["../escape"] if field == "dates" else "../escape"
-    with pytest.raises(AcquisitionError):
-        match_path(match, match["competition"], {})
-
-
-def test_duplicate_match_id_blocks_publication(worker: Downloader, net: Network) -> None:
-    import io
-    import zipfile
-    from test_download import response
-
-    archive = io.BytesIO()
-    with zipfile.ZipFile(archive, "w") as package:
-        for name in ("123.json", "other/123.json"):
-            package.writestr(name, json.dumps(example()))
-    net.queue.extend([response(archive.getvalue(), mime="application/zip"),
-                      *bodies(csvs(worker.workspace))[1:]])
-    with pytest.raises(AcquisitionError, match="rejected"):
-        reconcile(worker, collect(worker, PILOT, execute=True))
-    with pytest.raises(AcquisitionError, match="rejected"):
-        catalogue(worker, build=True)
-    assert not (worker.workspace / "data/bronze").exists()
-
-
-def test_exact_lookup_and_tamper_rejection(worker: Downloader, snapshot: Path) -> None:
-    catalogue(worker, build=True)
-    for key in ("/etc/passwd", "data/bronze/../downloads", MATCH.replace("/", "//"), "123.json"):
-        with pytest.raises(AcquisitionError, match="Unknown Bronze"):
-            read_dataset(worker, key)
-    saved, = worker.workspace.glob("data/bronze/manifests/*.json")
-    saved.chmod(0o600)
-    saved.write_bytes(saved.read_bytes().replace(b"players.csv", b"secrets.csv"))
-    saved.chmod(0o400)
-    with pytest.raises(AcquisitionError, match="mismatch"):
-        read_dataset(worker, MATCH)
-    with pytest.raises(AcquisitionError, match="mismatch"):
-        catalogue(worker, build=True)
-
-
-@pytest.mark.parametrize("target", ["bronze", "manifests", "catalogue"])
-def test_no_redirected_storage(worker: Downloader, snapshot: Path, target: str) -> None:
-    folder = worker.workspace / "data/bronze"
-    if target == "bronze":
-        folder.symlink_to(worker.workspace)
-    elif target == "manifests":
-        folder.mkdir(mode=0o700)
-        (folder / "manifests").symlink_to(worker.workspace)
-    else:
-        catalogue(worker, build=True)
-        saved, = folder.glob("manifests/*.json")
-        saved.unlink()
-        saved.symlink_to(snapshot)
-    with pytest.raises(AcquisitionError):
-        catalogue(worker, build=True)
-
-
-@pytest.mark.parametrize("pattern", ["objects/*", "manifests/*.json", "pilot/*/inventory.json",
-                                     "extracted/*/123.json"])
-def test_damaged_inputs_block_access(worker: Downloader, snapshot: Path, pattern: str) -> None:
-    catalogue(worker, build=True)
-    path = next((worker.workspace / "data/downloads").glob(pattern))
-    path.chmod(0o600)
-    path.write_bytes(b"{}")
-    path.chmod(0o400)
-    with pytest.raises(AcquisitionError):
-        read_dataset(worker, MATCH)
-
-
-def test_interrupted_build_and_restart(worker: Downloader, snapshot: Path,
-                                       monkeypatch: pytest.MonkeyPatch) -> None:
-    folder = worker.workspace / "data/bronze/manifests"
-    with worker_lock(worker.workspace), pytest.raises(AcquisitionError, match="busy"):
-        catalogue(worker, build=True)
-    with monkeypatch.context() as patch:
-        def fail(*args: object) -> None:
-            raise OSError("simulated publication failure")
-
-        patch.setattr(os, "link", fail)
-        with pytest.raises(OSError, match="simulated"):
-            catalogue(worker, build=True)
-    assert not list(folder.iterdir())
-    (folder / "abandoned.part").write_bytes(b"partial")
-    with pytest.raises(AcquisitionError):
-        catalogue(worker)
-    assert MATCH in catalogue(worker, build=True)
-    assert (folder / "abandoned.part").read_bytes() == b"partial"
-
-
-def test_empty_workspace_stays_offline(worker: Downloader, net: Network) -> None:
-    with pytest.raises(AcquisitionError):
-        catalogue(worker, build=True)
-    assert not net.requests and not (worker.workspace / "data").exists()
-
-
-def test_cli(worker: Downloader, snapshot: Path, monkeypatch: pytest.MonkeyPatch,
-             capsysbinary: pytest.CaptureFixture) -> None:
-    cli = runpy.run_path(str(ROOT / "scripts/bronze.py"))
-    main = cli["main"]
-    monkeypatch.setitem(main.__globals__, "Downloader", lambda: worker)
-    monkeypatch.setattr(sys, "argv", ["bronze", "build"])
-    assert main() == 0
-    capsysbinary.readouterr()
-    monkeypatch.setattr(sys, "argv", ["bronze", "list"])
-    assert main() == 0 and MATCH.encode() in capsysbinary.readouterr().out.splitlines()
-    monkeypatch.setattr(sys, "argv", ["bronze", "read", MATCH])
-    assert main() == 0 and json.loads(capsysbinary.readouterr().out) == example()
-
-
-def test_ignore_bronze() -> None:
-    paths = [MATCH, PLAYERS, "data/bronze/manifests/example.json", "data/bronze/images/test.jpg",
-             "data/previews/players/test.jpg", "data/previews/stadiums/test.jpg",
-             "data/gold/player_stats/test.csv"]
-    result = subprocess.run(["git", "check-ignore", "--no-index", *paths], cwd=ROOT,
-                            check=True, text=True, capture_output=True)
-    assert result.stdout.splitlines() == paths
-
-
-@pytest.fixture
-def entries(worker: Downloader, snapshot: Path) -> dict:
-    return catalogue(worker, build=True)
-
-
-def test_materialize_and_verify(worker: Downloader, entries: dict, net: Network) -> None:
-    root = worker.workspace
-    before = originals(root)
+def test_release_and_restart(release, monkeypatch):
+    root, games = release
     with pytest.raises(AcquisitionError, match="Missing"):
-        verify_files(worker)
-    assert not (root / MATCH).parent.exists()
-    assert verify_files(worker, materialize=True) == len(entries) == 5
-    stats = {}
-    for name, entry in entries.items():
-        path = root / name
-        assert not path.is_symlink() and path.stat().st_nlink == 1
-        assert path.stat().st_mode & 0o777 == 0o400
-        assert path.read_bytes() == (root / entry["path"]).read_bytes()
-        stats[name] = (path.stat().st_ino, path.stat().st_mtime_ns)
-    assert verify_files(worker) == verify_files(worker, materialize=True) == 5
-    for name, saved in stats.items():
-        info = (root / name).stat()
-        assert (info.st_ino, info.st_mtime_ns) == saved
-    assert originals(root) == before and len(net.requests) == 5
+        p.run(root, verify=True)
+    assert not list((root / p.OUTPUT).rglob("*.jsonl"))
+    inspected = []
+    original = p.inspect_match
 
-
-def test_detect_and_regenerate_copy(worker: Downloader, entries: dict) -> None:
-    verify_files(worker, materialize=True)
-    path = worker.workspace / MATCH
-    original = path.read_bytes()
-    path.chmod(0o600)
-    path.write_bytes(b"!" + original[1:])
-    path.chmod(0o400)
-    for publish in (False, True):
-        with pytest.raises(AcquisitionError, match="checksum mismatch"):
-            verify_files(worker, materialize=publish)
-    assert read_dataset(worker, MATCH) == original
-    isolated = path.rename(worker.workspace / "damaged.json")
-    assert verify_files(worker, materialize=True) == 5
-    assert path.read_bytes() == original and isolated.read_bytes() != original
-
-
-@pytest.mark.parametrize("collision", ["symlink", "hardlink", "directory", "extra", "unrelated"])
-def test_copy_collisions_stop_before_writes(worker: Downloader, entries: dict, collision: str) -> None:
-    root = worker.workspace
-    path = root / PLAYERS
-    source = root / entries[PLAYERS]["path"]
-    if collision == "directory":
-        path.parent.symlink_to(root)
-    else:
-        path.parent.mkdir(mode=0o700)
-        if collision == "symlink":
-            path.symlink_to(source)
-        elif collision == "hardlink":
-            os.link(source, path)
-        else:
-            if collision == "extra":
-                path = path.with_name("notes.txt")
-            path.write_bytes(b"user file")
-    before = originals(root)
-    with pytest.raises(AcquisitionError):
-        verify_files(worker, materialize=True)
-    assert originals(root) == before and not (root / MATCH).exists()
-    if collision in ("unrelated", "extra"):
-        assert path.read_bytes() == b"user file"
-
-
-def test_copy_restart(worker: Downloader, entries: dict, monkeypatch: pytest.MonkeyPatch) -> None:
-    link = os.link
-    published = []
-
-    def interrupted(stage: str, target: Path) -> None:
-        if published:
+    def interrupt(data, mid, masters):
+        inspected.append(mid)
+        if len(inspected) == 2:
             raise KeyboardInterrupt
-        link(stage, target)
-        published.append(target)
+        return original(data, mid, masters)
 
-    with monkeypatch.context() as patch:
-        patch.setattr(os, "link", interrupted)
-        with pytest.raises(KeyboardInterrupt):
-            verify_files(worker, materialize=True)
-    first, = published
-    assert not list((worker.workspace / "data/bronze").glob("*.part"))
-    inode = first.stat().st_ino
+    monkeypatch.setattr(p, "inspect_match", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        p.run(root)
+    assert len(list((root / p.OUTPUT).rglob("*.part"))) == 1
+    assert not list((root / p.OUTPUT).glob("ready*"))
+    result = p.run(root)
+    assert result["matches"] == 2 and result["memberships"] == 4 and result["deliveries"] == 6
+    ready = json.loads((root / result["path"]).read_bytes())
+    assert ready["levels"] == {"L1": 2, "L4": 1}
+    for mid, batch in zip(games, ready["batches"], strict=True):
+        raw = (root / batch["path"]).read_bytes()
+        assert p.sha(raw) == batch["sha256"]
+        row = json.loads(raw)
+        assert row["match_id"] == mid and row["archives"] == games[mid]["archives"]
+        assert row["official_career"] == "review" and row["warnings"] == ["review"]
+        assert json.loads(row["holds_json"]) == games[mid]["eligibility"]["holds"]
+        assert "innings" not in row
+    times = {f: f.stat().st_mtime_ns for f in root.rglob("*") if f.is_file()}
+    assert p.run(root) == p.run(root, verify=True) == result
+    assert inspected == ["51", "52", "52"]
+    assert times == {f: f.stat().st_mtime_ns for f in times}
+
+
+@pytest.mark.parametrize("fault", ["changed", "missing", "link", "alias", "writable"])
+def test_rechecks_even_cached_bytes(release, fault):
+    root, games = release
+    result = p.run(root)
+    path = root / games["51"]["path"]
+    original = path.read_bytes()
+    path.rename(root / "original")
+    if fault == "changed":
+        save(root, Path(games["51"]["path"]), b"private bad record")
+    elif fault == "link":
+        path.symlink_to(root / "original")
+    elif fault == "alias":
+        path.hardlink_to(root / "original")
+    elif fault == "writable":
+        path.write_bytes(original)
+    with pytest.raises(AcquisitionError):
+        p.run(root, verify=True)
+    assert not (root / "data/quarantine").exists()
+    for _ in range(2):
+        with pytest.raises(AcquisitionError, match="Review"):
+            p.run(root)
+    issue, = (root / "data/quarantine").rglob("*.json")
+    assert b"private bad record" not in issue.read_bytes()
+    assert json.loads(issue.read_bytes())["expected_sha256"] == p.sha(original)
+    path.unlink(missing_ok=True)
+    (root / "original").rename(path)
+    assert p.run(root) == result
+
+
+@pytest.mark.parametrize("sql", [
+    "UPDATE matches SET canonical=NULL",
+    "DELETE FROM members WHERE archive=(SELECT min(id) FROM archives)",
+    "UPDATE versions SET revision=2",
+    "UPDATE versions SET details=json_set(details,'$.schema','9.0')",
+    "UPDATE archives SET source='other'",
+])
+def test_unreviewed_index_changes_block_publication(release, sql):
+    root, _ = release
+    with validation.inventory(root / p.BRONZE, False) as db, db:
+        db.execute(sql)
+    with pytest.raises(AcquisitionError, match="Review"):
+        p.run(root)
+    assert not list((root / p.OUTPUT).glob("ready*"))
+
+
+def test_conflicting_manifest_is_not_replaced(release):
+    root, _ = release
+    p.run(root)
+    path = next((root / p.OUTPUT).rglob("*.jsonl"))
+    path.unlink()
+    save(root, path.relative_to(root), b"wrong")
+    with pytest.raises(AcquisitionError, match="Conflicting"):
+        p.run(root)
+    assert path.read_bytes() == b"wrong"
+
+
+def test_reserves_and_worker_lock(release, monkeypatch):
+    root, _ = release
+    with storage.worker_lock(root), pytest.raises(AcquisitionError, match="busy"):
+        p.run(root)
+    monkeypatch.setattr(p, "available_memory", lambda: storage.GIB)
+    with pytest.raises(AcquisitionError, match="Memory reserve"):
+        p.run(root)
+    assert not list((root / p.OUTPUT).rglob("*.jsonl"))
+
+
+@pytest.mark.parametrize("fault", [None, "stale", "held_player", "held_venue", "wrong_register"])
+def test_profile_links(tmp_path, monkeypatch, fault):
+    monkeypatch.setattr(storage, "RESERVE", 0)
+    (tmp_path / "data").mkdir(mode=0o700)
+    pid, vid = "00000001", "00000004"
+    roles = {"roster": 1}
+    snapshot = dict(matches={"51": dict(venue_id=vid)},
+                    readiness=dict(people={pid: dict(group="roster", match_counts=roles)}))
+    player = dict(group="roster", player_id=pid, status="identity_review", roles=roles, holds=["51"])
+    venue = dict(register=dict(identifier=vid, matches=1), status="competing identities", views=[])
+    if fault == "held_player":
+        player.update(profile={"name": "fixture"}, wikidata="Q1")
+    if fault == "held_venue":
+        venue.update(profile={"wikidata": "Q2"})
+    people = dict(history="prior" if fault == "stale" else p.players.HISTORY, profiles={pid: player})
+    stadiums = dict(history=p.players.HISTORY, venues={vid: venue}, images=[])
+    for path, module, key, document in (
+        (p.PROFILES, p.photos, "PROFILES", people),
+        (p.PORTRAITS, p.media_audit, "PORTRAITS", dict(images=[], missing=[pid])),
+        (p.STADIUMS, p.media_audit, "STADIUMS", stadiums),
+    ):
+        payload = p.encode(document)
+        save(tmp_path, path, payload)
+        monkeypatch.setattr(module, key, p.sha(payload))
+    monkeypatch.setattr(p.media_audit, "PREVIEWS", p.sha(p.encode({})))
+    masters = dict(people={pid}, venues=set() if fault == "wrong_register" else {vid})
+    if fault:
+        with pytest.raises(AcquisitionError, match="Check"):
+            p.profiles(Inputs(tmp_path), snapshot, masters, True)
+    else:
+        profiles = p.profiles(Inputs(tmp_path), snapshot, masters, True)
+        assert profiles["players"]["groups"] == {"roster": 1}
+        assert profiles["stadiums"]["rows"] == 1
+        assert profiles["stadiums"]["images"] == profiles["portraits"]["images"] == 0
+
+
+def test_verify_rejects_missing_reference(release):
+    root, _ = release
+    (root / "data/bronze/reference.json").unlink()
+    with pytest.raises(AcquisitionError, match="Missing input"):
+        p.run(root, verify=True)
+    assert not list((root / p.OUTPUT).rglob("*.jsonl"))
+
+
+def test_no_fallback_to_previous_success(release):
+    root, _ = release
+    ready = root / p.run(root)["path"]
+    ready.unlink()
     with pytest.raises(AcquisitionError, match="Missing"):
-        verify_files(worker)
-    assert verify_files(worker, materialize=True) == 5 and first.stat().st_ino == inode
+        p.run(root, verify=True)
+    assert not ready.exists()
+    assert root / p.run(root)["path"] == ready
 
 
-def test_late_collision_preserves_destination(worker: Downloader, entries: dict,
-                                              monkeypatch: pytest.MonkeyPatch) -> None:
-    link = os.link
-
-    def collision(stage: str, target: Path) -> None:
-        target.write_bytes(b"user file")
-        link(stage, target)
-
-    monkeypatch.setattr(os, "link", collision)
-    with pytest.raises(FileExistsError):
-        verify_files(worker, materialize=True)
-    assert (worker.workspace / PLAYERS).read_bytes() == b"user file"
+def test_unapproved_result_cannot_release_batches(release, monkeypatch):
+    root, _ = release
+    monkeypatch.setattr(p, "VERSION", p.VERSION + 1)
+    with pytest.raises(AcquisitionError, match="Unapproved validation"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
 
 
-def test_source_corruption_never_falls_back_to_copy(worker: Downloader, entries: dict) -> None:
-    verify_files(worker, materialize=True)
-    source = worker.workspace / entries[MATCH]["path"]
-    source.chmod(0o600)
-    source.write_bytes(b"damaged")
-    source.chmod(0o400)
-    with pytest.raises(AcquisitionError, match="Extracted size mismatch"):
-        verify_files(worker, materialize=True)
-    assert json.loads((worker.workspace / MATCH).read_bytes()) == example()
+def test_unsafe_catalogue_is_held_by_reference(release):
+    root, _ = release
+    (root / p.INDEX).chmod(0o644)
+    with pytest.raises(AcquisitionError, match="Unsafe Bronze input"):
+        p.run(root)
+    issue, = (root / "data/quarantine").rglob("*.json")
+    assert json.loads(issue.read_bytes())["source"] == p.INDEX
 
 
-def test_copy_rejects_stale_revision(worker: Downloader, entries: dict, net: Network) -> None:
-    verify_files(worker, materialize=True)
-    net.queue.extend(bodies(csvs(worker.workspace), revision=2))
-    reconcile(worker, collect(worker, PILOT, execute=True, refresh=True))
-    catalogue(worker, build=True)
+def test_register_lineage_and_corruption(prepared, net):
+    root = prepared.workspace
+    receipts = {}
+    for record in p.manifest.observations(root / "data/downloads/manifests"):
+        item = p.provenance(record)
+        name = item["source_id"].removeprefix("cricsheet-")
+        if name in p.REGISTERS:
+            item["bronze"] = str(p.BRONZE / p.REGISTERS[name])
+        receipts[record["acquisition_id"]] = item
+    before = len(net.requests)
+    archives, tables, masters = p.sources(Inputs(root), receipts, True)
+    assert len(archives) == 1 and masters == MASTERS
+    assert tables["people"]["rows"] == 3 and tables["names"]["rows"] == 2
+    aliases = Path(tables["names"]["path"])
+    (root / aliases).unlink()
+    save(root, aliases, b"invalid")
     with pytest.raises(AcquisitionError, match="checksum mismatch"):
-        verify_files(worker, materialize=True)
-    assert json.loads((worker.workspace / MATCH).read_bytes())["meta"]["revision"] == 1
-    assert json.loads(read_dataset(worker, MATCH))["meta"]["revision"] == 2
+        p.sources(Inputs(root), receipts, False)
+    issue, = (root / "data/quarantine").rglob("*.json")
+    assert json.loads(issue.read_bytes())["source"] == str(aliases)
+    assert len(net.requests) == before
 
 
-def test_copy_requires_lock_and_headroom(worker: Downloader, entries: dict,
-                                         monkeypatch: pytest.MonkeyPatch) -> None:
-    from data_collection import storage
+def test_new_catalogue_enforces_member_keys(release):
+    root, games = release
+    with validation.inventory(root / p.BRONZE, False) as db:
+        row = [games["51"]["archives"][0], "51.json", "51", games["51"]["sha256"]]
+        for index in range(4):
+            invalid = row.copy()
+            invalid[index] = None
+            with pytest.raises(sqlite3.IntegrityError, match="NOT NULL"):
+                db.execute("INSERT INTO members VALUES(?,?,?,?)", invalid)
+        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+            db.execute("INSERT INTO members VALUES(?,?,?,?)", row)
+        with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+            db.execute("INSERT INTO members VALUES(?,?,?,?)", (row[0], "99.json", "99", row[3]))
 
-    with worker_lock(worker.workspace), pytest.raises(AcquisitionError, match="busy"):
-        verify_files(worker, materialize=True)
-    monkeypatch.setattr(storage, "BUDGET", 250000)
-    with pytest.raises(AcquisitionError, match="budget"):
-        verify_files(worker, materialize=True)
-    assert not (worker.workspace / PLAYERS).exists()
+
+@pytest.mark.parametrize("problem", ["null", "extra", "wrong_digest", "missing", "duplicate"])
+def test_legacy_member_reconciliation(release, problem):
+    root, games = release
+    p.run(root)
+    with validation.inventory(root / p.BRONZE, False) as db, db:
+        # Reproduce the nullable legacy index and a damaged index without a unique key.
+        db.execute("ALTER TABLE members RENAME TO saved")
+        db.execute("CREATE TABLE members AS SELECT * FROM saved")
+        db.execute("DROP TABLE saved")
+        aid = games["51"]["archives"][0]
+        if problem == "null":
+            db.execute("INSERT INTO members VALUES(?,'999.json','999',NULL)", (aid,))
+        elif problem == "extra":
+            db.execute("INSERT INTO members VALUES(?,'999.json','51',?)", (aid, games["51"]["sha256"]))
+        elif problem == "wrong_digest":
+            db.execute("UPDATE members SET digest=? WHERE match_id='51'", (games["52"]["sha256"],))
+        elif problem == "missing":
+            db.execute("DELETE FROM members WHERE match_id='51'")
+        else:
+            db.execute("INSERT INTO members SELECT * FROM members LIMIT 1")
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+    for verify in (False, True):
+        with pytest.raises(AcquisitionError, match="member"):
+            p.run(root, verify)
 
 
-def test_archived_paths_still_verify(worker, net):
-    """A legacy observation keeps its bytes while callers receive current file locations."""
-    root = worker.workspace
-    net.queue.extend(bodies(csvs(root)))
-    records = collect(worker, PILOT, execute=True)
-    for record in records.values():
-        record["local_path"] = record["local_path"].replace("data/downloads/", "data/acquisition/")
-        path = root / "data/downloads/manifests" / (record["acquisition_id"] + ".json")
-        path.write_text(json.dumps(record))
-    snapshot = reconcile(worker, records)
-    before = originals(root)
-    entries = catalogue(worker, build=True)
-    assert all(row["path"].startswith("data/downloads/") for row in entries.values())
-    assert json.loads(read_dataset(worker, MATCH)) == example()
-    assert json.loads(snapshot.read_bytes())["inputs"] == records
-    assert originals(root) == before and len(net.requests) == 5
+@pytest.mark.parametrize("field,value", [
+    ("members", 999), ("expanded", -1), ("notices", {}), ("registers", {}),
+    ("notices", {"README.txt": "0" * 64}), ("unexpected", "x" * 17000),
+])
+def test_archive_summary_rebuilt_from_zip(release, field, value):
+    root, _ = release
+    with validation.inventory(root / p.BRONZE, False) as db, db:
+        aid, raw = db.execute("SELECT id,summary FROM archives LIMIT 1").fetchone()
+        summary = json.loads(raw)
+        summary[field] = value
+        db.execute("UPDATE archives SET summary=? WHERE id=?", (json.dumps(summary), aid))
+    with pytest.raises(AcquisitionError, match="archive summary"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
+
+
+def test_oversized_archive_summary_is_bounded(release):
+    root, _ = release
+    with validation.inventory(root / p.BRONZE, False) as db, db:
+        db.execute("UPDATE archives SET summary=json_set(summary,'$.extra',?)", ("x" * 1048576,))
+    with pytest.raises(AcquisitionError, match="Review"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
+
+
+def test_unapproved_snapshot_stops_before_staging(release, monkeypatch):
+    root, _ = release
+    monkeypatch.setattr(p.players, "HISTORY", "0" * 64)
+    with pytest.raises(AcquisitionError, match="Unapproved"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
+
+
+def test_identical_match_cannot_span_calendar_archives(release, worker, net, monkeypatch):
+    root, games = release
+    snapshot = json.loads((root / p.HISTORY).read_bytes())
+    receipts = snapshot["originals"]["receipts"]
+    registers = {r["source_id"]: k for k, r in receipts.items() if "bronze" in r}
+    raw = (root / games["51"]["path"]).read_bytes()
+    aid, summary = release_archive(worker, net, "cricsheet-2003", {"51": raw}, registers, receipts)
+    with validation.inventory(root / p.BRONZE, False) as db, db:
+        validation.checkpoint(db, aid, summary, False)
+        details, = db.execute("SELECT details FROM versions WHERE match_id='51'").fetchone()
+        validation.record(db, aid, "51.json", p.sha(raw), json.loads(details), True)
+    snapshot["originals"]["memberships"] += 1
+    snapshot["matches"]["51"]["archives"] = sorted(games["51"]["archives"] + [aid])
+    approve(root, snapshot, monkeypatch)
+    with pytest.raises(AcquisitionError, match="annual membership"):
+        p.run(root)
+    assert not (root / p.OUTPUT).exists()
+
+
+@pytest.mark.parametrize("stamp", [
+    "invalid-time", "x" * 200000, "2026-02-30T12:00:00.000000+00:00",
+    "2026-12-28T00:00:00.000000+05:30", "2026-12-28 00:00:00.000000+00:00",
+], ids=["text", "oversized", "day", "offset", "separator"])
+def test_bad_archive_timestamp_blocks_cached_release(release, stamp):
+    root, _ = release
+    p.run(root)
+    with sqlite3.connect(root / p.INDEX) as db:
+        db.execute("UPDATE archives SET detected=?", (stamp,))
+    for verify in (True, False):
+        with pytest.raises(AcquisitionError, match="archive summary|timestamp"):
+            p.run(root, verify)

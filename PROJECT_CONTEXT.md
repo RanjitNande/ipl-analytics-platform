@@ -2,7 +2,7 @@
 
 Ranjit Nande owns this individual CDAC portfolio project, **Real-Time Global Cricket Data Engineering & Business Intelligence Platform**. The additional budget is ₹0.
 
-Use [progress](docs/project_progress.md) for measured results and the [15-phase roadmap](docs/project_progress.md#development-roadmap). Follow [AGENTS.md](AGENTS.md) for approvals, security and documentation. Keep the original VM and backups untouched.
+Use [progress](docs/progress.md) for measured results and the [15-phase roadmap](docs/progress.md#development-roadmap). Follow [AGENTS.md](AGENTS.md) for approvals, security and documentation. Keep the original VM and backups untouched.
 
 Work on `main` in [the existing repository](https://github.com/RanjitNande/ipl-analytics-platform).
 
@@ -14,10 +14,10 @@ Each result must trace back to individual deliveries.
 
 ## Evidence and coverage
 
-- Seek authorised history worldwide from the earliest documented play. Cover men’s and women’s international, associate, domestic and franchise cricket. Include qualifiers, appropriate youth events, renamed and defunct leagues, Tests, ODIs, T20s, The Hundred, T10 and other documented formats. [Coverage](docs/global_coverage.md) depends on accepted records.
+- Seek authorised history worldwide from the earliest documented play. Cover men’s and women’s international, associate, domestic and franchise cricket. Include qualifiers, appropriate youth events, renamed and defunct leagues, Tests, ODIs, T20s, The Hundred, T10 and other documented formats. [Coverage](docs/sources.md#historical-coverage) depends on accepted records.
 - Start from the Women’s Premier League (WPL) pilot and its Register snapshot. Prefer Cricsheet JSON and the Register. Check other catalogues for gaps. Use one process for multiple providers and revisions. Reconcile sources before enrichment. Keep the historical Wikidata pilot within 16 MiB of the 55 GiB project budget.
-- Preserve [four evidence levels](docs/data_dictionary.md#historical-evidence). Keep official, non-official and unknown classifications separate. Record the source of every field. Retain unknown keys, order, arrays, reviews and replacements. Keep unknown values distinct from zero. Never infer tracking data from scores.
-- Check [rights](docs/data_sources.md) before collecting, storing, transforming, exporting or publishing. Preserve owner, notices, credit, licence, retrieval time, version and checksum. Public access and external IDs confer no reuse rights. Omit unnecessary personal details.
+- Preserve [four evidence levels](docs/data.md#historical-evidence). Keep official, non-official and unknown classifications separate. Record the source of every field. Retain unknown keys, order, arrays, reviews and replacements. Keep unknown values distinct from zero. Never infer tracking data from scores.
+- Check [rights](docs/sources.md) before collecting, storing, transforming, exporting or publishing. Preserve owner, notices, credit, licence, retrieval time, version and checksum. Public access and external IDs confer no reuse rights. Omit unnecessary personal details.
 - Review each proposed source for biographies, nationality, styles, team history, venue location, capacity and history, squads, rankings, auctions, contracts, weather, geography, advanced tracking and team or league visuals. Obtain approval before collection.
 
 ## Worldwide photographs
@@ -28,13 +28,13 @@ Seek verified images for all identifiable players and grounds, including retired
 
 Never substitute someone else’s photo. Exclude photos from ranking and selection.
 
-- **Players** need an individual professional portrait in a cricket jersey. Require a clear face and upper body, at least 600 × 800 pixels and a 3:4 view without stretching. Prefer clean media-day backgrounds. Reject groups, blur, casual clothing and match action. Follow the [12 approved examples](docs/archive/phase3d_acceptance.md). Never restore removed photos.
+- **Players** need an individual professional portrait in a cricket jersey. Require a clear face and upper body, at least 600 × 800 pixels and a 3:4 view without stretching. Prefer clean media-day backgrounds. Reject groups, blur, casual clothing and match action. Follow the [12 approved examples](docs/progress.md#evidence-phase3d_acceptance). Never restore removed photos.
 - **Venues** can have several distinct high-quality views. Look for interiors, exteriors, playing surfaces, aerial shots, panoramas and night views. Check renamed and rebuilt grounds.
-- Keep originals unchanged. Use `player_name_id.ext` for player photos. Follow the [image paths](docs/acquisition.md#photograph-enrichment) and [coverage rules](docs/business_requirements.md#photograph-coverage). Report gaps without promising full coverage.
+- Keep originals unchanged. Use `player_name_id.ext` for player photos. Follow the [image paths](docs/architecture.md#photograph-enrichment) and [coverage rules](docs/architecture.md#photograph-coverage). Report gaps without promising full coverage.
 
 ## Architecture and tools by purpose
 
-Develop on native dual-boot Ubuntu 26.04.1 LTS. Only the tools listed as tested in [the environment guide](docs/environment_setup.md) have verified compatibility. The following design covers future phases too.
+Develop on native dual-boot Ubuntu 26.04.1 LTS. Only the tools listed as tested in [the environment guide](docs/setup.md) have verified compatibility. The following design covers future phases too.
 
 | Area | Tools and responsibilities |
 | --- | --- |
@@ -58,7 +58,7 @@ Do not provision cloud accounts, servers, domains or public access. Cloud deploy
 
 ## Decision support
 
-Use the [analytical plan](docs/business_requirements.md#analytical-plan) for the six model choices, comparisons and evaluation rules. Keep predictions separate from observed and calculated statistics. Test against simple baselines in time order.
+Use the [analytical plan](docs/architecture.md#analytical-plan) for the six model choices, comparisons and evaluation rules. Keep predictions separate from observed and calculated statistics. Test against simple baselines in time order.
 
 Record model versions, missing data, evaluation dates, bias and explanations.
 
@@ -74,19 +74,23 @@ Keep established filenames, provider IDs, library conventions and generated name
 
 Name tables for one row, such as `dim_player` or `fact_delivery`. Prefer names like `player_id`, `match_date` and `validate_match`. Use `total_matches` for a count and `MatchDownloader` for a class. Pair dashboard IDs like `player_comparison` with plain labels like “Player comparison”.
 
-Follow [Bronze, Silver and Gold](docs/architecture.md#medallion-storage). Keep immutable evidence in `data/downloads/` and the verified catalogue in `data/bronze/manifests/`. Resolve old paths through [the path map](src/data_collection/paths.py).
+Follow [Bronze, Silver and Gold](docs/architecture.md#medallion-storage). Keep immutable evidence in `data/downloads/` and the verified catalogue in `data/bronze/manifests/`. Resolve old paths through [the path map](src/common/storage.py).
 
 WPL and Register files are the only separate presentation copies. Keep one verified extraction per distinct new match version and every source observation. Show teams, first playing date and provider match ID in filenames.
 
-Use stable IDs and revisions for identity. SQLite tracks acquisition. The [Bronze manifest](docs/manifests.md#bronze-processing) lists verified inputs for later processing. Approve the input snapshot and validation rules separately from the generated release. Keep immutable profile metadata by checksum. Protect batches shared by earlier releases. Resume from verified checkpoints and check the bytes each consumer uses. Keep failures by reference and preserve every analytical restriction. MySQL is the planned warehouse.
+Use stable IDs and revisions for identity. SQLite tracks acquisition. The [Bronze manifest](docs/data.md#bronze-processing) lists verified inputs for later processing. Approve the input snapshot and validation rules separately from the generated release. Keep immutable profile metadata by checksum. Protect batches shared by earlier releases. Resume from verified checkpoints and check the bytes each consumer uses. Keep failures by reference and preserve every analytical restriction. MySQL is the planned warehouse.
+
+## No project downgrade
+
+Simplify organisation only. Keep every capability, technology choice and roadmap requirement. Preserve complete data and field coverage, source history, accuracy, licences and analytical holds. Maintain security, performance, scalability, reliability, validation, incremental processing, recovery and replay. Retain every test, assertion and failure scenario. Follow the [comparison and commit rules](AGENTS.md#simplicity-and-capability).
 
 ## Delivery map
 
-Only `src/data_collection/` exists under `src/` today. Keep root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Add folders and configuration only when needed.
+The code lives in `src/common/`, `src/data_collection/`, `src/bronze/` and `src/cli.py`. Keep root guides, `.gitignore`, `environment.yml`, `conda-linux-64.lock`, `conda-linux-64.sha256` and `pytest.ini`. Add folders and configuration only when needed.
 
 | Location | Purpose |
 | --- | --- |
-| `scripts/`, `tests/`, `docs/` | Commands, checks, guides and dated evidence |
+| `scripts/`, `tests/`, `docs/` | Commands, tests, guides and links to dated evidence |
 | `configs/`, `src/`, `sql/`, `airflow/dags/` | Safe settings, processing, warehouse SQL and scheduling |
 | Planned under `src/` | `streaming/`, `cleaning/`, `validation/`, `analytics/`, `ml/`, `optimization/`, `utils/` |
 | Planned services | `api/`, `dashboard/`, `grafana/`, `superset/`, `nginx/`, `notebooks/`, `.github/workflows/`, `docker-compose.yml`, `.env.example` |
@@ -94,7 +98,7 @@ Only `src/data_collection/` exists under `src/` today. Keep root guides, `.gitig
 
 ## Operating boundaries and risks
 
-Check [current resources](docs/environment_setup.md#native-resource-plan) on the 18-thread, 14.55 GiB laptop. Keep 2 GiB RAM and 20 GiB disk free. Use disk-backed Spark scratch. Run heavy jobs separately.
+Check [current resources](docs/setup.md#native-resource-plan) on the 18-thread, 14.55 GiB laptop. Keep 2 GiB RAM and 20 GiB disk free. Use disk-backed Spark scratch. Run heavy jobs separately.
 
 Verify TLS, restrict permissions, redact logs and use parameterised SQL. Require reproducible builds, explicit schemas, valid key relationships, bounded retries, reconciliation and recovery tests. Keep invalid records with reasons and source history.
 

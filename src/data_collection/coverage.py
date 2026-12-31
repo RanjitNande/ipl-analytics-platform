@@ -1,15 +1,268 @@
-"""Small local coverage summaries from verified canonical match versions."""
+"""Resolve identities and record coverage and analytical restrictions."""
 
+import csv
 import hashlib
 import json
 import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .history import _publish
-from .inventory import require
-from .paths import report_path
-from .storage import CHUNK, GIB, available_memory, preflight
+from bronze.schema import delivery_ids
+from common.security import require
+from common.storage import CHUNK, GIB, _publish, available_memory, preflight, report_path
+from data_collection.catalogue import REGISTERS
+
+
+class Register:
+    """Read the verified, bounded CSV pair. Labels are evidence, never join keys."""
+
+    def __init__(self, bronze: Path, master: str, aliases: str) -> None:
+        self.primary = {}
+        self.labels = defaultdict(set)
+        self.observed = defaultdict(set)
+        self.by_id = defaultdict(set)
+        self.unlisted = defaultdict(set)
+        self.aliases = 0
+        self.distinct_display = 0
+        for table in (master, aliases):
+            with (bronze / REGISTERS[table]).open(encoding="utf-8-sig", newline="") as stream:
+                for row in csv.DictReader(stream, strict=True):
+                    key, label = row["identifier"], row["name"]
+                    if table == master:
+                        self.primary[key] = label
+                        self.labels[row["unique_name"]].add(key)
+                        self.distinct_display += label != row["unique_name"]
+                    else:
+                        require(key in self.primary, "Unlinked alias")
+                        self.aliases += 1
+                    self.labels[label].add(key)
+
+    def observe(self, key: str, label: str, mid: str) -> None:
+        require(key in self.primary, "Unresolved Register ID")
+        self.observed[label].add(key)
+        self.by_id[key].add(label)
+        if key not in self.labels.get(label, ()):
+            self.unlisted[key, label].add(mid)
+
+    def results(self) -> dict:
+        review = [dict(id=key, label=name, matches=sorted(mids),
+                       other_register_ids=sorted(self.labels.get(name, ())))
+                  for (key, name), mids in sorted(self.unlisted.items())]
+        return dict(masters=len(self.primary), alias_rows=self.aliases,
+                    distinct_display_names=self.distinct_display,
+                    shared_register_labels=sum(len(v) > 1 for v in self.labels.values()),
+                    observed_ids=len(self.by_id), observed_labels=len(self.observed),
+                    shared={k: sorted(v) for k, v in self.observed.items() if len(v) > 1},
+                    multiple_labels=sum(len(v) > 1 for v in self.by_id.values()),
+                    alternate_pairs=sum(k != self.primary[i] for k, ids in self.observed.items()
+                                        for i in ids), unlisted_pairs=review)
+
+
+class Identities:
+    def __init__(self, bronze: Path) -> None:
+        self.people = Register(bronze, "people", "names")
+        self.venues = Register(bronze, "venues", "venue-names")
+        self.teams = defaultdict(set)
+        self.roles = defaultdict(set)
+        self.conflicts = {}
+        self.cities = defaultdict(set)
+        self.roster_labels = defaultdict(set)
+
+    def add(self, mid: str, info: dict, participants: set, officials: set,
+            row: dict, warnings: set) -> dict:
+        names = info["registry"]["people"]
+        venue = info["venue"]
+        vid = info["registry"]["venues"][venue]
+        require(vid == row["venue_id"], "Venue reference changed")
+        self.venues.observe(vid, venue, mid)
+        if info.get("city"):
+            self.cities[vid].add(info["city"])
+        sides = defaultdict(list)
+        roster = set()
+        for team, labels in info["players"].items():
+            for label in labels:
+                roster.add(label)
+                sides[names[label]].append(team)
+                self.roster_labels[label].add(names[label])
+        disputed = {k: teams for k, teams in sides.items() if len(teams) > 1}
+        require(sorted(disputed) == row.get("ambiguous_roster_ids", [])
+                and sorted(sides) == row["players"], "Roster decision changed")
+        if disputed:
+            self.conflicts[mid] = disputed
+            warnings.add("roster_conflict")
+        for key, teams in sides.items():
+            if key not in disputed:
+                self.teams[key].update(teams)
+        local = {"venues": {vid}}
+        for role, labels in (("roster", roster), ("participants", participants | roster),
+                             ("officials", officials)):
+            local[role] = {names[n] for n in labels}
+            for label in labels:
+                self.people.observe(names[label], label, mid)
+        for role, ids in local.items():
+            self.roles[role].update(ids)
+        return local
+
+    def results(self) -> dict:
+        # Similar names flag candidates only. Neither city nor punctuation proves equivalence.
+        bases = defaultdict(set)
+        for label, ids in self.venues.labels.items():
+            base = "".join(c for c in label.split(",")[0].casefold() if c.isalnum())
+            bases[base].update(ids & self.roles["venues"])
+        similar = {key: {vid: sorted(self.cities[vid]) for vid in sorted(ids)}
+                   for key, ids in bases.items() if len(ids) > 1}
+        return dict(people=self.people.results(), venues=self.venues.results(),
+                    roles={k: len(v) for k, v in self.roles.items()},
+                    roster_shared=sum(len(v) > 1 for v in self.roster_labels.values()),
+                    clear_roster=len(self.teams),
+                    multiple_team_labels=sum(len(v) > 1 for v in self.teams.values()),
+                    disputed=self.conflicts, similar_venue_names=similar,
+                    venue_labels={k: sorted(v) for k, v in self.venues.by_id.items() if len(v) > 1},
+                    multiple_city_labels=sum(len(v) > 1 for v in self.cities.values()))
+
+
+# Keys are also used in the private manifest. The dictionary defines the field-level rules.
+POLICY = {
+    "match": "Recorded L1 facts only. Respect source gaps, adjustments and Super Overs.",
+    "batting": "Confirmed participant and run split. Review balls faced and dismissals independently.",
+    "bowling": "Verified credits and chargeable runs. Require validated units for rates.",
+    "fielding": "Named confirmed credits only. Never impute assists or direct hits.",
+    "official_career": "No automatic release. Verify sanction, format, participant and historical rules.",
+    "competition": "Use reviewed scope only for confirmed comparisons. Keep provisional counts labelled.",
+    "machine_learning": "No automatic release. Require verified target, cutoff, features and chronological split.",
+    "squad": "Require confirmed player role, eligibility date, availability and applicable constraints.",
+}
+
+
+def restrictions(quality: dict) -> dict:
+    """Index exceptions by match, preserving exact original coordinates."""
+    result = defaultdict(dict)
+    for event in quality["review_events"]:
+        mid = event["key"].split(":")[1]
+        result[mid].setdefault("scoring", []).append(event)
+    for key in quality["penalty_events"]:
+        result[key.split(":")[1]].setdefault("penalty_review", []).append(key)
+    for item in quality["over_issues"]:
+        result[item["match"]].setdefault("overs", []).append(item)
+    ids = quality["identities"]
+    for mid, disputed in ids["disputed"].items():
+        result[mid]["disputed_roster"] = disputed
+    for kind in ("people", "venues"):
+        for pair in ids[kind]["unlisted_pairs"]:
+            for mid in pair["matches"]:
+                result[mid].setdefault("unlisted_" + kind, []).append([pair["id"], pair["label"]])
+    return result
+
+
+def eligibility(fixture: dict, identity: str, holds: dict) -> dict:
+    """Rules qualify individual measures. Match totals survive disputed credits."""
+    official = fixture["status"] == "provider_numbered"
+    return dict(match="recorded", official_career="review" if official else "excluded",
+                competition=identity, warnings=fixture["warnings"], holds=holds)
+
+
+class Readiness:
+    """Count role sets once per match. Keep people and venue namespaces separate."""
+
+    def __init__(self, bronze: Path) -> None:
+        self.register = Identities(bronze)
+        self.roles = defaultdict(Counter)
+        self.venue_counts = Counter()
+        self.totals = Counter()
+
+    def observe(self, doc: dict, row: dict, holds: dict) -> str:
+        info = doc["info"]
+        mid = row["match_id"]
+        revision = doc["meta"]["revision"]
+        require(row["revision"] == revision, "Wrong source revision")
+        roster = {p for team in info["players"].values() for p in team}
+        participants = set(roster)
+        substitutes = set(info.get("supersubs", {}).values())
+        officials = {p for labels in info.get("officials", {}).values() for p in labels}
+        replacements = set()
+        keys = delivery_ids(row)
+        shape = []
+        for i, innings in enumerate(doc["innings"]):
+            if innings.get("super_over"):
+                holds.setdefault("separate_super_overs", []).append(i)
+            if innings.get("miscounted_overs"):
+                holds.setdefault("review_annotations", []).append(i)
+            overs = innings.get("overs", []) if innings.get("forfeited") else innings["overs"]
+            shape.append([len(o["deliveries"]) for o in overs])
+            for j, over in enumerate(overs):
+                require(over["over"] == j, "Unexpected over position")
+                for k, ball in enumerate(over["deliveries"]):
+                    require(next(keys, None) == f"cricsheet:{mid}:{revision}:{i}:{j}:{k}",
+                            "Unexpected delivery identifier")
+                    participants.update((ball["batter"], ball["bowler"], ball["non_striker"]))
+                    for wi, wicket in enumerate(ball.get("wickets", ())):
+                        participants.add(wicket["player_out"])
+                        fielders = wicket.get("fielders", ())
+                        if not fielders and wicket["kind"] == "run out":
+                            holds.setdefault("run_out_no_fielders", []).append([i, j, k, wi])
+                            self.totals["run_out_no_fielders"] += 1
+                        for fi, fielder in enumerate(fielders):
+                            if "name" not in fielder:
+                                require(fielder.get("substitute") is True, "Unknown fielder")
+                                holds.setdefault("unnamed_substitute", []).append([i, j, k, wi, fi])
+                                self.totals["unnamed"] += 1
+                            else:
+                                participants.add(fielder["name"])
+                                if fielder.get("substitute"):
+                                    substitutes.add(fielder["name"])
+                    if "review" in ball:
+                        review = ball["review"]
+                        if "umpire" in review:
+                            officials.add(review["umpire"])
+                        if "batter" in review:
+                            participants.add(review["batter"])
+                    for changes in ball.get("replacements", {}).values():
+                        for change in changes:
+                            replacements.add(change["in"])
+                            if "out" in change:
+                                replacements.add(change["out"])
+        # One unique (match, revision) prefix and exactly one key for every array position.
+        require(next(keys, None) is None and shape == row["event_counts"], "Delivery coordinates changed")
+        deliveries = sum(map(sum, shape))
+        require(deliveries == row["metrics"]["deliveries"], "Delivery total mismatch")
+        self.totals.update(matches=1, innings=len(shape), overs=sum(map(len, shape)),
+                           deliveries=deliveries, distinct_delivery_keys=deliveries)
+        participants.update(substitutes | replacements)
+        local = self.register.add(mid, info, participants, officials, row, set())
+        names = info["registry"]["people"]
+        for role, labels in (("substitute", substitutes), ("replacement_in_or_out", replacements)):
+            local[role] = {names[label] for label in labels}
+        for role, ids in local.items():
+            if role != "venues":
+                for key in ids:
+                    self.roles[key][role] += 1
+        vid, = local["venues"]
+        self.venue_counts[vid] += 1
+        return vid
+
+    def results(self, quality: dict) -> dict:
+        evidence = self.register.results()
+        expected = quality["counts"]["global"]
+        require(evidence == quality["identities"], "Register roles or label holds changed")
+        for key in ("matches", "innings", "overs", "deliveries", "unnamed"):
+            require(self.totals[key] == expected[key], "Source recount mismatch")
+        require(self.totals["distinct_delivery_keys"] == quality["inventory"]["distinct_delivery_keys"]
+                and self.totals["run_out_no_fielders"] == quality["counts"]["no_fielders"]["run out"],
+                "Delivery or missing credit mismatch")
+        people = {}
+        for key, roles in self.roles.items():
+            group = ("roster" if roles["roster"] else
+                     "other_participant" if roles["participants"] else "official_only")
+            people[key] = dict(group=group, match_counts=roles,
+                               labels=sorted(self.register.people.by_id[key]),
+                               clear_roster=key in self.register.teams)
+        venues = {key: dict(matches=count, labels=sorted(self.register.venues.by_id[key]),
+                            cities=sorted(self.register.cities[key]))
+                  for key, count in self.venue_counts.items()}
+        return dict(people=people, venues=venues, roles=evidence["roles"],
+                    person_groups=Counter(p["group"] for p in people.values()),
+                    shared_labels=evidence["people"]["shared"],
+                    similar_venues=evidence["similar_venue_names"], totals=self.totals)
 
 
 class Coverage:
