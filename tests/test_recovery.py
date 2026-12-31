@@ -282,6 +282,159 @@ def test_replay_rejects_corrupt_profile_without_fallback(release):
         p.run(root, True)
 
 
+@pytest.mark.parametrize("kind", ["players", "stadiums"])
+@pytest.mark.parametrize("fault", ["missing", "corrupt", "symlink"])
+def test_historical_profile_integrity(release, worker, net, monkeypatch, kind, fault):
+    root, _ = release
+    first = p.run(root)
+    old = releases.verified_profiles(root, first["sha256"])[kind]
+    approve(root, revise(root, worker, net, 2), monkeypatch)
+    second = p.run(root)
+    assert releases.verified_profiles(root, second["sha256"])[kind] != old
+    snapshot = releases.profile_path(kind, p.sha(old))
+    path = root / snapshot
+    path.unlink()
+    if fault == "corrupt":
+        save(root, snapshot, b"{}")
+    elif fault == "symlink":
+        save(root, p.BRONZE / "duplicate.json", old)
+        path.symlink_to(root / p.BRONZE / "duplicate.json")
+    reason = {"missing": "Missing input", "corrupt": "checksum", "symlink": "Unsafe Bronze input"}[fault]
+    with pytest.raises(AcquisitionError, match=reason):
+        releases.verified_profiles(root, first["sha256"])
+    with pytest.raises(AcquisitionError, match=reason):
+        p.run(root, True)
+    approve(root, revise(root, worker, net, 3), monkeypatch)
+    with pytest.raises(AcquisitionError, match=reason):
+        p.run(root)
+    assert len(list((root / p.OUTPUT).glob("ready_*"))) == 2
+    path.unlink(missing_ok=True)
+    save(root, snapshot, old)
+    assert p.run(root) == p.run(root, True)
+    assert releases.verified_profiles(root, first["sha256"])[kind] == old
+
+
+def test_shared_profile_must_not_be_silently_recreated(release, worker, net, monkeypatch):
+    root, _ = release
+    first = p.run(root)
+    old = releases.verified_profiles(root, first["sha256"])["portraits"]
+    approve(root, revise(root, worker, net, 2), monkeypatch)
+    path = root / releases.profile_path("portraits", p.sha(old))
+    path.unlink()
+    with pytest.raises(AcquisitionError, match="Missing processing manifest"):
+        p.run(root)
+    assert not path.exists()
+    assert list((root / p.OUTPUT).glob("ready_*")) == [root / first["path"]]
+
+
+@pytest.mark.parametrize("version", [None, True, 3])
+def test_invalid_historical_profile_reference(release, version):
+    root, _ = release
+    first = p.run(root)
+    ready = json.loads((root / first["path"]).read_bytes())
+    ready["version"] = version
+    if version == 3:
+        ready["profiles"]["players"]["path"] = str(p.PROFILES)
+    raw = p.encode(ready)
+    digest = p.sha(raw)
+    save(root, p.OUTPUT / f"ready_{digest[:16]}.json", raw)
+    with pytest.raises(AcquisitionError, match="profile"):
+        releases.verified_profiles(root, digest)
+    with pytest.raises(AcquisitionError, match="profile"):
+        p.run(root, True)
+
+
+def test_legacy_snapshots_checked_once_and_watched_until_completion(release, worker, net, monkeypatch):
+    root, _ = release
+    first = p.run(root)
+    ready = json.loads((root / first["path"]).read_bytes())
+    snapshot = Path(ready["profiles"]["players"]["path"])
+    for version in (1, 2):
+        ready["version"] = version
+        ready["profiles"]["players"]["path"] = str(p.PROFILES)
+        raw = p.encode(ready)
+        save(root, p.OUTPUT / f"ready_{p.sha(raw)[:16]}.json", raw)
+    approve(root, revise(root, worker, net, 2), monkeypatch)
+    p.run(root)
+    reads = []
+    checked = Inputs.checked
+
+    def count(files, path, digest, limit):
+        if path == snapshot:
+            reads.append(digest)
+        return checked(files, path, digest, limit)
+
+    monkeypatch.setattr(Inputs, "checked", count)
+    reader = p.verified_matches(root)
+    next(reader)
+    assert reads == [ready["profiles"]["players"]["sha256"]]
+    (root / snapshot).unlink()
+    with pytest.raises(AcquisitionError, match="Input changed"):
+        list(reader)
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-shm", "-journal"])
+@pytest.mark.parametrize("point", ["publish", "link", "read", "transient"])
+def test_sqlite_sidecar_race(release, monkeypatch, suffix, point):
+    root, _ = release
+    sidecar = root / (p.INDEX + suffix)
+
+    if point in ("publish", "link"):
+        method = "prepare" if point == "publish" else "_sync_stage"
+        operation = getattr(Publication, method)
+
+        def inject(output):
+            operation(output)
+            if output.path.name.startswith("ready_"):
+                sidecar.touch(mode=0o600)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Publication, method, inject)
+            with pytest.raises(AcquisitionError, match="Inventory changed"):
+                p.run(root)
+        assert not list((root / p.OUTPUT).glob("ready_*"))
+    else:
+        p.run(root)
+        reader = p.verified_matches(root)
+        next(reader)
+        sidecar.touch(mode=0o600)
+        if point == "transient":
+            sidecar.unlink()
+        with pytest.raises(AcquisitionError, match="Inventory changed"):
+            list(reader)
+    if point != "transient":
+        assert sidecar.is_file()
+        sidecar.unlink()
+    assert p.run(root) == p.run(root, True)
+
+
+def test_bronze_leaves_hot_journal_for_sqlite_recovery(release):
+    root, _ = release
+    original = p.run(root)
+    pid = os.fork()
+    if not pid:
+        try:
+            with inventory(root / p.BRONZE, False) as db:
+                db.execute("PRAGMA cache_size=3")
+                db.execute("DELETE FROM matches")
+                db.executemany("INSERT INTO matches VALUES(?, 'valid', NULL)",
+                               ((str(i),) for i in range(2000)))
+                os._exit(17)
+        finally:
+            os._exit(92)
+    assert os.waitpid(pid, 0)[1] == 17 << 8
+    journal = root / (p.INDEX + "-journal")
+    before = journal.read_bytes()
+    assert len(before) > 512 and any(before[:8])
+    with pytest.raises(AcquisitionError, match="SQLite sidecar"):
+        p.run(root, True)
+    assert journal.read_bytes() == before
+    with inventory(root / p.BRONZE, False) as db:
+        assert db.execute("SELECT count(*) FROM matches").fetchone() == (2,)
+    assert not journal.exists()
+    assert p.run(root, True) == original
+
+
 def change_inventory(root, change):
     if change == "receipt":
         folder = root / "data/downloads/manifests"

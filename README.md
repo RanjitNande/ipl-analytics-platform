@@ -10,7 +10,7 @@ The [local snapshot](docs/progress.md) includes 23,661 Cricsheet matches and 11,
 - Review [29 licensed player portraits](docs/sources.md#player-photo-coverage) and 133 stadium photos across 90 venues.
 - See [coverage gaps](docs/sources.md#historical-coverage) before comparing players or competitions.
 
-The [Phase 3 audit](docs/progress.md#phase-3f-final-collection-audit) passed with limits. [Bronze processing](docs/testing.md#process-bronze-offline) checks the files and prepares a list of inputs for the next phase. Silver processing is blocked by [two open issues](docs/progress.md#open-engineering-issues) and needs separate approval. The SQL reports, live feeds, dashboards, predictions and squad recommendations are planned.
+The [Phase 3 audit](docs/progress.md#phase-3f-final-collection-audit) passed with limits. [Bronze processing](docs/testing.md#process-bronze-offline) checks historical releases and prepares a verified list of inputs. Silver processing needs separate approval. The SQL reports, live feeds, dashboards, predictions and squad recommendations are planned.
 
 ## Run the checks
 

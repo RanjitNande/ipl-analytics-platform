@@ -1,13 +1,25 @@
 # Project progress
 
-[Open issues](#open-engineering-issues) · [Current coverage](#what-works-now) · [Roadmap](#development-roadmap) · [Decisions](#decision-log) · [Earlier audits](#audit-evidence)
+[Corrective cycle 3](#corrective-cycle-3) · [Current coverage](#what-works-now) · [Roadmap](#development-roadmap) · [Decisions](#decision-log) · [Earlier audits](#audit-evidence)
 
-## Open engineering issues
+## Corrective cycle 3
 
-Phase 5 remains blocked. Two findings need separate corrections.
+At `05aa8df`, 16 isolated tests reproduced the two failures. The corrections keep the version 3 release format. Phase 5 still needs separate approval.
 
-- **F4.2** A new release can pass with a damaged profile snapshot used only by an older release. Check each trusted historical hash with `verified_profiles`. A failed replay blocks use of that release.
-- **F6** A SQLite `-wal` or `-shm` file created after the database opens can escape the final check. Stop other writers and verify again before use. The worker lock only coordinates participating processes.
+- **F4.2** Builds and verification now check each distinct profile snapshot referenced by a committed release. A missing, damaged or linked historical file stops the run. Versions 1 and 2 use the full checksum to locate the immutable file. Shared snapshots stay in place.
+- **F6** Bronze tracks the SQLite directory and checks for unexpected journal, WAL and SHM files before publication and at the end of reading. A process termination test left a real rollback journal. Bronze preserved it and the writable inventory recovered the original records. Follow the [recovery steps](testing.md#process-bronze-offline). External writers must still stay stopped.
+
+All 659 existing cases and 24 new cases passed in 20.10 seconds, including both HTTPS checks. The 25,241 data files kept their fingerprints. All 144 batch references and three profile replays matched. The 23,661 matches, 11,904,372 deliveries and restrictions on 4,957 matches were unchanged.
+
+An initial corrective replay took 83.20 seconds before the final version check was added. The table compares two runs per finished version using the same private files. Each run verified Bronze, read every match, compared the analytical restrictions and replayed the historical releases.
+
+| Version | Replay times | Peak memory |
+| --- | --- | ---: |
+| Before simplification (`b1d9995`) | 83.95 s, 83.22 s | 211,044 KiB |
+| Before cycle 3 (`05aa8df`) | 84.86 s, 84.52 s | 210,784 KiB |
+| Cycle 3 | 84.23 s, 83.37 s | 210,972 KiB |
+
+The earlier 78.01-second replay did not repeat. The final processor checks took 56.77 and 55.69 seconds within the replays. CPU use was 79% and 78% of one core. This small sample cannot establish the cause of the original timing difference.
 
 ## Project simplification
 
@@ -189,7 +201,7 @@ Phases 1 and 2 are complete. Phase 3 passed with limits. Phase 4 preserved those
 | 1 · Complete | Requirements and feasibility | Clean starting state, VM audit, rights review, proposed architecture, working agreements and roadmap |
 | 2 · Complete | Establish a reproducible local runtime | Native acceptance passed with pinned builds, offline rebuild, repeat setup and HTTPS tests |
 | 3 · Conditional pass | Acquire licensed historical data | [Final audit](#phase-3f-final-collection-audit) verified history, provenance, identities and photographs. Keep all analytical restrictions and placeholders. |
-| 4 · Implemented with open issues | Preserve Bronze inputs | [Verified batches](#phase-4-bronze-processing), provenance, image manifests, repeat runs, interrupted jobs, duplicate and damaged-input tests |
+| 4 · Corrective cycle 3 | Preserve Bronze inputs | [Verified batches](#phase-4-bronze-processing), provenance, image manifests, repeat runs, interrupted jobs, duplicate and damaged-input tests |
 | 5 | Validate Silver history | Local Spark and Delta read/write and correction tests, resolved identities and a quality report with quarantine counts. Validate photo links, duplicates and thumbnails |
 | 6 | Publish Gold and MySQL reports | Reviewed grain, keys and indexes, transactional load, reconciled team-season report and repeat-run evidence. Publish verified image metadata and coverage |
 | 7 | Stream real records | Isolated replay topic, KRaft and Structured Streaming restart, correction, duplicate and latency tests. Authorized feeds only if available |

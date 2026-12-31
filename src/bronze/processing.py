@@ -7,7 +7,9 @@ from contextlib import ExitStack, contextmanager
 from itertools import batched
 from pathlib import Path
 
-from bronze.recovery import Inputs, OUTPUT, PROFILE_LIMITS, Publication, freeze_profiles, recover
+from bronze.recovery import (
+    Inputs, OUTPUT, PROFILE_LIMITS, Publication, committed, freeze_profiles, recover,
+)
 from bronze.schema import MATCH_ID, MAX_JSON, READABLE, inspect_match
 from bronze.validation import check_index, inventory, reconcile
 from common.security import AcquisitionError, MIB, encode, parse, require, sha
@@ -241,9 +243,10 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
     remaining = ALLOWANCE - sum(PROFILE_LIMITS.values())
     with ExitStack() as stack:
         with quarantine(root, verify, INDEX):
-            files.watch(Path(INDEX), mode=0o600)
+            files.watch_index(Path(INDEX))
             db = stack.enter_context(inventory(root / BRONZE, True))
             previous = reconcile(files, db, archives, tables, snapshot, versions)
+        files.prepare_output(verify)
         for ids in batched(sorted(games), BATCH):
             require(available_memory() >= 2 * GIB + GIB // 2, "Memory reserve")
             require(remaining >= 3 * MIB, "Review Bronze manifest allowance")
@@ -258,7 +261,8 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
             require(totals["matches"] == original["canonical"]
                     and totals["deliveries"] == snapshot["readiness"]["totals"]["deliveries"],
                     "Inventory totals differ")
-    freeze_profiles(files, media, verify)
+    protected, snapshots = committed(files, verify)
+    freeze_profiles(files, media, verify, snapshots)
     raw = encode(dict(version=VERSION, versions_sha256=versions, evidence=evidence, registers=tables,
                       profiles=media, batches=batches, totals=totals, levels=snapshot["levels"],
                       superseded_versions=previous, all_memberships=original["memberships"]))
@@ -268,10 +272,10 @@ def _process(files: Inputs, verify: bool) -> tuple[dict, list[dict]]:
     # A durable list of every pending batch survives interruption during promotion.
     ready.ensure_plan()
     files.confirm()
-    expected = recover(files, ready, batches, verify)
+    expected = recover(files, ready, batches, verify, protected)
     files.confirm()
     for batch, output in zip(batches, outputs, strict=True):
-        output.publish()
+        output.publish(files.confirm_index)
         files.checked(Path(batch["path"]), batch["sha256"], 2 * MIB)
     files.seal(root / OUTPUT / "matches")
     require({item.name for item in (root / OUTPUT / "matches").iterdir()} == expected,

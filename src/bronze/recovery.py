@@ -3,7 +3,7 @@
 import os
 import re
 import stat
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from common.security import MIB, _check_folder, parse, require, sha
@@ -84,6 +84,7 @@ class Inputs:
         self.files: dict[Path, tuple[int, ...]] = {}
         self.parents: dict[Path, tuple[int, int]] = {}
         self.folders: dict[Path, tuple[int, ...]] = {}
+        self.index: Path | None = None
 
     def seal(self, folder: Path) -> None:
         """Detect changes to directory entries, including additions after enumeration."""
@@ -92,6 +93,33 @@ class Inputs:
         identity = _identity(folder.lstat())
         require(self.folders.setdefault(folder, identity) == identity,
                 "Inventory changed during processing")
+
+    def watch_index(self, relative: Path) -> None:
+        self.watch(relative, mode=0o600)
+        self.index = self.root / relative
+        self.confirm_index()
+
+    def confirm_index(self) -> None:
+        """A Bronze reader expects a quiescent DELETE-mode database."""
+        index = self.index
+        if index is None:
+            return
+        # Directory identity also catches a sidecar that appeared and disappeared.
+        self.seal(index.parent)
+        for suffix in ("-wal", "-shm", "-journal"):
+            require(not os.path.lexists(index.with_name(index.name + suffix)),
+                    "Unexpected SQLite sidecar")
+
+    def prepare_output(self, verify: bool) -> None:
+        """Only the first build may add the processing directory beside the index."""
+        self.confirm_index()
+        folder = self.root / OUTPUT
+        if not verify and not os.path.lexists(folder):
+            folder.mkdir(mode=0o700)
+            sync(folder.parent)
+            # Our mkdir changed the directory timestamps. Resume tracking immediately.
+            del self.folders[folder.parent]
+            self.confirm_index()
 
     def guard(self, relative: Path) -> None:
         """Remember output directories even before the final names exist."""
@@ -121,6 +149,7 @@ class Inputs:
                     "Input changed during processing")
         for path, identity in self.folders.items():
             require(_identity(path.lstat()) == identity, "Inventory changed during processing")
+        self.confirm_index()
 
 
 class Publication:
@@ -231,14 +260,38 @@ def profile_path(name: str, digest: str) -> Path:
     return OUTPUT / "profiles" / f"{name}_{short_key(digest)}.json"
 
 
-def freeze_profiles(files: Inputs, media: dict, verify: bool) -> None:
+def _profile_refs(ready: dict) -> Iterator[tuple[str, Path, str]]:
+    """Versions 1 and 2 recorded mutable names. Always resolve by full checksum."""
+    version = ready.get("version")
+    require(type(version) is int and version > 0, "Invalid profile reference version")
+    profiles = ready.get("profiles")
+    require(isinstance(profiles, dict), "Missing profile references")
+    for name in PROFILE_LIMITS:
+        row = profiles.get(name)
+        require(isinstance(row, dict) and isinstance(row.get("sha256"), str),
+                "Invalid profile reference")
+        digest = row["sha256"]
+        snapshot = profile_path(name, digest)
+        require(version in (1, 2) or row.get("path") == str(snapshot),
+                "Unexpected profile path")
+        yield name, snapshot, digest
+
+
+def freeze_profiles(files: Inputs, media: dict, verify: bool,
+                    previous: dict[Path, tuple[str, str]]) -> None:
     """Keep one copy of each distinct approved metadata file. Never copy media."""
+    for path, (name, digest) in previous.items():
+        if digest != media[name]["sha256"]:
+            files.checked(path, digest, PROFILE_LIMITS[name])
     for name, limit in PROFILE_LIMITS.items():
         row = media[name]
         digest = row["sha256"]
         path = profile_path(name, digest)
         raw = files.checked(Path(row["path"]), digest, limit)
-        Publication(files.root, path, raw, verify).publish()
+        # Never rebuild a missing committed snapshot from today's mutable input.
+        require(previous.get(path, (name, digest)) == (name, digest), "Conflicting profile references")
+        output = Publication(files.root, path, raw, verify or path in previous)
+        output.publish(files.confirm_index)
         files.checked(path, digest, limit)
         row["path"] = str(path)
 
@@ -249,15 +302,8 @@ def verified_profiles(root: Path, release_sha256: str) -> dict[str, bytes]:
         files = Inputs(root)
         path = OUTPUT / f"ready_{short_key(release_sha256)}.json"
         ready = parse(files.checked(path, release_sha256, MIB))
-        result = {}
-        for name, limit in PROFILE_LIMITS.items():
-            row = ready["profiles"][name]
-            digest = row["sha256"]
-            # Versions 1 and 2 recorded mutable names. Resolve by checksum only.
-            snapshot = profile_path(name, digest)
-            require(ready["version"] in (1, 2) or row["path"] == str(snapshot),
-                    "Unexpected profile path")
-            result[name] = files.checked(snapshot, digest, limit)
+        result = {name: files.checked(path, digest, PROFILE_LIMITS[name])
+                  for name, path, digest in _profile_refs(ready)}
         files.confirm()
         return result
 
@@ -299,9 +345,9 @@ def _recover_profiles(files: Inputs, verify: bool) -> None:
             _hold(files, path, raw)
 
 
-def _references(raw: bytes) -> dict[str, str]:
+def _references(ready: dict) -> dict[str, str]:
     refs = {}
-    for row in parse(raw)["batches"]:
+    for row in ready["batches"]:
         path = Path(row["path"])
         require(path.parent == OUTPUT / "matches" and BATCH_NAME.fullmatch(path.name)
                 and path.name not in refs, "Invalid batch reference")
@@ -311,13 +357,36 @@ def _references(raw: bytes) -> dict[str, str]:
     return refs
 
 
-def recover(files: Inputs, current: Publication, batches: list[dict], verify: bool) -> set[str]:
+def committed(files: Inputs, verify: bool) -> tuple[dict[str, str], dict[Path, tuple[str, str]]]:
+    """Collect distinct immutable references before publishing any new snapshots."""
+    root = files.root
+    batches = {}
+    profiles = {}
+    for path in (root / OUTPUT).iterdir():
+        if not READY_NAME.fullmatch(path.name):
+            continue
+        raw = _private(path, MIB)
+        require(path.name == f"ready_{short_key(sha(raw))}.json", "Changed historical release")
+        Publication(root, path.relative_to(root), raw, verify).complete()
+        files.watch(path.relative_to(root))
+        ready = parse(raw)
+        for name, digest in _references(ready).items():
+            require(batches.setdefault(name, digest) == digest, "Conflicting batch references")
+        for kind, snapshot, digest in _profile_refs(ready):
+            ref = kind, digest
+            require(profiles.setdefault(snapshot, ref) == ref, "Conflicting profile references")
+    return batches, profiles
+
+
+def recover(files: Inputs, current: Publication, batches: list[dict], verify: bool,
+            protected: dict[str, str]) -> set[str]:
     """Protect all committed batches. Retire only verified abandoned promotions."""
     root = files.root
     folder = root / OUTPUT
     _recover_profiles(files, verify)
     active = {Path(b["path"]).name: b["sha256"] for b in batches}
-    protected = active.copy()
+    for name, digest in active.items():
+        require(protected.setdefault(name, digest) == digest, "Conflicting batch references")
     pending = {}
     stages = []
     # Keep each pending list until its batches have been secured, even across another crash.
@@ -325,12 +394,7 @@ def recover(files: Inputs, current: Publication, batches: list[dict], verify: bo
         if path.name in {"matches", "profiles"} or path == current.stage:
             continue
         if READY_NAME.fullmatch(path.name):
-            raw = _private(path, MIB)
-            require(path.name == f"ready_{short_key(sha(raw))}.json", "Changed historical release")
-            Publication(root, path.relative_to(root), raw, verify).complete()
-            files.watch(path.relative_to(root))
-            for name, digest in _references(raw).items():
-                require(protected.setdefault(name, digest) == digest, "Conflicting batch references")
+            require(path in files.files, "Unexpected committed release")
         else:
             final = path.name.removeprefix(".").removesuffix(".part")
             require(not verify and READY_NAME.fullmatch(final) and path.name == f".{final}.part",
@@ -340,7 +404,7 @@ def recover(files: Inputs, current: Publication, batches: list[dict], verify: bo
     for stage in stages:
         raw = _private(stage, MIB, partial=True)
         if stage.name == f".ready_{short_key(sha(raw))}.json.part":
-            for name, digest in _references(raw).items():
+            for name, digest in _references(parse(raw)).items():
                 require(pending.setdefault(name, digest) == digest, "Conflicting pending batches")
 
     for path in (folder / "matches").iterdir():
